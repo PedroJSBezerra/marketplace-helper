@@ -2,7 +2,7 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      53.1
+// @version      53.2
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor.
@@ -1084,10 +1084,10 @@
 
 
     // =====================================================================
-    // EXPORTAR BANCO DE DADOS COMPLETO (v53.1)
+    // EXPORTACAO GERAL ORGANIZADA (v53.2)
     // Baixa um JSON com TODAS as chaves GM salvas, sem exceção.
     // =====================================================================
-    const VERSAO_SCRIPT = '53.1';
+    const VERSAO_SCRIPT = '53.2';
     function exportarBancoCompleto() {
         const chavesConhecidas = [
             CHAVE_OCULTOS, CHAVE_NOTAS, CHAVE_TERMOS, CHAVE_POS_JANELA,
@@ -1109,26 +1109,80 @@
             const v = GM_getValue(k, undefined);
             if (v !== undefined) dados[k] = v;
         });
+
+        // ---- Exportação organizada (v53.2) ----
+        // Salvos = notas/interesse. Ocultos = lista de ocultos.
+        // Categoria = query da pesquisa de onde o anúncio veio.
+        function itemAnuncio(url, d, campoObs) {
+            d = d || {};
+            const m = String(url).match(/\/item\/(\d+)/);
+            return {
+                id: m ? m[1] : null,
+                url: url,
+                titulo: d.titulo || '',
+                preco: d.preco || '',
+                localizacao: d.localizacao || '',
+                categoria: d.query || 'geral',
+                observacao: d[campoObs] || '',
+                vendedor: d.vendedor || null,
+                imagem: d.imagem || '',
+                vendido: !!d.vendido,
+                indisponivel: !!d.indisponivel,
+                status_preco: d.statusPreco || 'igual',
+                historico: d.historico || []
+            };
+        }
+        function organizar(dict, campoObs) {
+            const lista = Object.entries(dict || {}).map(([url, d]) => itemAnuncio(url, d, campoObs));
+            const porCategoria = {};
+            lista.forEach(i => {
+                if (!porCategoria[i.categoria]) porCategoria[i.categoria] = [];
+                porCategoria[i.categoria].push(i);
+            });
+            const comObservacao = lista
+                .filter(i => i.observacao && String(i.observacao).trim() !== '')
+                .map(i => ({ id: i.id, url: i.url, titulo: i.titulo, preco: i.preco, categoria: i.categoria, observacao: i.observacao }));
+            return { total: lista.length, por_categoria: porCategoria, com_observacao: comObservacao, todos: lista };
+        }
+        const salvos = organizar(obterNotas(), 'texto');
+        const ocultos = organizar(obterOcultos(), 'comentario');
+
         const agora = new Date();
         const pacote = {
             _meta: {
                 ferramenta: 'Marketplace Helper',
                 versao_script: VERSAO_SCRIPT,
                 exportado_em: agora.toISOString(),
-                total_chaves: Object.keys(dados).length,
-                chaves: Object.keys(dados)
+                total_anuncios_salvos: salvos.total,
+                total_anuncios_ocultos: ocultos.total,
+                salvos_com_observacao: salvos.com_observacao.length,
+                ocultos_com_observacao: ocultos.com_observacao.length,
+                categorias_salvos: Object.keys(salvos.por_categoria),
+                categorias_ocultos: Object.keys(ocultos.por_categoria)
             },
-            dados: dados
+            anuncios_salvos: salvos,
+            anuncios_ocultos: ocultos,
+            observacoes: {
+                dos_salvos: salvos.com_observacao,
+                dos_ocultos: ocultos.com_observacao
+            },
+            filtros_e_pesquisas: {
+                filtros_nomeados: dados[CHAVE_FILTROS_NOMEADOS] || {},
+                filtro_atual: dados[CHAVE_FILTRO_NOME_ATUAL] || '',
+                termos_exclusao: dados[CHAVE_TERMOS] || '',
+                pesquisas_salvas: dados[CHAVE_PESQUISAS_SALVAS] || {}
+            },
+            dados_brutos_backup: dados
         };
         const dataNome = agora.toISOString().slice(0, 10);
         const blob = new Blob([JSON.stringify(pacote, null, 2)], { type: 'application/json;charset=utf-8' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = `marketplace-helper-banco-${dataNome}.json`;
+        a.download = `marketplace-helper-exportacao-geral-${dataNome}.json`;
         document.body.appendChild(a);
         a.click();
         setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-        alert(`Banco exportado: ${Object.keys(dados).length} chaves salvas no arquivo marketplace-helper-banco-${dataNome}.json`);
+        alert(`Exportação geral pronta:\n${salvos.total} anúncios salvos (${salvos.com_observacao.length} com observação)\n${ocultos.total} anúncios ocultos (${ocultos.com_observacao.length} com observação)`);
     }
 
     // =====================================================================
