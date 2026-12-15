@@ -1,0 +1,2373 @@
+// ==UserScript==
+// @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
+// @match        https://*.facebook.com/*
+// @namespace    http://tampermonkey.net/
+// @version      53.1
+// @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
+// @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor.
+// @run-at       document-end
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @grant        GM_xmlhttpRequest
+// @grant        GM_registerMenuCommand
+// @grant        GM_listValues
+// @connect      facebook.com
+// @connect      fbcdn.net
+// @connect      fbsbx.com
+// ==/UserScript==
+
+(function () {
+    'use strict';
+
+    // =====================================================================
+    // CHAVES DE ARMAZENAMENTO
+    // =====================================================================
+    const CHAVE_OCULTOS = 'fb_mp_ocultos_v15';
+    const CHAVE_NOTAS = 'fb_mp_notas_v15';
+    const CHAVE_TERMOS = 'fb_mp_termos_exclusao_v1';
+    const CHAVE_POS_JANELA = 'fb_mp_janela_pos_v1';
+    const CHAVE_APENAS_INTERESSE = 'fb_mp_apenas_interesse_v1';
+    const CHAVE_IMAGENS = 'fb_mp_imagens_v1';
+    const CHAVE_ABA_PRINCIPAL = 'fb_mp_aba_principal_v3';
+    const CHAVE_SUB_ABA_FILTROS = 'fb_mp_sub_aba_filtros_v1';
+    const CHAVE_SUB_ABA_LISTAS = 'fb_mp_sub_aba_listas_v1';
+    const CHAVE_ULTIMO_LOG_GERAL = 'fb_mp_ultimo_log_geral_v1';
+    const CHAVE_ULTIMO_LOG_INTERESSE = 'fb_mp_ultimo_log_interesse_v1';
+    const CHAVE_ULTIMO_LOG_OCULTOS = 'fb_mp_ultimo_log_ocultos_v1';
+    const CHAVE_ULTIMO_LOG_ABERTO = 'fb_mp_ultimo_log_aberto_v1';
+    const CHAVE_PESQUISAS_SALVAS = 'fb_mp_pesquisas_salvas_v1';
+    const CHAVE_MODO_GRADE_ESPECIFICO = 'fb_mp_modo_grade_especifico_v1';
+    const CHAVE_FILTRO_ATIVO = 'fb_mp_filtro_termos_ativo_v1';
+    const CHAVE_FILTROS_NOMEADOS = 'fb_mp_filtros_nomeados_v1';
+    const CHAVE_FILTRO_NOME_ATUAL = 'fb_mp_filtro_nome_atual_v1';
+    const MAX_IMAGENS_CACHE = 600;
+
+    function obterOcultos() { return GM_getValue(CHAVE_OCULTOS, {}); }
+    function obterNotas() { return GM_getValue(CHAVE_NOTAS, {}); }
+    function obterTermosSalvos() { return GM_getValue(CHAVE_TERMOS, ''); }
+    function obterApenasInteresse() { return GM_getValue(CHAVE_APENAS_INTERESSE, false); }
+    function obterAbaPrincipal() { return GM_getValue(CHAVE_ABA_PRINCIPAL, 'filtros'); }
+    function obterSubAbaFiltros() { return GM_getValue(CHAVE_SUB_ABA_FILTROS, 'palavras'); }
+    function obterSubAbaListas() { return GM_getValue(CHAVE_SUB_ABA_LISTAS, 'interesse'); }
+    function obterFiltroAtivo() { return GM_getValue(CHAVE_FILTRO_ATIVO, true); }
+    function obterFiltrosNomeados() { return GM_getValue(CHAVE_FILTROS_NOMEADOS, {}); }
+    function obterPesquisasSalvas() { return GM_getValue(CHAVE_PESQUISAS_SALVAS, {}); }
+
+    // =====================================================================
+    // UTILITÁRIOS & DATAS / ORDENAÇÃO
+    // =====================================================================
+    function obterQueryAtualDaUrl() {
+        try {
+            const urlParams = new URLSearchParams(window.location.search);
+            const q = urlParams.get('query');
+            if (q && q.trim() !== '') {
+                return q.trim().toLowerCase();
+            }
+        } catch (e) {}
+        return 'geral';
+    }
+
+    function esc(valor) {
+        return String(valor === undefined || valor === null ? '' : valor)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function estaNoMarketplace() {
+        return window.location.pathname.startsWith('/marketplace');
+    }
+
+    function dataFormatada() {
+        const d = new Date();
+        const p = (n) => String(n).padStart(2, '0');
+        return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    }
+
+    function parseDataHistorico(str) {
+        if (!str) return 0;
+        const m = str.match(/\[?(\d{2})\/(\d{2})\s+(\d{2}):(\d{2})\]?/);
+        if (!m) return 0;
+        const [, d, mo, h, mi] = m;
+        const year = new Date().getFullYear();
+        return new Date(year, parseInt(mo, 10) - 1, parseInt(d, 10), parseInt(h, 10), parseInt(mi, 10)).getTime();
+    }
+
+    function obterUltimaModificacaoTimestamp(item) {
+        if (!item.historico || item.historico.length === 0) return 0;
+        return parseDataHistorico(item.historico[item.historico.length - 1]);
+    }
+
+    function obterCriacaoTimestamp(item) {
+        if (!item.historico || item.historico.length === 0) return 0;
+        return parseDataHistorico(item.historico[0]);
+    }
+
+    function normalizeText(text) {
+        return (text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    }
+
+    function parseExcludeTerms(query) {
+        return normalizeText(query)
+            .split(/[\n,]+/)
+            .map(t => t.trim().replace(/^"|"$/g, '').replace(/^-+/, ''))
+            .filter(t => t.length > 0);
+    }
+
+    function obtainingData(obj) {
+        return Object.keys(obj).map(key => ({ url: key, item: obj[key] }));
+    }
+
+    // =====================================================================
+    // EXTRAÇÃO DE DADOS DO VENDEDOR (PÁGINA ABERTA)
+    // =====================================================================
+    function extrairDadosVendedorAoVivo() {
+        try {
+            const linkPerfil = document.querySelector('a[href*="/marketplace/profile/"]');
+            if (!linkPerfil) return null;
+
+            const hrefBruto = linkPerfil.getAttribute('href') || '';
+            const urlPerfil = hrefBruto.startsWith('http') ? hrefBruto : `https://www.facebook.com${hrefBruto}`;
+            const spanNome = linkPerfil.querySelector('span');
+            const nomeVendedor = spanNome ? spanNome.textContent.trim() : (linkPerfil.textContent || '').trim();
+
+            let fotoVendedor = '';
+            const imgEl = linkPerfil.closest('div')?.querySelector('img') || document.querySelector('div[role="main"] img');
+            if (imgEl && imgEl.src && !imgEl.src.includes('data:image')) {
+                fotoVendedor = imgEl.src;
+            }
+
+            return {
+                nome: nomeVendedor || 'Vendedor',
+                perfil: urlPerfil,
+                foto: fotoVendedor
+            };
+        } catch (e) {
+            return null;
+        }
+    }
+
+    // =====================================================================
+    // PREÇO / LOCALIZAÇÃO / TÍTULO
+    // =====================================================================
+    function parseValorBR(str) {
+        let s = (str || '').replace(/[^\d.,]/g, '').replace(/^[.,]+|[.,]+$/g, '');
+        if (!s) return null;
+        if (s.includes(',')) {
+            s = s.replace(/\./g, '').replace(',', '.');
+        } else if (/^\d{1,3}(\.\d{3})+$/.test(s)) {
+            s = s.replace(/\./g, '');
+        }
+        const n = parseFloat(s);
+        return isNaN(n) ? null : n;
+    }
+
+    function formatarNumeroBR(n) {
+        const temCentavos = Math.round(n * 100) % 100 !== 0;
+        return n.toLocaleString('pt-BR', {
+            minimumFractionDigits: temCentavos ? 2 : 0,
+            maximumFractionDigits: 2
+        });
+    }
+
+    function formatarETratarPreco(textoPreco) {
+        if (!textoPreco) return '';
+        const limpo = String(textoPreco).replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+        const match = limpo.match(/R\$\s?([\d.,]+)/i);
+        if (!match) return limpo;
+        const n = parseValorBR(match[1]);
+        return n === null ? limpo : `R$ ${formatarNumeroBR(n)}`;
+    }
+
+    function extrairLocalizacaoRegex(texto) {
+        if (!texto) return '';
+        const m = texto.match(/([A-ZÀ-Ú][A-Za-zÀ-ú'’ -]{1,30}),\s?([A-Z]{2})\b/);
+        return m ? `${m[1].trim()}, ${m[2]}` : '';
+    }
+
+    function extrairPrecoRegex(texto) {
+        if (!texto) return '';
+        const m = texto.match(/R\$\s?[\d.,]+/i);
+        return m ? formatarETratarPreco(m[0]) : '';
+    }
+
+    function extrairPrecoPorXPathEspecifico(doc) {
+        try {
+            const xpath = "/html/body/div[1]/div/div[1]/div/div[3]/div/div/div[1]/div[1]/div[2]/div/div/div/div/div/div[1]/div[2]/div/div[2]/div/div[1]/div[1]/div[1]/div[1]/div[1]/div/span";
+            const resultado = doc.evaluate(xpath, doc, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null);
+            if (resultado && resultado.singleNodeValue) {
+                const texto = resultado.singleNodeValue.textContent;
+                if (texto && texto.includes('R$')) {
+                    return formatarETratarPreco(texto);
+                }
+            }
+        } catch (e) { }
+
+        try {
+            const divsPreco = doc.querySelectorAll('div.x1xmf6yo span[dir="auto"]');
+            for (const span of divsPreco) {
+                const t = span.textContent || '';
+                if (t.includes('R$')) {
+                    return formatarETratarPreco(t);
+                }
+            }
+        } catch (e) {}
+
+        return '';
+    }
+
+    function extrairTituloRegex(link, img, textoCard) {
+        if (img && img.alt && img.alt.trim() !== '') return img.alt.trim();
+
+        if (textoCard) {
+            const linhas = textoCard.split('\n')
+                .map(l => l.trim())
+                .filter(l => l.length > 2 &&
+                    !l.includes('R$') &&
+                    !l.includes('·') &&
+                    !l.toLowerCase().includes('grátis') &&
+                    !l.toLowerCase().includes('patrocinado') &&
+                    !extrairLocalizacaoRegex(l));
+            if (linhas.length > 0) return linhas[0];
+        }
+        return 'Anúncio Marketplace';
+    }
+
+    function extrairAdId(url) {
+        if (!url) return null;
+        const match = url.match(/\/marketplace\/item\/([0-9]+)/);
+        return match ? match[1] : null;
+    }
+
+    function cleanAdUrl(url) {
+        const id = extrairAdId(url);
+        return id ? `https://www.facebook.com/marketplace/item/${id}/` : url;
+    }
+
+    function extrairUrlAberto() {
+        const match = window.location.pathname.match(/\/marketplace\/item\/\d+/);
+        return match ? 'https://www.facebook.com' + match[0] + '/' : null;
+    }
+
+    function extrairDadosPorH1(raiz) {
+        if (!raiz) return null;
+        for (const h1 of raiz.querySelectorAll('h1')) {
+            const h1Text = (h1.textContent || '').trim();
+            if (!h1Text) continue;
+
+            let titulo = h1Text.replace(/Vendido/gi, '').replace(/·/g, '').trim();
+
+            let el = h1.parentElement;
+            let precoEncontrado = '';
+            for (let i = 0; i < 8 && el; i++, el = el.parentElement) {
+                for (const s of el.querySelectorAll('span')) {
+                    if (s.closest('a[href*="/marketplace/item/"]')) continue;
+                    const t = (s.textContent || '').replace(/\u00a0/g, ' ').trim();
+                    if (/^R\$\s?[\d.,]+$/.test(t)) {
+                        precoEncontrado = formatarETratarPreco(t);
+                        break;
+                    }
+                }
+                if (precoEncontrado) break;
+            }
+
+            if (titulo) {
+                return { titulo, preco: precoEncontrado };
+            }
+        }
+        return null;
+    }
+
+    function precoPorMeta(doc) {
+        const meta = doc.querySelector('meta[property="product:price:amount"]') ||
+                     doc.querySelector('meta[property="og:price:amount"]') ||
+                     doc.querySelector('meta[name="twitter:data1"]');
+        if (meta && meta.content) {
+            const val = meta.content.trim();
+            if (/^\d+([.,]\d+)?$/.test(val)) {
+                const n = parseValorBR(val);
+                if (n !== null) return `R$ ${formatarNumeroBR(n)}`;
+            }
+            const f = extrairPrecoRegex(val);
+            if (f) return f;
+        }
+        return '';
+    }
+
+    function precoPorJson(htmlBruto, adId) {
+        if (!htmlBruto || !adId) return '';
+        const posIds = [];
+        const idRe = new RegExp(`"${adId}"`, 'g');
+        let mi;
+        while ((mi = idRe.exec(htmlBruto)) !== null) posIds.push(mi.index);
+        if (!posIds.length) return '';
+
+        const re = /"(?:formatted_amount|formatted_price|price_formatted|text)"\s*:\s*"([^"]{2,40})"/g;
+        let melhor = '', melhorDist = Infinity, m;
+        while ((m = re.exec(htmlBruto)) !== null) {
+            let txt = m[1];
+            try { txt = JSON.parse(`"${m[1]}"`); } catch (e) { }
+            txt = txt.replace(/\u00a0/g, ' ').trim();
+            if (!/^R\$\s?[\d.,]+$/.test(txt)) continue;
+            let d = Infinity;
+            for (const p of posIds) {
+                const x = Math.abs(p - m.index);
+                if (x < d) d = x;
+            }
+            if (d < melhorDist) { melhorDist = d; melhor = txt; }
+        }
+        if (!melhor || melhorDist > 20000) return '';
+        return extrairPrecoRegex(melhor);
+    }
+
+    function precoParaChecagem(doc, html, adId) {
+        const pXPath = extrairPrecoPorXPathEspecifico(doc);
+        if (pXPath) return pXPath;
+        const pMeta = precoPorMeta(doc);
+        const pJson = precoPorJson(html, adId);
+        if (pMeta && pJson && pMeta !== pJson) return '';
+        let preco = pMeta || pJson;
+        if (!preco) {
+            const d = extrairDadosPorH1(doc);
+            if (d && d.preco) preco = d.preco;
+        }
+        return preco || '';
+    }
+
+    function precoSuspeito(antigo, novo) {
+        const a = parseValorBR(String(antigo || '').replace(/^R\$/, ''));
+        const b = parseValorBR(String(novo || '').replace(/^R\$/, ''));
+        if (!a || !b) return false;
+        const r = b / a;
+        if (r >= 8 || r <= 1 / 8) return true;
+        return false;
+    }
+
+    function extrairPrecoAssertivoDoc(doc, htmlBruto, aoVivo = false, adId = null) {
+        const pXPath = extrairPrecoPorXPathEspecifico(doc);
+        if (pXPath) return pXPath;
+
+        const raiz = doc.querySelector('div[role="dialog"]') || doc.querySelector('[role="main"]') || doc;
+        if (aoVivo) {
+            const dados = extrairDadosPorH1(raiz);
+            return (dados && dados.preco) ? dados.preco : '';
+        }
+        const pMeta = precoPorMeta(doc);
+        if (pMeta && !aoVivo) return pMeta;
+        const pJson = precoPorJson(htmlBruto, adId);
+        if (pJson) return pJson;
+        if (!aoVivo) {
+            const dados = extrairDadosPorH1(raiz);
+            if (dados && dados.preco) return dados.preco;
+        }
+        if (pMeta) return pMeta;
+        const precoTitulo = extrairPrecoRegex(doc.title);
+        if (precoTitulo) return precoTitulo;
+        for (const el of raiz.querySelectorAll('h1, h2, span[dir="auto"]')) {
+            const txt = el.textContent || '';
+            if (txt.includes('R$')) {
+                const p = extrairPrecoRegex(txt);
+                if (p) return p;
+            }
+        }
+        if (!htmlBruto) return '';
+        let htmlLimpo = htmlBruto;
+        const pos = htmlBruto.search(/mais como este|opções semelhantes|produtos semelhantes|similar items/i);
+        if (pos !== -1) htmlLimpo = htmlBruto.substring(0, pos);
+        return extrairPrecoRegex(htmlLimpo);
+    }
+
+    function detectarVendidoAoVivo() {
+        const raiz = document.querySelector('div[role="dialog"]') || document.querySelector('[role="main"]') || document.body;
+        if (!raiz) return false;
+
+        const h1s = raiz.querySelectorAll('h1');
+        for (const h1 of h1s) {
+            const t = (h1.textContent || '').trim().toLowerCase();
+            if (t.includes('vendido') || t.includes('sold')) {
+                return true;
+            }
+        }
+
+        const spans = raiz.querySelectorAll('span[dir="auto"]');
+        for (const span of spans) {
+            const t = (span.textContent || '').trim().toLowerCase();
+            if (t === 'vendido' || t === 'item vendido' || t === 'marcado como vendido') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    function imagemAoVivo() {
+        const raiz = document.querySelector('div[role="dialog"]') || document.querySelector('[role="main"]') || document.body;
+        for (const im of raiz.querySelectorAll('img')) {
+            if (/^https?:/.test(im.src) && (im.naturalWidth || im.width) >= 200) return im.src;
+        }
+        return '';
+    }
+
+    // =====================================================================
+    // CACHE DE IMAGENS
+    // =====================================================================
+    const PLACEHOLDER_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="#3a3b3c"/><text x="20" y="26" font-size="18" text-anchor="middle">📷</text></svg>'
+    );
+
+    let cacheImg = null;
+    const imgPendentes = {};
+    const imgEmAndamento = new Set();
+    const imgFalhou = new Map();
+    let timerGravarImg = null;
+
+    function cacheImagens() {
+        if (!cacheImg) cacheImg = GM_getValue(CHAVE_IMAGENS, {});
+        return cacheImg;
+    }
+
+    function chaveImg(url) {
+        const id = extrairAdId(url);
+        return id ? 'i' + id : null;
+    }
+
+    function urlImagemExpirada(u) {
+        const m = /[?&]oe=([0-9A-Fa-f]+)/.exec(u || '');
+        return m ? parseInt(m[1], 16) * 1000 < Date.now() : false;
+    }
+
+    function obterImagemExibicao(url, item) {
+        const k = chaveImg(url);
+        const cache = k ? cacheImagens()[k] : '';
+        if (cache) return cache;
+        const orig = item && item.imagem;
+        if (orig && /^https?:/.test(orig) && !urlImagemExpirada(orig)) return orig;
+        return '';
+    }
+
+    function htmlImagem(url, item, tam) {
+        const src = obterImagemExibicao(url, item) || PLACEHOLDER_IMG;
+        return `<img class="fbmh-img" data-fbmh-url="${esc(url)}" src="${esc(src)}" style="width:${tam}px;height:${tam}px;object-fit:cover;border-radius:4px;background:#3a3b3c;flex-shrink:0;">`;
+    }
+
+    function ligarFallbackImagens(raiz) {
+        raiz.querySelectorAll('img.fbmh-img').forEach(img => {
+            img.addEventListener('error', () => {
+                if (img.src !== PLACEHOLDER_IMG) img.src = PLACEHOLDER_IMG;
+            });
+        });
+    }
+
+    function atualizarImgsDaUrl(url, src) {
+        const janela = document.getElementById('janela-flutuante-mp');
+        if (!janela) return;
+        janela.querySelectorAll('img.fbmh-img').forEach(img => {
+            if (img.dataset.fbmhUrl === url) img.src = src;
+        });
+    }
+
+    function podarCache(cache) {
+        const chaves = Object.keys(cache);
+        if (chaves.length <= MAX_IMAGENS_CACHE) return;
+        const usados = new Set();
+        [obterNotas(), obterOcultos()].forEach(d => Object.keys(d).forEach(u => {
+            const k = chaveImg(u);
+            if (k) usados.add(k);
+        }));
+        for (const k of chaves) {
+            if (Object.keys(cache).length <= MAX_IMAGENS_CACHE) break;
+            if (!usados.has(k)) delete cache[k];
+        }
+        for (const k of Object.keys(cache)) {
+            if (Object.keys(cache).length <= MAX_IMAGENS_CACHE) break;
+            delete cache[k];
+        }
+    }
+
+    function gravarCacheImagens() {
+        const disco = GM_getValue(CHAVE_IMAGENS, {});
+        Object.assign(disco, imgPendentes);
+        Object.keys(imgPendentes).forEach(k => delete imgPendentes[k]);
+        podarCache(disco);
+        GM_setValue(CHAVE_IMAGENS, disco);
+        cacheImg = disco;
+    }
+
+    function salvarImagemCache(chave, dataUrl) {
+        cacheImagens()[chave] = dataUrl;
+        imgPendentes[chave] = dataUrl;
+        clearTimeout(timerGravarImg);
+        timerGravarImg = setTimeout(gravarCacheImagens, 800);
+    }
+
+    function baixarComoDataUrl(src, cb) {
+        GM_xmlhttpRequest({
+            method: 'GET',
+            url: src,
+            responseType: 'blob',
+            timeout: 15000,
+            onload: async (r) => {
+                if (r.status !== 200 || !r.response) return cb(null);
+                try {
+                    const bmp = await createImageBitmap(r.response);
+                    const lado = 120;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = lado;
+                    canvas.height = lado;
+                    const s = Math.min(bmp.width, bmp.height);
+                    canvas.getContext('2d').drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, lado, lado);
+                    if (bmp.close) bmp.close();
+                    cb(canvas.toDataURL('image/jpeg', 0.72));
+                } catch (e) { cb(null); }
+            },
+            onerror: () => cb(null),
+            ontimeout: () => cb(null)
+        });
+    }
+
+    function garantirImagemCache(url, srcUrl) {
+        const k = chaveImg(url);
+        if (!k || !srcUrl) return;
+        if (cacheImagens()[k]) return;
+        if (!/^https?:/.test(srcUrl) || urlImagemExpirada(srcUrl)) return;
+        if (imgEmAndamento.has(k)) return;
+        const falha = imgFalhou.get(k);
+        if (falha && Date.now() - falha < 60000) return;
+
+        imgEmAndamento.add(k);
+        baixarComoDataUrl(srcUrl, (data) => {
+            imgEmAndamento.delete(k);
+            if (!data) { imgFalhou.set(k, Date.now()); return; }
+            salvarImagemCache(k, data);
+            atualizarImgsDaUrl(url, data);
+        });
+    }
+
+    // =====================================================================
+    // BANCO DE DADOS LOCAL
+    // =====================================================================
+    function salvarOculto(url, dados) {
+        const ocultos = obterOcultos();
+        const notas = obterNotas();
+        const comentarioExistente = dados.comentario !== undefined ? dados.comentario : (notas[url] ? notas[url].texto : (ocultos[url] ? ocultos[url].comentario : ''));
+
+        const queryUrl = obterQueryAtualDaUrl();
+        let queryValida = queryUrl !== 'geral' ? queryUrl : ((notas[url] && notas[url].query && notas[url].query !== 'geral') ? notas[url].query : ((ocultos[url] && ocultos[url].query) ? ocultos[url].query : queryUrl));
+
+        const historicoExistente = (notas[url] && notas[url].historico) ? notas[url].historico : ((ocultos[url] && ocultos[url].historico) ? ocultos[url].historico : []);
+        let tituloValido = dados.titulo;
+        if (!tituloValido || tituloValido.trim() === '' || tituloValido === 'Anúncio Marketplace') {
+            if (ocultos[url] && ocultos[url].titulo && ocultos[url].titulo !== 'Anúncio Marketplace') {
+                tituloValido = ocultos[url].titulo;
+            } else if (notas[url] && notas[url].titulo && notas[url].titulo !== 'Anúncio Marketplace') {
+                tituloValido = notas[url].titulo;
+            }
+        }
+        const precoTratado = formatarETratarPreco(dados.preco || (ocultos[url] ? ocultos[url].preco : ''));
+        const vendedorValido = dados.vendedor || (ocultos[url] ? ocultos[url].vendedor : (notas[url] ? notas[url].vendedor : null));
+
+        ocultos[url] = {
+            titulo: tituloValido && tituloValido.trim() !== '' ? tituloValido : 'Anúncio sem título',
+            preco: precoTratado,
+            localizacao: dados.localizacao || (ocultos[url] ? ocultos[url].localizacao : ''),
+            imagem: dados.imagem || (ocultos[url] ? ocultos[url].imagem : ''),
+            comentario: comentarioExistente,
+            query: queryValida,
+            indisponivel: dados.indisponivel || false,
+            vendido: dados.vendido !== undefined ? dados.vendido : (ocultos[url] ? ocultos[url].vendido : false),
+            statusPreco: dados.statusPreco || (ocultos[url] ? ocultos[url].statusPreco : 'igual'),
+            historico: historicoExistente,
+            vendedor: vendedorValido
+        };
+        GM_setValue(CHAVE_OCULTOS, ocultos);
+
+        if (notas[url]) {
+            delete notas[url];
+            GM_setValue(CHAVE_NOTAS, notas);
+        }
+        garantirImagemCache(url, dados.imagem);
+    }
+
+    function removerOculto(url) {
+        const ocultos = obterOcultos();
+        const itemOculto = ocultos[url];
+        if (itemOculto) {
+            const notas = obterNotas();
+            notas[url] = {
+                texto: itemOculto.comentario || '',
+                titulo: itemOculto.titulo,
+                preco: formatarETratarPreco(itemOculto.preco),
+                localizacao: itemOculto.localizacao || '',
+                imagem: itemOculto.imagem,
+                query: itemOculto.query || 'geral',
+                indisponivel: itemOculto.indisponivel || false,
+                vendido: itemOculto.vendido || false,
+                statusPreco: itemOculto.statusPreco || 'igual',
+                historico: itemOculto.historico || [],
+                vendedor: itemOculto.vendedor || null
+            };
+            GM_setValue(CHAVE_NOTAS, notas);
+        }
+        delete ocultos[url];
+        GM_setValue(CHAVE_OCULTOS, ocultos);
+    }
+
+    function excluirOcultoPermanentemente(url) {
+        const ocultos = obterOcultos();
+        delete ocultos[url];
+        GM_setValue(CHAVE_OCULTOS, ocultos);
+    }
+
+    function excluirNotaPermanentemente(url) {
+        const notas = obterNotas();
+        delete notas[url];
+        GM_setValue(CHAVE_NOTAS, notas);
+    }
+
+    function salvarNota(url, texto, dados) {
+        dados = dados || {};
+        const notas = obterNotas();
+        const ocultos = obterOcultos();
+        const precoTratado = formatarETratarPreco(dados.preco || (notas[url] ? notas[url].preco : ''));
+
+        if (!texto.trim()) {
+            if (ocultos[url]) {
+                ocultos[url].comentario = '';
+                GM_setValue(CHAVE_OCULTOS, ocultos);
+            }
+            delete notas[url];
+            GM_setValue(CHAVE_NOTAS, notas);
+            return;
+        }
+
+        if (ocultos[url]) {
+            ocultos[url].comentario = texto;
+            GM_setValue(CHAVE_OCULTOS, ocultos);
+            return;
+        }
+
+        let tituloValido = dados.titulo;
+        if (!tituloValido || tituloValido.trim() === '' || tituloValido === 'Anúncio Marketplace') {
+            if (notas[url] && notas[url].titulo && notas[url].titulo !== 'Anúncio Marketplace') {
+                tituloValido = notas[url].titulo;
+            }
+        }
+
+        const queryUrl = obterQueryAtualDaUrl();
+        let queryOrigem = queryUrl !== 'geral' ? queryUrl : ((notas[url] && notas[url].query && notas[url].query !== 'geral') ? notas[url].query : (dados.query ? dados.query : 'geral'));
+
+        const historicoExistente = dados.historico || (notas[url] && notas[url].historico ? notas[url].historico : []);
+        if (historicoExistente.length === 0 && precoTratado) {
+            historicoExistente.push(`[${dataFormatada()}] Registrado por ${precoTratado}`);
+        }
+
+        const vendedorValido = dados.vendedor || (notas[url] ? notas[url].vendedor : (ocultos[url] ? ocultos[url].vendedor : null));
+
+        notas[url] = {
+            texto: texto,
+            titulo: tituloValido && tituloValido.trim() !== '' ? tituloValido : 'Anúncio sem título',
+            preco: precoTratado,
+            localizacao: dados.localizacao || (notas[url] ? notas[url].localizacao : ''),
+            imagem: dados.imagem || (notas[url] ? notas[url].imagem : ''),
+            query: queryOrigem,
+            indisponivel: dados.indisponivel !== undefined ? dados.indisponivel : (notas[url] ? notas[url].indisponivel : false),
+            vendido: dados.vendido !== undefined ? dados.vendido : (notas[url] ? notas[url].vendido : false),
+            statusPreco: dados.statusPreco || (notas[url] ? notas[url].statusPreco : 'igual'),
+            historico: historicoExistente,
+            vendedor: vendedorValido
+        };
+        GM_setValue(CHAVE_NOTAS, notas);
+        garantirImagemCache(url, dados.imagem);
+    }
+
+    const timersNota = {};
+    function salvarNotaDebounced(url, getTexto, getDados, ms = 350) {
+        clearTimeout(timersNota[url]);
+        timersNota[url] = setTimeout(() => {
+            salvarNota(url, getTexto(), getDados());
+            processarAnuncios();
+        }, ms);
+    }
+
+    // =====================================================================
+    // GRADE: ocultar / restaurar / modo específico
+    // =====================================================================
+    const cacheColuna = new WeakMap();
+
+    function obterContainerColuna(elemento) {
+        if (cacheColuna.has(elemento) && document.contains(cacheColuna.get(elemento))) {
+            return cacheColuna.get(elemento);
+        }
+        let resultado = null;
+        let atual = elemento;
+        while (atual && atual !== document.body) {
+            const pai = atual.parentElement;
+            if (pai) {
+                const estiloPai = window.getComputedStyle(pai);
+                if ((estiloPai.display === 'flex' && estiloPai.flexWrap === 'wrap') || estiloPai.display === 'grid') {
+                    resultado = atual;
+                    break;
+                }
+            }
+            atual = pai;
+        }
+        if (!resultado) {
+            resultado = elemento.closest('a')?.parentElement?.parentElement || elemento;
+        }
+        cacheColuna.set(elemento, resultado);
+        return resultado;
+    }
+
+    const PROPS_COLAPSO = {
+        'display': 'none', 'width': '0px', 'height': '0px', 'min-width': '0px', 'min-height': '0px',
+        'max-width': '0px', 'max-height': '0px', 'margin': '0px', 'padding': '0px',
+        'flex-basis': '0px', 'overflow': 'hidden', 'visibility': 'hidden'
+    };
+
+    function colapsarCard(card) {
+        if (!card) return;
+        if (card.getAttribute('data-tm-oculto') === 'true' && card.style.display === 'none') return;
+        card.setAttribute('data-tm-oculto', 'true');
+        Object.keys(PROPS_COLAPSO).forEach(p => card.style.setProperty(p, PROPS_COLAPSO[p], 'important'));
+    }
+
+    function restaurarCard(card) {
+        if (!card) return;
+        card.removeAttribute('data-tm-oculto');
+        Object.keys(PROPS_COLAPSO).forEach(p => card.style.removeProperty(p));
+    }
+
+    function extrairTextoCompletoCard(card) {
+        let texto = card.textContent || '';
+        card.querySelectorAll('img[alt]').forEach(i => { texto += ' ' + i.alt; });
+        return normalizeText(texto);
+    }
+
+    // =====================================================================
+    // CHECAGEM DE STATUS / PREÇO (requisições HTTP)
+    // =====================================================================
+    function lerFlagListing(html, adId, chave) {
+        if (!adId) return null;
+        const posIds = [];
+        const idRe = new RegExp(`"${adId}"`, 'g');
+        let mi;
+        while ((mi = idRe.exec(html)) !== null) posIds.push(mi.index);
+        if (!posIds.length) return null;
+
+        const re = new RegExp(`"${chave}"\\s*:\\s*(true|false)`, 'g');
+        let melhor = null, melhorDist = Infinity, m;
+        while ((m = re.exec(html)) !== null) {
+            let d = Infinity;
+            for (const p of posIds) {
+                const x = Math.abs(p - m.index);
+                if (x < d) d = x;
+            }
+            if (d < melhorDist) { melhorDist = d; melhor = m[1] === 'true'; }
+        }
+        return melhorDist <= 8000 ? melhor : null;
+    }
+
+    function checarStatusItem(url, callback) {
+        const adId = extrairAdId(url);
+        if (url === extrairUrlAberto()) {
+            const raiz = document.querySelector('div[role="dialog"]') || document.querySelector('[role="main"]') || document.body;
+            const vendidoVivo = detectarVendidoAoVivo();
+            if (vendidoVivo || raiz.querySelector('h1')) {
+                const dados = extrairDadosPorH1(raiz);
+                const precoAtual = extrairPrecoAssertivoDoc(document, '', true);
+                callback({
+                    indisponivel: vendidoVivo,
+                    vendido: vendidoVivo,
+                    novoPreco: precoAtual || ((!vendidoVivo && dados) ? dados.preco : ''),
+                    imagem: imagemAoVivo(),
+                    titulo: dados ? dados.titulo : ''
+                });
+                return;
+            }
+        }
+
+        GM_xmlhttpRequest({
+            method: 'GET',
+            url: url,
+            timeout: 20000,
+            headers: { 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' },
+            onload: function (response) {
+                const status = response.status;
+                const finalUrl = response.finalUrl || '';
+                if (status === 403 || status === 429 || status >= 500 || /\/(login|checkpoint|recover)/.test(finalUrl)) {
+                    callback({ erro: true, bloqueado: status === 403 || status === 429 || /\/(login|checkpoint)/.test(finalUrl), status });
+                    return;
+                }
+
+                const html = response.responseText || '';
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const metaImg = doc.querySelector('meta[property="og:image"]');
+                const metaTit = doc.querySelector('meta[property="og:title"]');
+                const imagem = metaImg ? metaImg.content : '';
+                const titulo = metaTit ? (metaTit.content || '').split('|')[0].trim() : '';
+                const novoPreco = precoParaChecagem(doc, html, adId);
+
+                doc.querySelectorAll('script, style').forEach(e => e.remove());
+                const textoPagina = doc.body ? (doc.body.textContent || '').toLowerCase() : '';
+
+                const temParametroIndisponivel = finalUrl.includes('unavailable_product=1');
+                const foiRedirecionado = finalUrl.length > 0 && !finalUrl.includes('/marketplace/item/');
+                const flagVendido = lerFlagListing(html, adId, 'is_sold');
+                const flagEsgotado = lerFlagListing(html, adId, 'is_sold_out');
+                const flagAtivo = lerFlagListing(html, adId, 'is_live');
+
+                const vendido = flagVendido === true || flagEsgotado === true;
+                const naoAtivo = flagAtivo === false;
+                const textoIndisponivel = textoPagina.includes('este conteúdo não está disponível') ||
+                                          textoPagina.includes('anúncio indisponível') ||
+                                          textoPagina.includes('esta página não está disponível');
+
+                const indisponivel = status === 404 || temParametroIndisponivel || foiRedirecionado ||
+                                     vendido || naoAtivo || textoIndisponivel;
+                const confirmadoAtivo = !indisponivel && (flagVendido === false || flagAtivo === true);
+
+                if (!indisponivel && !confirmadoAtivo) {
+                    callback({ incerto: true });
+                    return;
+                }
+
+                callback({ indisponivel, vendido, novoPreco, imagem, titulo });
+            },
+            onerror: () => callback({ erro: true }),
+            ontimeout: () => callback({ erro: true })
+        });
+    }
+
+    function atualizarItemUnico(url, btnElement, callbackFinal = null, isOculto = false) {
+        const dicionario = isOculto ? obterOcultos() : obterNotas();
+        if (!dicionario[url]) {
+            if (callbackFinal) callbackFinal(false, false, false);
+            return;
+        }
+
+        if (btnElement) {
+            btnElement.innerText = '⏳';
+            btnElement.disabled = true;
+        }
+
+        checarStatusItem(url, (res) => {
+            if (res.erro) {
+                if (btnElement) {
+                    btnElement.innerText = res.bloqueado ? '⚠️' : '🔄';
+                    btnElement.title = res.bloqueado ? 'O Facebook limitou as requisições.' : 'Falha de rede.';
+                    btnElement.disabled = false;
+                }
+                if (callbackFinal) callbackFinal(false, false, true, !!res.bloqueado);
+                return;
+            }
+
+            if (res.incerto) {
+                if (btnElement) {
+                    btnElement.innerText = '❓';
+                    btnElement.title = 'Não foi possível confirmar o status.';
+                    btnElement.disabled = false;
+                }
+                if (callbackFinal) callbackFinal(false, false, false, false, true);
+                return;
+            }
+
+            const dictAtual = isOculto ? obterOcultos() : obterNotas();
+            let alterouPreco = false;
+            let alterouStatus = false;
+
+            if (dictAtual[url]) {
+                const n = dictAtual[url];
+                if (!n.historico) n.historico = [];
+
+                if (res.titulo && /^Anúncio (sem título|Marketplace)/.test(n.titulo || '')) {
+                    n.titulo = res.titulo;
+                }
+                if (res.imagem && (!n.imagem || urlImagemExpirada(n.imagem))) {
+                    n.imagem = res.imagem;
+                }
+
+                const precoNovoOk = !!res.novoPreco && !precoSuspeito(n.preco, res.novoPreco);
+
+                if (res.indisponivel) {
+                    if (!n.indisponivel) {
+                        n.indisponivel = true;
+                        n.vendido = !!res.vendido;
+                        alterouStatus = true;
+                        n.historico.push(`[${dataFormatada()}] ${res.vendido ? 'Marcado como VENDIDO' : 'Anúncio Excluído / Pausado'}`);
+                    } else if (res.vendido && !n.vendido) {
+                        n.vendido = true;
+                        n.historico.push(`[${dataFormatada()}] Atualizado para VENDIDO`);
+                    }
+                    if (precoNovoOk && res.novoPreco !== n.preco) {
+                        const valAnt = parseValorBR(n.preco);
+                        const valNovo = parseValorBR(res.novoPreco);
+                        if (valAnt && valNovo) {
+                            n.statusPreco = valNovo > valAnt ? 'subiu' : (valNovo < valAnt ? 'baixou' : 'igual');
+                        }
+                        const precoAnt = n.preco || 'sem preço';
+                        n.preco = res.novoPreco;
+                        alterouPreco = true;
+                        n.historico.push(`[${dataFormatada()}] Preço atualizado (Vendido): ${precoAnt} ➔ ${res.novoPreco}`);
+                    }
+                } else {
+                    if (n.indisponivel) {
+                        n.indisponivel = false;
+                        n.vendido = false;
+                        alterouStatus = true;
+                        n.historico.push(`[${dataFormatada()}] Anúncio Renovado/Reativado (${res.novoPreco || 'sem preço'})`);
+                    }
+                    if (precoNovoOk && res.novoPreco !== n.preco) {
+                        const valAnt = parseValorBR(n.preco);
+                        const valNovo = parseValorBR(res.novoPreco);
+                        if (valAnt && valNovo) {
+                            n.statusPreco = valNovo > valAnt ? 'subiu' : (valNovo < valAnt ? 'baixou' : 'igual');
+                        }
+                        const precoAnt = n.preco || 'sem preço';
+                        n.preco = res.novoPreco;
+                        alterouPreco = true;
+                        n.historico.push(`[${dataFormatada()}] Preço mudou: ${precoAnt} ➔ ${res.novoPreco}`);
+                    } else if (precoNovoOk && res.novoPreco === n.preco) {
+                        n.statusPreco = 'igual';
+                    }
+                }
+                if (isOculto) {
+                    GM_setValue(CHAVE_OCULTOS, dictAtual);
+                } else {
+                    GM_setValue(CHAVE_NOTAS, dictAtual);
+                }
+            }
+
+            if (res.imagem) garantirImagemCache(url, res.imagem);
+            renderizarSePossivel();
+            if (callbackFinal) callbackFinal(alterouPreco, alterouStatus, false, false);
+        });
+    }
+
+    const progressoLote = { ativo: false };
+
+    function atualizarLoteLista(urls, btnId, chaveLog) {
+        if (progressoLote.ativo || urls.length === 0) return;
+
+        progressoLote.ativo = true;
+        let proximoIndex = 0;
+        let concluidos = 0;
+        let alteradosPreco = 0, novosExcluidos = 0, novosVendidos = 0, incertos = 0, falhasSeguidas = 0;
+        let encerrado = false;
+
+        function definirTextoBotao(texto, cor, disabled = true) {
+            const btn = document.getElementById(btnId);
+            if (!btn) return;
+            btn.innerText = texto;
+            btn.style.background = cor;
+            btn.disabled = disabled;
+        }
+
+        // Define o estado inicial fixo do botão, evitando re-renderizações desnecessárias que causam piscar
+        definirTextoBotao(`⏳ Progreso: 0/${urls.length}`, '#e6a100', true);
+
+        function processarProximoLote() {
+            if (encerrado) return;
+            if (proximoIndex >= urls.length) {
+                finalizarLoteComCooldown();
+                return;
+            }
+
+            const tamanhoLote = Math.floor(Math.random() * 9) + 4;
+            const loteUrls = urls.slice(proximoIndex, proximoIndex + tamanhoLote);
+            proximoIndex += tamanhoLote;
+
+            let loteAtivos = loteUrls.length;
+
+            loteUrls.forEach(url => {
+                const isOcultoItem = !!obterOcultos()[url];
+                atualizarItemUnico(url, null, (foiPreco, foiStatus, erro, bloqueado, incerto) => {
+                    loteAtivos--;
+                    concluidos++;
+
+                    // Atualiza o texto do botão de forma limpa, mostrando o progresso real sem oscilar
+                    if (!encerrado) {
+                        const btn = document.getElementById(btnId);
+                        if (btn) {
+                            btn.innerText = `⏳ Progresso: ${Math.min(concluidos, urls.length)}/${urls.length}`;
+                        }
+                    }
+
+                    if (erro) {
+                        falhasSeguidas++;
+                    } else {
+                        falhasSeguidas = 0;
+                        if (incerto) incertos++;
+                        if (foiPreco) alteradosPreco++;
+                        if (foiStatus) {
+                            const itemAtual = (isOcultoItem ? obterOcultos() : obterNotas())[url];
+                            if (itemAtual && itemAtual.indisponivel) {
+                                if (itemAtual.vendido) novosVendidos++;
+                                else novosExcluidos++;
+                            }
+                        }
+                    }
+
+                    if (falhasSeguidas >= 5) {
+                        encerrado = true;
+                        definirTextoBotao(bloqueado ? '⚠️ Limite de requisições atingido.' : '⚠️ Falhas de rede.', '#c62828', false);
+                        progressoLote.ativo = false;
+                        renderizarConteudoJanela();
+                        return;
+                    }
+
+                    if (loteAtivos === 0 && !encerrado) {
+                        if (proximoIndex >= urls.length) {
+                            finalizarLoteComCooldown();
+                        } else {
+                            const cooldownLoteMs = Math.floor(Math.random() * 2000) + 1000;
+                            setTimeout(processarProximoLote, cooldownLoteMs);
+                        }
+                    }
+                }, isOcultoItem);
+            });
+        }
+
+        function finalizarLoteComCooldown() {
+            encerrado = true;
+            const logInfo = {
+                dataHora: dataFormatada(),
+                total: urls.length,
+                excluidos: novosExcluidos,
+                vendidos: novosVendidos,
+                alteradosPreco: alteradosPreco,
+                incertos: incertos
+            };
+            GM_setValue(chaveLog, logInfo);
+            renderizarConteudoJanela();
+
+            const cooldownBotaoMs = (Math.floor(Math.random() * 31) + 30) * 1000;
+            let segundosRestantes = Math.round(cooldownBotaoMs / 1000);
+
+            definirTextoBotao(`✅ Concluído! Proteção: ${segundosRestantes}s`, '#2e7d32', true);
+
+            const intervalId = setInterval(() => {
+                segundosRestantes--;
+                if (segundosRestantes > 0) {
+                    definirTextoBotao(`🛡️ Proteção: aguarde ${segundosRestantes}s`, '#2e7d32', true);
+                } else {
+                    clearInterval(intervalId);
+                    progressoLote.ativo = false;
+                    renderizarConteudoJanela();
+                }
+            }, 1000);
+        }
+
+        processarProximoLote();
+    }
+
+    function atualizarSubListaInteresse() {
+        const urls = Object.keys(obterNotas());
+        atualizarLoteLista(urls, 'btn-update-sub-interesse', CHAVE_ULTIMO_LOG_INTERESSE);
+    }
+
+    function atualizarSubListaOcultos() {
+        const urls = Object.keys(obterOcultos());
+        atualizarLoteLista(urls, 'btn-update-sub-ocultos', CHAVE_ULTIMO_LOG_OCULTOS);
+    }
+
+    function atualizarSubListaAberto() {
+        const urlAberto = extrairUrlAberto();
+        if (!urlAberto) {
+            alert('Nenhum anúncio aberto no momento para atualizar.');
+            return;
+        }
+        atualizarLoteLista([urlAberto], 'btn-update-sub-aberto', CHAVE_ULTIMO_LOG_ABERTO);
+    }
+
+
+    // =====================================================================
+    // EXPORTAR BANCO DE DADOS COMPLETO (v53.1)
+    // Baixa um JSON com TODAS as chaves GM salvas, sem exceção.
+    // =====================================================================
+    const VERSAO_SCRIPT = '53.1';
+    function exportarBancoCompleto() {
+        const chavesConhecidas = [
+            CHAVE_OCULTOS, CHAVE_NOTAS, CHAVE_TERMOS, CHAVE_POS_JANELA,
+            CHAVE_APENAS_INTERESSE, CHAVE_IMAGENS, CHAVE_ABA_PRINCIPAL,
+            CHAVE_SUB_ABA_FILTROS, CHAVE_SUB_ABA_LISTAS, CHAVE_ULTIMO_LOG_GERAL,
+            CHAVE_ULTIMO_LOG_INTERESSE, CHAVE_ULTIMO_LOG_OCULTOS,
+            CHAVE_ULTIMO_LOG_ABERTO, CHAVE_PESQUISAS_SALVAS,
+            CHAVE_MODO_GRADE_ESPECIFICO, CHAVE_FILTRO_ATIVO,
+            CHAVE_FILTROS_NOMEADOS, CHAVE_FILTRO_NOME_ATUAL
+        ];
+        let chaves = chavesConhecidas.slice();
+        try {
+            if (typeof GM_listValues === 'function') {
+                GM_listValues().forEach(k => { if (!chaves.includes(k)) chaves.push(k); });
+            }
+        } catch (e) { /* segue só com as conhecidas */ }
+        const dados = {};
+        chaves.forEach(k => {
+            const v = GM_getValue(k, undefined);
+            if (v !== undefined) dados[k] = v;
+        });
+        const agora = new Date();
+        const pacote = {
+            _meta: {
+                ferramenta: 'Marketplace Helper',
+                versao_script: VERSAO_SCRIPT,
+                exportado_em: agora.toISOString(),
+                total_chaves: Object.keys(dados).length,
+                chaves: Object.keys(dados)
+            },
+            dados: dados
+        };
+        const dataNome = agora.toISOString().slice(0, 10);
+        const blob = new Blob([JSON.stringify(pacote, null, 2)], { type: 'application/json;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `marketplace-helper-banco-${dataNome}.json`;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+        alert(`Banco exportado: ${Object.keys(dados).length} chaves salvas no arquivo marketplace-helper-banco-${dataNome}.json`);
+    }
+
+    // =====================================================================
+    // JANELA FLUTUANTE
+    // =====================================================================
+    function criarJanelaFlutuante() {
+        if (document.getElementById('janela-flutuante-mp') || !document.body) return;
+
+        const posSalva = GM_getValue(CHAVE_POS_JANELA, { top: '80px', left: '20px', width: '350px', height: '540px' });
+        const abaPrincipalInicial = obterAbaPrincipal();
+
+        const janela = document.createElement('div');
+        janela.id = 'janela-flutuante-mp';
+        janela.setAttribute('data-aba-principal', abaPrincipalInicial);
+
+        janela.style.cssText = `
+            position: fixed;
+            top: ${posSalva.top};
+            left: ${posSalva.left};
+            width: ${posSalva.width};
+            height: ${posSalva.height};
+            max-height: 85vh;
+            z-index: 999999;
+            background: #242526;
+            color: #e4e6eb;
+            border-radius: 10px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+            font-family: Segoe UI, sans-serif;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #3e4042;
+            resize: both;
+            overflow: hidden;
+            min-width: 280px;
+            min-height: 240px;
+            box-sizing: border-box;
+        `;
+
+        const estiloTabPrincipal = 'flex: 1; background: transparent; color: #b0b3b8; border: none; padding: 6px 4px; font-size: 11px; font-weight: bold; cursor: pointer; text-align: center; border-bottom: 2px solid transparent;';
+
+        janela.innerHTML = `
+            <div id="janela-topo-drag" style="padding: 10px; background: #1c1e21; border-bottom: 1px solid #3e4042; cursor: move; display: flex; justify-content: space-between; align-items: center; user-select: none; flex-shrink: 0;">
+                <span style="font-size: 13px; font-weight: bold; color: #e4e6eb;">📌 Marketplace Helper</span>
+                <span style="display: flex; gap: 4px; align-items: center;">
+                    <button id="btn-exportar-banco" title="Baixa um JSON com tudo que o Marketplace Helper salva (filtros, pesquisas, listas, notas, ocultos...)" style="background: #2d88ff; border: none; color: #fff; font-size: 10px; font-weight: bold; padding: 3px 8px; border-radius: 4px; cursor: pointer;">⬇ Exportar banco completo</button>
+                    <button id="btn-minimizar-janela" style="background: none; border: none; color: #b0b3b8; font-size: 14px; cursor: pointer;">⎯</button>
+                </span>
+            </div>
+            <div id="janela-tabs-principais" style="display: flex; background: #18191a; border-bottom: 1px solid #3e4042; flex-shrink: 0;">
+                <button id="tab-main-filtros" style="${estiloTabPrincipal}">Filtros</button>
+                <button id="tab-main-listas" style="${estiloTabPrincipal}">Listas</button>
+                <button id="tab-main-item" style="${estiloTabPrincipal}">Item: Aberto</button>
+            </div>
+            <div id="sub-tabs-container" style="display: flex; background: #1c1e21; border-bottom: 1px solid #3e4042; padding: 4px; gap: 4px; flex-shrink: 0;"></div>
+            <div id="janela-conteudo" style="flex: 1 1 auto; min-height: 0; padding: 10px; overflow-y: auto !important; overflow-x: hidden; display: flex; flex-direction: column; gap: 8px;">
+            </div>
+        `;
+
+        document.body.appendChild(janela);
+
+        const cabecalhoDrag = document.getElementById('janela-topo-drag');
+        let isDragging = false, offsetX = 0, offsetY = 0;
+
+        cabecalhoDrag.addEventListener('mousedown', (e) => {
+            if (e.target.id === 'btn-minimizar-janela' || e.target.id === 'btn-exportar-banco') return;
+            isDragging = true;
+            offsetX = e.clientX - janela.offsetLeft;
+            offsetY = e.clientY - janela.offsetTop;
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', onMouseUp);
+        });
+
+        function onMouseMove(e) {
+            if (!isDragging) return;
+            const maxLeft = Math.max(0, window.innerWidth - 60);
+            const maxTop = Math.max(0, window.innerHeight - 40);
+            janela.style.left = `${Math.min(maxLeft, Math.max(0, e.clientX - offsetX))}px`;
+            janela.style.top = `${Math.min(maxTop, Math.max(0, e.clientY - offsetY))}px`;
+        }
+
+        function onMouseUp() {
+            isDragging = false;
+            document.removeEventListener('mousemove', onMouseMove);
+            document.removeEventListener('mouseup', onMouseUp);
+            salvarPosicaoJanela();
+        }
+
+        let timerPos = null;
+        function salvarPosicaoJanela() {
+            if (janela.getAttribute('data-minimizado') === 'true') return;
+            clearTimeout(timerPos);
+            timerPos = setTimeout(() => {
+                GM_setValue(CHAVE_POS_JANELA, {
+                    top: janela.style.top,
+                    left: janela.style.left,
+                    width: janela.style.width,
+                    height: janela.style.height
+                });
+            }, 200);
+        }
+
+        new ResizeObserver(() => {
+            if (!janela.getAttribute('data-minimizado')) salvarPosicaoJanela();
+        }).observe(janela);
+
+        document.getElementById('btn-exportar-banco').onclick = exportarBancoCompleto;
+
+        let minimizado = false;
+        document.getElementById('btn-minimizar-janela').onclick = () => {
+            const conteudo = document.getElementById('janela-conteudo');
+            const tabsMain = document.getElementById('janela-tabs-principais');
+            const subTabs = document.getElementById('sub-tabs-container');
+            minimizado = !minimizado;
+
+            if (minimizado) {
+                janela.setAttribute('data-minimizado', 'true');
+                conteudo.style.display = 'none';
+                tabsMain.style.display = 'none';
+                subTabs.style.display = 'none';
+                janela.style.height = 'auto';
+                janela.style.minHeight = '0px';
+                janela.style.resize = 'none';
+            } else {
+                janela.removeAttribute('data-minimizado');
+                conteudo.style.display = 'flex';
+                tabsMain.style.display = 'flex';
+                subTabs.style.display = 'flex';
+                const pos = GM_getValue(CHAVE_POS_JANELA, { height: '540px' });
+                janela.style.height = pos.height;
+                janela.style.minHeight = '240px';
+                janela.style.resize = 'both';
+            }
+        };
+
+        document.getElementById('tab-main-filtros').onclick = () => alternarAbaPrincipal('filtros');
+        document.getElementById('tab-main-listas').onclick = () => alternarAbaPrincipal('listas');
+        document.getElementById('tab-main-item').onclick = () => alternarAbaPrincipal('item');
+
+        alternarAbaPrincipal(abaPrincipalInicial);
+    }
+
+    function alternarAbaPrincipal(aba) {
+        const janela = document.getElementById('janela-flutuante-mp');
+        if (!janela) return;
+        janela.setAttribute('data-aba-principal', aba);
+        GM_setValue(CHAVE_ABA_PRINCIPAL, aba);
+
+        const btnFiltros = document.getElementById('tab-main-filtros');
+        const btnListas = document.getElementById('tab-main-listas');
+        const btnItem = document.getElementById('tab-main-item');
+
+        [btnFiltros, btnListas, btnItem].forEach(b => {
+            if (b) {
+                b.style.color = '#b0b3b8';
+                b.style.borderBottomColor = 'transparent';
+            }
+        });
+
+        if (aba === 'filtros' && btnFiltros) {
+            btnFiltros.style.color = '#fff';
+            btnFiltros.style.borderBottomColor = '#2d88ff';
+        } else if (aba === 'listas' && btnListas) {
+            btnListas.style.color = '#fff';
+            btnListas.style.borderBottomColor = '#2d88ff';
+        } else if (aba === 'item' && btnItem) {
+            btnItem.style.color = '#fff';
+            btnItem.style.borderBottomColor = '#2d88ff';
+        }
+
+        renderizarSubAbasBarra(aba);
+    }
+
+    function renderizarSubAbasBarra(abaPrincipal) {
+        const subContainer = document.getElementById('sub-tabs-container');
+        if (!subContainer) return;
+
+        const estiloSub = 'flex: 1; background: #3a3b3c; color: #b0b3b8; border: none; padding: 4px; font-size: 10px; font-weight: bold; border-radius: 4px; cursor: pointer; text-align: center;';
+
+        if (abaPrincipal === 'filtros') {
+            const subAtual = obterSubAbaFiltros();
+            subContainer.innerHTML = `
+                <button id="sub-btn-palavras" style="${estiloSub}">Palavras</button>
+                <button id="sub-btn-url" style="${estiloSub}">URL & Pesquisas</button>
+            `;
+            document.getElementById('sub-btn-palavras').onclick = () => alternarSubAba('filtros', 'palavras');
+            document.getElementById('sub-btn-url').onclick = () => alternarSubAba('filtros', 'url');
+            alternarSubAba('filtros', subAtual, true);
+        } else if (abaPrincipal === 'listas') {
+            const totalInteresse = Object.keys(obterNotas()).length;
+            const totalOcultos = Object.keys(obterOcultos()).length;
+            const subAtual = obterSubAbaListas();
+            subContainer.innerHTML = `
+                <button id="sub-btn-interesse" style="${estiloSub}">Interesse (${totalInteresse})</button>
+                <button id="sub-btn-ocultos" style="${estiloSub}">Ocultos (${totalOcultos})</button>
+            `;
+            document.getElementById('sub-btn-interesse').onclick = () => alternarSubAba('listas', 'interesse');
+            document.getElementById('sub-btn-ocultos').onclick = () => alternarSubAba('listas', 'ocultos');
+            alternarSubAba('listas', subAtual, true);
+        } else {
+            subContainer.innerHTML = '';
+            renderizarConteudoJanela();
+        }
+    }
+
+    function alternarSubAba(abaPrincipal, subAba, renderizar = true) {
+        if (abaPrincipal === 'filtros') {
+            GM_setValue(CHAVE_SUB_ABA_FILTROS, subAba);
+            ['palavras', 'url'].forEach(s => {
+                const b = document.getElementById(`sub-btn-${s}`);
+                if (b) {
+                    b.style.background = s === subAba ? '#2d88ff' : '#3a3b3c';
+                    b.style.color = s === subAba ? '#fff' : '#b0b3b8';
+                }
+            });
+        } else if (abaPrincipal === 'listas') {
+            GM_setValue(CHAVE_SUB_ABA_LISTAS, subAba);
+            ['interesse', 'ocultos'].forEach(s => {
+                const b = document.getElementById(`sub-btn-${s}`);
+                if (b) {
+                    b.style.background = s === subAba ? (s === 'ocultos' ? '#e53935' : '#2d88ff') : '#3a3b3c';
+                    b.style.color = s === subAba ? '#fff' : '#b0b3b8';
+                }
+            });
+        }
+        if (renderizar) renderizarConteudoJanela();
+    }
+
+    // =====================================================================
+    // RENDERIZAÇÃO DAS ABAS E SUB-ABAS
+    // =====================================================================
+    let ultimaChaveRenderizada = null;
+
+    function renderizarConteudoJanela() {
+        const janela = document.getElementById('janela-flutuante-mp');
+        const conteudo = document.getElementById('janela-conteudo');
+        if (!janela || !conteudo) return;
+
+        const abaPrincipal = janela.getAttribute('data-aba-principal');
+        let subAba = '';
+        if (abaPrincipal === 'filtros') subAba = obterSubAbaFiltros();
+        else if (abaPrincipal === 'listas') subAba = obterSubAbaListas();
+        else subAba = 'aberto';
+
+        const chaveAtual = `${abaPrincipal}_${subAba}`;
+        const scroll = chaveAtual === ultimaChaveRenderizada ? conteudo.scrollTop : 0;
+
+        if (abaPrincipal === 'filtros') {
+            renderizarSubAbaFiltros(subAba, conteudo);
+        } else if (abaPrincipal === 'listas') {
+            renderizarSubAbaListas(subAba, conteudo);
+        } else {
+            renderizarAbaAberto(conteudo);
+        }
+
+        ultimaChaveRenderizada = chaveAtual;
+        ligarFallbackImagens(conteudo);
+        if (scroll) conteudo.scrollTop = scroll;
+    }
+
+    function renderizarSePossivel() {
+        const janela = document.getElementById('janela-flutuante-mp');
+        const ativo = document.activeElement;
+        if (janela && ativo && janela.contains(ativo) && /^(INPUT|TEXTAREA|SELECT)$/.test(ativo.tagName)) return;
+        if (progressoLote.ativo) return; // Evita redesenhar a janela e resetar o botão enquanto o lote roda
+        renderizarConteudoJanela();
+    }
+
+    const ESTILO_INPUT_URL = 'padding: 4px; background: #3a3b3c; border: 1px solid #3e4042; color: #fff; border-radius: 4px;';
+
+    function renderizarSubAbaFiltros(subAba, conteudo) {
+        if (subAba === 'palavras') {
+            const ativo = obterFiltroAtivo();
+            const filtros = obterFiltrosNomeados();
+            const nomes = Object.keys(filtros).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+            let nomeAtual = GM_getValue(CHAVE_FILTRO_NOME_ATUAL, '');
+            if (!filtros[nomeAtual]) nomeAtual = '';
+            const estBtn = 'background: #3a3b3c; color: #fff; border: 1px solid #3e4042; padding: 5px 6px; font-size: 10px; font-weight: bold; border-radius: 4px; cursor: pointer;';
+
+            conteudo.innerHTML = `
+                <button id="btn-toggle-filtro" style="background: ${ativo ? '#2e7d32' : '#6b6e72'}; color: #fff; border: none; padding: 7px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer;">${ativo ? '🟢 Filtro de termos ATIVO (clique p/ desativar)' : '⚪ Filtro de termos DESATIVADO (clique p/ ativar)'}</button>
+                <div style="background: #1c1e21; border: 1px solid #3e4042; border-radius: 6px; padding: 6px; display: flex; flex-direction: column; gap: 5px;">
+                    <div style="font-size: 11px; font-weight: bold; color: #2d88ff;">💾 Filtros salvos</div>
+                    <select id="sel-filtro-nomeado" style="padding: 4px; background: #3a3b3c; border: 1px solid #3e4042; color: #fff; border-radius: 4px; font-size: 11px;">
+                        <option value="">— nenhum selecionado —</option>
+                        ${nomes.map(n => `<option value="${esc(n)}" ${n === nomeAtual ? 'selected' : ''}>${esc(n)} (${parseExcludeTerms(filtros[n]).length})</option>`).join('')}
+                    </select>
+                    <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+                        <button id="btn-filtro-salvar" style="${estBtn} flex: 1;" title="Salva no filtro selecionado (ou cria um novo)">💾 Salvar</button>
+                        <button id="btn-filtro-novo" style="${estBtn} flex: 1;" title="Salvar os termos atuais com um novo nome">➕ Novo</button>
+                        <button id="btn-filtro-renomear" style="${estBtn}" title="Renomear">✏️</button>
+                        <button id="btn-filtro-excluir" style="${estBtn} background: #e53935;" title="Excluir">🗑️</button>
+                    </div>
+                </div>
+                <label style="font-size: 11px; font-weight: bold;">Ocultar termos (um por linha)${nomeAtual ? ` — <span style="color:#2d88ff">${esc(nomeAtual)}</span>` : ''}:</label>
+                <textarea id="input-termos-exclusao" placeholder="Ex:\ncarcaça\nboleto\ncaixa" style="flex-grow: 1; padding: 8px; border-radius: 6px; border: 1px solid #3e4042; background: #3a3b3c; color: #fff; outline: none; font-size: 12px; resize: none; font-family: inherit; min-height: 110px;">${esc(obterTermosSalvos())}</textarea>
+                <div style="display: flex; gap: 4px;">
+                    <button id="btn-filtro-exp-txt" style="${estBtn} flex: 1;" title="Baixa os termos atuais, um por linha">📤 Exportar atual (.txt)</button>
+                    <button id="btn-filtro-exp-todos" style="${estBtn} flex: 1;" title="Baixa todos os filtros salvos">📦 Todos (.json)</button>
+                </div>
+                <span id="status-filtro-termos" style="font-size: 11px; color: #b0b3b8;">${ativo ? 'Pronto' : 'Filtro desativado'}</span>
+            `;
+
+            const input = document.getElementById('input-termos-exclusao');
+            ['keydown', 'keyup', 'keypress'].forEach(ev => input.addEventListener(ev, e => e.stopPropagation()));
+            let filterTimer;
+            input.addEventListener('input', () => {
+                document.getElementById('status-filtro-termos').innerText = 'Processando...';
+                GM_setValue(CHAVE_TERMOS, input.value);
+                clearTimeout(filterTimer);
+                filterTimer = setTimeout(processarAnuncios, 150);
+            });
+
+            const baixarArquivo = (nome, texto, tipo) => {
+                const blob = new Blob([texto], { type: tipo + ';charset=utf-8' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = nome;
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+            };
+            const nomeArquivo = (s) => (s || 'filtro').replace(/[\\/:*?"<>|]+/g, '_').trim() || 'filtro';
+            const termosAtuais = () => input.value.split(/[\n,]+/).map(t => t.trim()).filter(Boolean);
+
+            document.getElementById('btn-toggle-filtro').onclick = () => {
+                GM_setValue(CHAVE_FILTRO_ATIVO, !obterFiltroAtivo());
+                renderizarConteudoJanela();
+                processarAnuncios();
+            };
+
+            document.getElementById('sel-filtro-nomeado').onchange = (e) => {
+                const nome = e.target.value;
+                GM_setValue(CHAVE_FILTRO_NOME_ATUAL, nome);
+                if (nome && filtros[nome] !== undefined) GM_setValue(CHAVE_TERMOS, filtros[nome]);
+                renderizarConteudoJanela();
+                processarAnuncios();
+            };
+
+            const salvarComo = (nome) => {
+                const f = obterFiltrosNomeados();
+                f[nome] = input.value;
+                GM_setValue(CHAVE_FILTROS_NOMEADOS, f);
+                GM_setValue(CHAVE_TERMOS, input.value);
+                GM_setValue(CHAVE_FILTRO_NOME_ATUAL, nome);
+                renderizarConteudoJanela();
+            };
+
+            document.getElementById('btn-filtro-salvar').onclick = () => {
+                if (nomeAtual) return salvarComo(nomeAtual);
+                const nome = (prompt('Nome do filtro (ex: iphones, computadores):', '') || '').trim();
+                if (nome) salvarComo(nome);
+            };
+
+            document.getElementById('btn-filtro-novo').onclick = () => {
+                const nome = (prompt('Nome do novo filtro:', '') || '').trim();
+                if (!nome) return;
+                if (filtros[nome] !== undefined && !confirm(`Já existe "${nome}". Sobrescrever?`)) return;
+                salvarComo(nome);
+            };
+
+            document.getElementById('btn-filtro-renomear').onclick = () => {
+                if (!nomeAtual) return alert('Selecione um filtro salvo.');
+                const novo = (prompt('Novo nome:', nomeAtual) || '').trim();
+                if (!novo || novo === nomeAtual) return;
+                if (filtros[novo] !== undefined && !confirm(`Já existe "${novo}". Sobrescrever?`)) return;
+                const f = obterFiltrosNomeados();
+                f[novo] = f[nomeAtual];
+                delete f[nomeAtual];
+                GM_setValue(CHAVE_FILTROS_NOMEADOS, f);
+                GM_setValue(CHAVE_FILTRO_NOME_ATUAL, novo);
+                renderizarConteudoJanela();
+            };
+
+            document.getElementById('btn-filtro-excluir').onclick = () => {
+                if (!nomeAtual) return alert('Selecione um filtro salvo.');
+                if (!confirm(`Excluir o filtro "${nomeAtual}"? (Os termos na caixa são mantidos.)`)) return;
+                const f = obterFiltrosNomeados();
+                delete f[nomeAtual];
+                GM_setValue(CHAVE_FILTROS_NOMEADOS, f);
+                GM_setValue(CHAVE_FILTRO_NOME_ATUAL, '');
+                renderizarConteudoJanela();
+            };
+
+            document.getElementById('btn-filtro-exp-txt').onclick = () => {
+                const t = termosAtuais();
+                if (!t.length) return alert('Nenhum termo para exportar.');
+                baixarArquivo(`${nomeArquivo(nomeAtual)}.txt`, t.join('\n') + '\n', 'text/plain');
+            };
+
+            document.getElementById('btn-filtro-exp-todos').onclick = () => {
+                const f = obterFiltrosNomeados();
+                if (!Object.keys(f).length) return alert('Nenhum filtro salvo.');
+                const saida = {};
+                Object.keys(f).forEach(n => { saida[n] = f[n].split(/[\n,]+/).map(t => t.trim()).filter(Boolean); });
+                baixarArquivo('filtros-marketplace.json', JSON.stringify(saida, null, 2), 'application/json');
+            };
+
+        } else if (subAba === 'url') {
+            const urlParams = new URLSearchParams(window.location.search);
+            const queryP = urlParams.get('query') || '';
+            const minP = urlParams.get('minPrice') || '';
+            const maxP = urlParams.get('maxPrice') || '';
+            const days = urlParams.get('daysSinceListed') || '';
+            const sort = urlParams.get('sortBy') || 'creation_time_descend';
+
+            const pesquisasSalvas = obterPesquisasSalvas();
+            const chavesPesquisas = Object.keys(pesquisasSalvas);
+
+            let htmlPesquisasSalvas = '';
+            if (chavesPesquisas.length > 0) {
+                htmlPesquisasSalvas = `
+                    <div style="background: #1c1e21; border: 1px solid #3e4042; border-radius: 6px; padding: 6px; margin-bottom: 8px;">
+                        <div style="font-size: 11px; font-weight: bold; color: #2d88ff; margin-bottom: 4px;">💾 Pesquisas Salvas:</div>
+                        <div style="display: flex; flex-direction: column; gap: 4px; max-height: 120px; overflow-y: auto;">
+                            ${chavesPesquisas.map(nome => `
+                                <div style="display: flex; align-items: center; justify-content: space-between; background: #242526; padding: 4px; border-radius: 4px; border: 1px solid #3e4042;">
+                                    <span style="font-size: 11px; color: #e4e6eb; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px;" title="${esc(nome)}">${esc(nome)}</span>
+                                    <div style="display: flex; gap: 4px;">
+                                        <button class="btn-carregar-pesquisa" data-nome="${esc(nome)}" style="background: #2d88ff; color: #fff; border: none; padding: 2px 5px; border-radius: 3px; font-size: 9px; cursor: pointer;" title="Carregar">📂</button>
+                                        <button class="btn-editar-pesquisa" data-nome="${esc(nome)}" style="background: #3a3b3c; color: #fff; border: none; padding: 2px 5px; border-radius: 3px; font-size: 9px; cursor: pointer;" title="Renomear">✏️</button>
+                                        <button class="btn-excluir-pesquisa" data-nome="${esc(nome)}" style="background: #e53935; color: #fff; border: none; padding: 2px 5px; border-radius: 3px; font-size: 9px; cursor: pointer;" title="Excluir">🗑️</button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            conteudo.innerHTML = `
+                ${htmlPesquisasSalvas}
+                <div style="display: flex; flex-direction: column; gap: 6px; font-size: 11px;">
+                    <label>Pesquisa / Termo (query):</label>
+                    <input type="text" id="url-query" value="${esc(queryP)}" placeholder="Ex: iphone" style="${ESTILO_INPUT_URL}">
+
+                    <label>Preço Mínimo (R$):</label>
+                    <input type="number" id="url-min-price" value="${esc(minP)}" placeholder="Ex: 49" style="${ESTILO_INPUT_URL}">
+
+                    <label>Preço Máximo (R$):</label>
+                    <input type="number" id="url-max-price" value="${esc(maxP)}" placeholder="Ex: 400" style="${ESTILO_INPUT_URL}">
+
+                    <label>Dias de Publicado:</label>
+                    <input type="number" id="url-days" value="${esc(days)}" placeholder="Ex: 2" style="${ESTILO_INPUT_URL}">
+
+                    <label>Ordenar por:</label>
+                    <select id="url-sort" style="${ESTILO_INPUT_URL}">
+                        <option value="creation_time_descend" ${sort === 'creation_time_descend' ? 'selected' : ''}>Mais Recentes</option>
+                        <option value="price_ascend" ${sort === 'price_ascend' ? 'selected' : ''}>Menor Preço</option>
+                        <option value="price_descend" ${sort === 'price_descend' ? 'selected' : ''}>Maior Preço</option>
+                        <option value="best_match" ${sort === 'best_match' ? 'selected' : ''}>Relevância</option>
+                    </select>
+
+                    <div style="display: flex; gap: 4px; margin-top: 4px;">
+                        <button id="btn-aplicar-url" style="flex: 2; background: #2d88ff; color: #fff; border: none; padding: 8px; font-weight: bold; border-radius: 4px; cursor: pointer;">Aplicar na URL</button>
+                        <button id="btn-salvar-pesquisa" style="flex: 1; background: #3a3b3c; color: #fff; border: 1px solid #3e4042; padding: 8px; font-weight: bold; border-radius: 4px; cursor: pointer;" title="Salvar Pesquisa Atual">💾 Salvar</button>
+                    </div>
+                </div>
+            `;
+
+            const obterParamsAtuaisObj = () => ({
+                query: document.getElementById('url-query').value.trim(),
+                minPrice: document.getElementById('url-min-price').value.trim(),
+                maxPrice: document.getElementById('url-max-price').value.trim(),
+                days: document.getElementById('url-days').value.trim(),
+                sort: document.getElementById('url-sort').value
+            });
+
+            const aplicar = () => {
+                let currentPath = window.location.pathname;
+                if (!currentPath.includes('/search')) currentPath = '/marketplace/fortaleza/search';
+                const params = new URLSearchParams();
+                const obj = obterParamsAtuaisObj();
+
+                if (obj.query) params.set('query', obj.query);
+                if (obj.minPrice) params.set('minPrice', obj.minPrice);
+                if (obj.maxPrice) params.set('maxPrice', obj.maxPrice);
+                if (obj.days) params.set('daysSinceListed', obj.days);
+                if (obj.sort) params.set('sortBy', obj.sort);
+                params.set('exact', 'false');
+
+                window.location.href = `${currentPath}?${params.toString()}`;
+            };
+
+            conteudo.querySelectorAll('input, select').forEach(el => {
+                el.addEventListener('keydown', (e) => {
+                    e.stopPropagation();
+                    if (e.key === 'Enter') aplicar();
+                });
+                ['keyup', 'keypress'].forEach(ev => el.addEventListener(ev, e => e.stopPropagation()));
+            });
+
+            document.getElementById('btn-aplicar-url').onclick = aplicar;
+
+            document.getElementById('btn-salvar-pesquisa').onclick = () => {
+                const obj = obterParamsAtuaisObj();
+                const nomeSugerido = obj.query || 'Pesquisa sem termo';
+                const nome = prompt('Digite um nome para salvar esta pesquisa:', nomeSugerido);
+                if (nome && nome.trim() !== '') {
+                    const salvos = obterPesquisasSalvas();
+                    salvos[nome.trim()] = obj;
+                    GM_setValue(CHAVE_PESQUISAS_SALVAS, salvos);
+                    renderizarConteudoJanela();
+                }
+            };
+
+            conteudo.querySelectorAll('.btn-carregar-pesquisa').forEach(btn => {
+                btn.onclick = (e) => {
+                    const nome = e.currentTarget.getAttribute('data-nome');
+                    const salvos = obterPesquisasSalvas();
+                    const p = salvos[nome];
+                    if (p) {
+                        document.getElementById('url-query').value = p.query || '';
+                        document.getElementById('url-min-price').value = p.minPrice || '';
+                        document.getElementById('url-max-price').value = p.maxPrice || '';
+                        document.getElementById('url-days').value = p.days || '';
+                        document.getElementById('url-sort').value = p.sort || 'creation_time_descend';
+                    }
+                };
+            });
+
+            conteudo.querySelectorAll('.btn-editar-pesquisa').forEach(btn => {
+                btn.onclick = (e) => {
+                    const nomeAntigo = e.currentTarget.getAttribute('data-nome');
+                    const novoNome = prompt('Renomear pesquisa salva:', nomeAntigo);
+                    if (novoNome && novoNome.trim() !== '' && novoNome !== nomeAntigo) {
+                        const salvos = obterPesquisasSalvas();
+                        salvos[novoNome.trim()] = salvos[nomeAntigo];
+                        delete salvos[nomeAntigo];
+                        GM_setValue(CHAVE_PESQUISAS_SALVAS, salvos);
+                        renderizarConteudoJanela();
+                    }
+                };
+            });
+
+            conteudo.querySelectorAll('.btn-excluir-pesquisa').forEach(btn => {
+                btn.onclick = (e) => {
+                    const nome = e.currentTarget.getAttribute('data-nome');
+                    if (confirm(`Deseja excluir a pesquisa salva "${nome}"?`)) {
+                        const salvos = obterPesquisasSalvas();
+                        delete salvos[nome];
+                        GM_setValue(CHAVE_PESQUISAS_SALVAS, salvos);
+                        renderizarConteudoJanela();
+                    }
+                };
+            });
+        }
+    }
+
+    function renderizarSubAbaListas(subAba, conteudo) {
+        if (subAba === 'interesse') {
+            renderizarGerenciadorLista(conteudo, false);
+        } else if (subAba === 'ocultos') {
+            renderizarGerenciadorLista(conteudo, true);
+        }
+    }
+
+    let destinosListaAtuais = [];
+
+    function renderizarGerenciadorLista(conteudo, isOculto = false) {
+        const dadosDict = obtainingData(isOculto ? obterOcultos() : obterNotas());
+        const log = isOculto ? GM_getValue(CHAVE_ULTIMO_LOG_OCULTOS, null) : GM_getValue(CHAVE_ULTIMO_LOG_INTERESSE, null);
+        const btnIdUpdate = isOculto ? 'btn-update-sub-ocultos' : 'btn-update-sub-interesse';
+        const modoGradeEspecifico = GM_getValue(CHAVE_MODO_GRADE_ESPECIFICO, null);
+        const exibindoEstaNaGrade = modoGradeEspecifico === (isOculto ? 'ocultos' : 'interesse');
+
+        const htmlLog = log ? `
+            <div style="background: #1c1e21; border: 1px solid #3e4042; border-radius: 4px; padding: 6px; font-size: 10px; color: #b0b3b8; margin-bottom: 6px; line-height: 1.4;">
+                <div style="font-weight: bold; color: #e4e6eb; margin-bottom: 2px;">📊 Última atualização (${log.dataHora}):</div>
+                <div>• Total checados: <b>${log.total}</b></div>
+                <div>• Excluídos: <b>${log.excluidos}</b></div>
+                <div>• Vendidos: <b>${log.vendidos}</b></div>
+                <div>• Preço alterado: <b>${log.alteradosPreco}</b></div>
+                ${log.incertos ? `<div>• Sem confirmação: <b>${log.incertos}</b></div>` : ''}
+            </div>
+        ` : `
+            <div style="background: #1c1e21; border: 1px solid #3e4042; border-radius: 4px; padding: 6px; font-size: 10px; color: #b0b3b8; margin-bottom: 6px;">
+                📊 Última atualização: Nenhuma realizada ainda.
+            </div>
+        `;
+
+        conteudo.innerHTML = `
+            <div style="display: flex; gap: 4px; margin-bottom: 4px;">
+                <button id="${btnIdUpdate}" style="flex: 2; background: #2d88ff; color: #fff; border: none; padding: 6px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer;" ${progressoLote.ativo ? 'disabled' : ''}>🔄 Atualizar ${isOculto ? 'Ocultos' : 'Interesses'}</button>
+                <button id="btn-grade-${isOculto ? 'ocultos' : 'interesse'}" style="flex: 3; background: ${exibindoEstaNaGrade ? '#f57c00' : '#3a3b3c'}; color: #fff; border: 1px solid #3e4042; padding: 6px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer;" title="Exibir esta lista específica na grade principal">🖥️ ${exibindoEstaNaGrade ? 'Grade Filtrada Ativa' : 'Exibir na Grade'}</button>
+            </div>
+            ${htmlLog}
+            <div id="container-grupos-sublista"></div>
+        `;
+
+        document.getElementById(btnIdUpdate).onclick = () => {
+            if (isOculto) atualizarSubListaOcultos();
+            else atualizarSubListaInteresse();
+        };
+
+        document.getElementById(`btn-grade-${isOculto ? 'ocultos' : 'interesse'}`).onclick = () => {
+            const atual = GM_getValue(CHAVE_MODO_GRADE_ESPECIFICO, null);
+            const alvo = isOculto ? 'ocultos' : 'interesse';
+            GM_setValue(CHAVE_MODO_GRADE_ESPECIFICO, atual === alvo ? null : alvo);
+            renderizarConteudoJanela();
+            processarAnuncios();
+        };
+
+        if (dadosDict.length === 0) {
+            document.getElementById('container-grupos-sublista').innerHTML = `<p style="text-align: center; color: #b0b3b8; font-size: 12px; margin-top: 15px;">Nenhum item ${isOculto ? 'ocultado' : 'de interesse'}.</p>`;
+            return;
+        }
+
+        const containerGrupos = document.getElementById('container-grupos-sublista');
+        const urlAberta = extrairUrlAberto();
+        const grupos = {};
+        const vendidos = [];
+        const excluidos = [];
+
+        dadosDict.forEach(({ url, item }) => {
+            if (item.indisponivel) {
+                const ehVendido = item.vendido === true || (item.historico && item.historico.some(h => h.includes('VENDIDO')));
+                if (ehVendido) vendidos.push({ url, item });
+                else excluidos.push({ url, item });
+            } else {
+                const q = (item.query && item.query.trim() !== '') ? item.query.toUpperCase() : 'GERAL';
+                if (!grupos[q]) grupos[q] = [];
+                grupos[q].push({ url, item });
+            }
+        });
+
+        destinosListaAtuais = Object.keys(grupos);
+        vendidos.sort((a, b) => obterUltimaModificacaoTimestamp(b.item) - obterUltimaModificacaoTimestamp(a.item));
+        excluidos.sort((a, b) => obterUltimaModificacaoTimestamp(b.item) - obterUltimaModificacaoTimestamp(a.item));
+        Object.keys(grupos).forEach(q => grupos[q].sort((a, b) => obterCriacaoTimestamp(b.item) - obterCriacaoTimestamp(a.item)));
+
+        if (vendidos.length > 0) {
+            renderizarGrupoDetalhes(containerGrupos, '🛑 ANÚNCIOS VENDIDOS', vendidos, '#2a1515', '#ff5252', '#b71c1c', urlAberta, isOculto);
+        }
+        if (excluidos.length > 0) {
+            renderizarGrupoDetalhes(containerGrupos, '🗑️ EXCLUÍDOS / PAUSADOS', excluidos, '#211c1c', '#ffb74d', '#e65100', urlAberta, isOculto);
+        }
+        Object.keys(grupos).forEach(nomeGrupo => {
+            renderizarGrupoDetalhes(containerGrupos, `🔍 ${nomeGrupo}`, grupos[nomeGrupo], '#1c1e21', '#2d88ff', '#c62828', urlAberta, isOculto, true);
+        });
+
+        vincularEventosGeral(conteudo, isOculto);
+    }
+
+    function renderizarGrupoDetalhes(containerPai, nomeGrupo, itens, bgCor, corTexto, corBtnExcluir, urlAberta, isOculto, permiteRenomear = false) {
+        const grupoDiv = document.createElement('details');
+        grupoDiv.style.cssText = `background: ${bgCor}; border-radius: 6px; border: 1px solid ${corTexto}; padding: 4px; margin-bottom: 6px;`;
+        grupoDiv.open = false;
+
+        const summary = document.createElement('summary');
+        summary.style.cssText = `font-size: 11px; font-weight: bold; color: ${corTexto}; cursor: pointer; padding: 4px; outline: none; user-select: none; display: flex; justify-content: space-between; align-items: center;`;
+
+        const spanNome = document.createElement('span');
+        spanNome.innerText = `${nomeGrupo} (${itens.length})`;
+
+        const divBotoesGrupo = document.createElement('div');
+        divBotoesGrupo.style.cssText = 'display: flex; gap: 4px; align-items: center;';
+
+        const btnExcluirTudo = document.createElement('button');
+        btnExcluirTudo.innerText = '🗑️ Excluir tudo';
+        btnEditarnovoEstilo(btnExcluirTudo);
+        btnExcluirTudo.style.background = corBtnExcluir;
+        btnExcluirTudo.onclick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (confirm(`Excluir permanentemente todos os ${itens.length} itens de "${nomeGrupo}"?`)) {
+                const dict = isOculto ? obterOcultos() : obterNotas();
+                itens.forEach(({ url }) => delete dict[url]);
+                GM_setValue(isOculto ? CHAVE_OCULTOS : CHAVE_NOTAS, dict);
+                renderizarConteudoJanela();
+                processarAnuncios();
+            }
+        };
+        divBotoesGrupo.appendChild(btnExcluirTudo);
+
+        if (permiteRenomear) {
+            const btnRenomear = document.createElement('button');
+            btnRenomear.innerText = '✏️';
+            btnEditarnovoEstilo(btnRenomear);
+            btnRenomear.title = 'Renomear divisão';
+            btnRenomear.onclick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const grupoLimpo = nomeGrupo.replace('🔍 ', '');
+                const novoNome = prompt('Novo nome para a divisão:', grupoLimpo);
+                if (novoNome && novoNome.trim() !== '') {
+                    const dict = isOculto ? obterOcultos() : obterNotas();
+                    itens.forEach(({ url }) => {
+                        if (dict[url]) dict[url].query = novoNome.trim().toLowerCase();
+                    });
+                    GM_setValue(isOculto ? CHAVE_OCULTOS : CHAVE_NOTAS, dict);
+                    renderizarConteudoJanela();
+                }
+            };
+            divBotoesGrupo.appendChild(btnRenomear);
+        }
+
+        summary.appendChild(spanNome);
+        summary.appendChild(divBotoesGrupo);
+        grupoDiv.appendChild(summary);
+
+        const listaContainer = document.createElement('div');
+        listaContainer.style.cssText = 'display: flex; flex-direction: column; gap: 6px; margin-top: 6px;';
+        itens.forEach(({ url, item }) => renderizarCardItemGeral(url, item, urlAberta, listaContainer, isOculto));
+        grupoDiv.appendChild(listaContainer);
+        containerPai.appendChild(grupoDiv);
+    }
+
+    function btnEditarnovoEstilo(btn) {
+        btn.style.cssText = 'background: #3a3b3c; color: #fff; border: none; padding: 2px 6px; border-radius: 3px; font-size: 9px; cursor: pointer;';
+    }
+
+    function renderizarCardItemGeral(url, item, urlAberta, container, isOculto = false) {
+        const estaAbertoAgora = urlAberta === url;
+        const ehVendido = item.vendido === true || (item.historico && item.historico.some(h => h.includes('VENDIDO')));
+        const tagTexto = ehVendido ? '[VENDIDO]' : '[EXCLUÍDO / PAUSADOS]';
+        const tagCor = ehVendido ? '#e53935' : '#ff9800';
+        const statusTag = item.indisponivel ? `<span style="background: ${tagCor}; color: #fff; font-size: 9px; padding: 1px 4px; border-radius: 3px; font-weight: bold; display: inline-block; margin-bottom: 2px;">${tagTexto}</span>` : '';
+        const abertoTag = estaAbertoAgora ? `<span style="background: #0084ff; color: #fff; font-size: 9px; padding: 1px 4px; border-radius: 3px; font-weight: bold; display: inline-block; margin-bottom: 2px; margin-right: 4px;">[ABERTO AGORA]</span>` : '';
+
+        let indicadorPreco = '<span style="color: #b0b3b8;" title="Preço manteve-se">⚪</span>';
+        if (item.statusPreco === 'subiu') {
+            indicadorPreco = '<span style="color: #e53935; font-weight: bold;" title="Preço subiu">🔺</span>';
+        } else if (item.statusPreco === 'baixou') {
+            indicadorPreco = '<span style="color: #31a24c; font-weight: bold;" title="Preço baixou">▼</span>';
+        }
+
+        let vendedorHtml = '';
+        if (item.vendedor && item.vendedor.nome) {
+            const fotoVendedor = item.vendedor.foto ? `<img src="${esc(item.vendedor.foto)}" style="width:16px;height:16px;border-radius:50%;object-fit:cover;">` : '👤';
+            const perfilVendedor = item.vendedor.perfil ? `<a href="${esc(item.vendedor.perfil)}" target="_blank" rel="noopener" style="color: #b0b3b8; text-decoration: none;" title="Ver perfil do vendedor">${esc(item.vendedor.nome)}</a>` : `<span>${esc(item.vendedor.nome)}</span>`;
+            vendedorHtml = `<div style="display: flex; align-items: center; gap: 4px; font-size: 10px; margin-top: 2px;">${fotoVendedor} ${perfilVendedor}</div>`;
+        }
+
+        let histHtml = '';
+        if (item.historico && item.historico.length > 0) {
+            histHtml = `
+                <details style="margin-top: 4px; font-size: 10px; color: #b0b3b8;">
+                    <summary style="cursor: pointer; color: #2d88ff; font-weight: bold;">📜 Histórico (${item.historico.length})</summary>
+                    <div style="display: flex; flex-direction: column; gap: 2px; margin-top: 2px; padding-left: 4px; border-left: 2px solid #3e4042;">
+                        ${item.historico.map(h => `<span>${esc(h)}</span>`).join('')}
+                    </div>
+                </details>
+            `;
+        }
+
+        const localizacaoHtml = item.localizacao ? `<span style="color: #b0b3b8; font-size: 10px; display: block;">📍 ${esc(item.localizacao)}</span>` : '';
+        const valorNotaTexto = isOculto ? (item.comentario || '') : (item.texto || '');
+        const chaveListaAtual = ((item.query || '').trim().toUpperCase()) || 'GERAL';
+        const destinosMover = destinosListaAtuais.filter(n => n !== chaveListaAtual);
+        const moverHtml = destinosMover.length ? `<select class="sel-mover-para" data-url="${esc(url)}" data-isoculto="${isOculto ? '1' : '0'}" title="Mover para outra lista" style="width: 100%; background: #3a3b3c; border: 1px solid #3e4042; border-radius: 3px; color: #fff; font-size: 10px; padding: 2px; margin-top: 3px; box-sizing: border-box; cursor: pointer;">
+                    <option value="">📂 Mover para...</option>
+                    ${destinosMover.map(n => `<option value="${esc(n.toLowerCase())}">${esc(n)}</option>`).join('')}
+                </select>` : '';
+
+        let botoesAcao = isOculto ? `
+            <button class="btn-restaurar-item" data-url="${esc(url)}" title="Restaurar para Interesses" style="background: #2d88ff; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">↩️</button>
+            <button class="btn-excluir-permanente" data-url="${esc(url)}" data-isoculto="1" title="Excluir" style="background: #e53935; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">🗑️</button>
+        ` : `
+            <button class="btn-ocultar-item" data-url="${esc(url)}" title="Ocultar Anúncio" style="background: #ff9800; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">✕</button>
+            <button class="btn-excluir-permanente" data-url="${esc(url)}" data-isoculto="0" title="Excluir" style="background: #e53935; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">🗑️</button>
+        `;
+
+        const div = document.createElement('div');
+        div.style.cssText = `display: flex; gap: 8px; padding: 6px; background: ${estaAbertoAgora ? '#182d4b' : '#242526'}; border-radius: 4px; border: 1px solid ${estaAbertoAgora ? '#0084ff' : (item.indisponivel ? tagCor : '#3e4042')}; align-items: flex-start;`;
+        div.innerHTML = `
+            <div style="margin-top: 2px; flex-shrink: 0;">${htmlImagem(url, item, 40)}</div>
+            <div style="flex-grow: 1; overflow: hidden;">
+                <div>${abertoTag}${statusTag}</div>
+                <div style="display: flex; align-items: center; gap: 4px;">
+                    <a href="${esc(url)}" target="_blank" rel="noopener" style="color: #4599ff; text-decoration: none; font-weight: bold; font-size: 12px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-grow: 1;" title="${esc(item.titulo || 'Anúncio')}">${esc(item.titulo || 'Anúncio')}</a>
+                    <button class="btn-editar-titulo-item" data-url="${esc(url)}" data-isoculto="${isOculto ? '1' : '0'}" style="background: none; border: none; cursor: pointer; font-size: 11px;" title="Editar Título">✏️</button>
+                </div>
+                <div style="display: flex; align-items: center; gap: 4px; margin-top: 2px;">
+                    <span style="color: #31a24c; font-size: 11px; font-weight: bold;">${esc(formatarETratarPreco(item.preco))}</span>
+                    ${indicadorPreco}
+                </div>
+                ${localizacaoHtml}
+                ${vendedorHtml}
+                <input type="text" class="edit-nota-item" data-url="${esc(url)}" data-isoculto="${isOculto ? '1' : '0'}" value="${esc(valorNotaTexto)}" placeholder="${isOculto ? 'Motivo...' : 'Anotação...'}" style="width: 100%; background: #1c1e21; border: 1px solid #3e4042; border-radius: 3px; color: #fff; font-size: 11px; padding: 2px 4px; outline: none; box-sizing: border-box; margin-top: 2px;">
+                ${moverHtml}
+                ${histHtml}
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 4px; flex-shrink: 0;">
+                <button class="btn-atualizar-item-unico" data-url="${esc(url)}" data-isoculto="${isOculto ? '1' : '0'}" title="Atualizar" style="background: #2d88ff; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">🔄</button>
+                ${botoesAcao}
+            </div>
+        `;
+        container.appendChild(div);
+    }
+
+    function vincularEventosGeral(conteudo, isOculto = false) {
+        conteudo.querySelectorAll('.btn-atualizar-item-unico').forEach(btn => {
+            btn.onclick = (e) => {
+                const targetUrl = e.currentTarget.getAttribute('data-url');
+                const targetIsOculto = e.currentTarget.getAttribute('data-isoculto') === '1';
+                atualizarItemUnico(targetUrl, e.currentTarget, null, targetIsOculto);
+            };
+        });
+
+        conteudo.querySelectorAll('.btn-editar-titulo-item').forEach(btn => {
+            btn.onclick = (e) => {
+                const url = e.currentTarget.getAttribute('data-url');
+                const targetIsOculto = e.currentTarget.getAttribute('data-isoculto') === '1';
+                const dict = targetIsOculto ? obterOcultos() : obterNotas();
+                const item = dict[url];
+                if (item) {
+                    const novoTitulo = prompt('Editar título do anúncio:', item.titulo || '');
+                    if (novoTitulo !== null) {
+                        item.titulo = novoTitulo.trim() !== '' ? novoTitulo.trim() : 'Anúncio sem título';
+                        GM_setValue(targetIsOculto ? CHAVE_OCULTOS : CHAVE_NOTAS, dict);
+                        renderizarConteudoJanela();
+                    }
+                }
+            };
+        });
+
+        conteudo.querySelectorAll('.edit-nota-item').forEach(input => {
+            ['keydown', 'keyup', 'keypress'].forEach(ev => input.addEventListener(ev, e => e.stopPropagation()));
+            const url = input.getAttribute('data-url');
+            const targetIsOculto = input.getAttribute('data-isoculto') === '1';
+
+            input.addEventListener('input', () => {
+                if (targetIsOculto) {
+                    const dict = obterOcultos();
+                    if (dict[url]) {
+                        dict[url].comentario = input.value;
+                        GM_setValue(CHAVE_OCULTOS, dict);
+                    }
+                } else {
+                    if (!input.value.trim()) return;
+                    salvarNotaDebounced(url, () => input.value, () => obterNotas()[url] || {});
+                }
+            });
+
+            if (!targetIsOculto) {
+                input.addEventListener('change', () => {
+                    clearTimeout(timersNota[url]);
+                    const dados = obterNotas()[url] || {};
+                    salvarNota(url, input.value, dados);
+                    processarAnuncios();
+                    if (!input.value.trim()) renderizarConteudoJanela();
+                });
+            }
+        });
+
+        conteudo.querySelectorAll('.sel-mover-para').forEach(sel => {
+            sel.onchange = () => {
+                const destino = sel.value;
+                if (!destino) return;
+                const url = sel.getAttribute('data-url');
+                const oculto = sel.getAttribute('data-isoculto') === '1';
+                const dict = oculto ? obterOcultos() : obterNotas();
+                if (dict[url]) {
+                    dict[url].query = destino;
+                    if (!dict[url].historico) dict[url].historico = [];
+                    dict[url].historico.push(`[${dataFormatada()}] Movido para a lista ${destino.toUpperCase()}`);
+                    GM_setValue(oculto ? CHAVE_OCULTOS : CHAVE_NOTAS, dict);
+                }
+                renderizarConteudoJanela();
+            };
+        });
+
+        conteudo.querySelectorAll('.btn-ocultar-item').forEach(btn => {
+            btn.onclick = (e) => {
+                const url = e.currentTarget.getAttribute('data-url');
+                const item = obterNotas()[url];
+                if (item) {
+                    salvarOculto(url, {
+                        titulo: item.titulo, preco: item.preco, localizacao: item.localizacao,
+                        imagem: item.imagem, comentario: item.texto, indisponivel: item.indisponivel,
+                        vendido: item.vendido, statusPreco: item.statusPreco, historico: item.historico,
+                        query: item.query, vendedor: item.vendedor
+                    });
+                }
+                renderizarConteudoJanela();
+                processarAnuncios();
+            };
+        });
+
+        conteudo.querySelectorAll('.btn-restaurar-item').forEach(btn => {
+            btn.onclick = (e) => {
+                removerOculto(e.currentTarget.getAttribute('data-url'));
+                renderizarConteudoJanela();
+                processarAnuncios();
+            };
+        });
+
+        conteudo.querySelectorAll('.btn-excluir-permanente').forEach(btn => {
+            btn.onclick = (e) => {
+                const url = e.currentTarget.getAttribute('data-url');
+                const targetIsOculto = e.currentTarget.getAttribute('data-isoculto') === '1';
+                if (targetIsOculto) excluirOcultoPermanentemente(url);
+                else excluirNotaPermanentemente(url);
+                renderizarConteudoJanela();
+                processarAnuncios();
+            };
+        });
+    }
+
+    function renderizarAbaAberto(conteudo) {
+        const urlAberto = extrairUrlAberto();
+        const log = GM_getValue(CHAVE_ULTIMO_LOG_ABERTO, null);
+
+        const htmlLog = log ? `
+            <div style="background: #1c1e21; border: 1px solid #3e4042; border-radius: 4px; padding: 6px; font-size: 10px; color: #b0b3b8; margin-bottom: 6px; line-height: 1.4;">
+                <div style="font-weight: bold; color: #e4e6eb; margin-bottom: 2px;">📊 Última atualização (${log.dataHora}):</div>
+                <div>• Status: ${log.excluidos ? 'Excluído/Pausado' : (log.vendidos ? 'Vendido' : 'Ativo')} | Preço alterado: <b>${log.alteradosPreco}</b></div>
+            </div>
+        ` : '';
+
+        if (!urlAberto) {
+            conteudo.innerHTML = `
+                <button id="btn-update-sub-aberto" style="width: 100%; background: #2d88ff; color: #fff; border: none; padding: 6px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer; margin-bottom: 4px;" disabled>🔄 Atualizar Anúncio Aberto</button>
+                ${htmlLog}
+                <p style="text-align: center; color: #b0b3b8; font-size: 12px; margin-top: 15px;">Nenhum anúncio aberto no momento.</p>
+            `;
+            const btnUp = document.getElementById('btn-update-sub-aberto');
+            if (btnUp) btnUp.onclick = atualizarSubListaAberto;
+            return;
+        }
+
+        const raizViva = document.querySelector('div[role="dialog"]') || document.querySelector('[role="main"]') || document.body;
+        const dadosH1 = extrairDadosPorH1(raizViva);
+        const precoAtualPagina = extrairPrecoAssertivoDoc(document, '', true);
+        const tituloAtualPagina = dadosH1 ? dadosH1.titulo : '';
+        const locAtualPagina = extrairLocalizacaoRegex(raizViva.innerText || '');
+        const imgAtualPagina = imagemAoVivo();
+        const estaVendidoAberto = detectarVendidoAoVivo();
+        const dadosVendedorVivo = extrairDadosVendedorAoVivo();
+
+        const notas = obterNotas();
+        const ocultos = obterOcultos();
+        const itemNota = notas[urlAberto];
+        const itemOculto = ocultos[urlAberto];
+        const itemAtual = itemNota || itemOculto || {
+            titulo: tituloAtualPagina || 'Anúncio Aberto', preco: precoAtualPagina, localizacao: locAtualPagina,
+            imagem: imgAtualPagina, texto: '', comentario: '', statusPreco: 'igual', historico: [],
+            query: obterQueryAtualDaUrl(), vendido: false, vendedor: dadosVendedorVivo
+        };
+
+        if (!itemAtual.historico) itemAtual.historico = [];
+        if (tituloAtualPagina && (!itemAtual.titulo || /^Anúncio (sem título|Marketplace)/.test(itemAtual.titulo))) {
+            itemAtual.titulo = tituloAtualPagina;
+        }
+        if (locAtualPagina && !itemAtual.localizacao) itemAtual.localizacao = locAtualPagina;
+        if (imgAtualPagina && (!itemAtual.imagem || urlImagemExpirada(itemAtual.imagem))) itemAtual.imagem = imgAtualPagina;
+        if (dadosVendedorVivo) itemAtual.vendedor = dadosVendedorVivo;
+
+        if (estaVendidoAberto && !itemAtual.indisponivel) {
+            itemAtual.indisponivel = true;
+            itemAtual.vendido = true;
+            itemAtual.historico.push(`[${dataFormatada()}] Marcado como VENDIDO`);
+        }
+
+        if (precoAtualPagina && itemAtual.preco !== precoAtualPagina && !precoSuspeito(itemAtual.preco, precoAtualPagina)) {
+            const valAnt = parseValorBR(itemAtual.preco);
+            const valNovo = parseValorBR(precoAtualPagina);
+            if (valAnt && valNovo) {
+                itemAtual.statusPreco = valNovo > valAnt ? 'subiu' : (valNovo < valAnt ? 'baixou' : 'igual');
+            }
+            const precoAntigo = itemAtual.preco;
+            itemAtual.preco = precoAtualPagina;
+            if (precoAntigo) itemAtual.historico.push(`[${dataFormatada()}] Preço atualizado: ${precoAntigo} ➔ ${precoAtualPagina}`);
+        }
+
+        if (itemNota) {
+            salvarNota(urlAberto, itemNota.texto, itemAtual);
+        } else if (itemOculto) {
+            salvarOculto(urlAberto, itemAtual);
+        }
+        garantirImagemCache(urlAberto, itemAtual.imagem);
+        const comentario = itemNota ? itemNota.texto : (itemOculto ? itemOculto.comentario : '');
+
+        let histHtml = '';
+        if (itemAtual.historico.length > 0) {
+            histHtml = `
+                <details style="margin-top: 6px; font-size: 10px; color: #b0b3b8;">
+                    <summary style="cursor: pointer; color: #2d88ff; font-weight: bold;">📜 Histórico (${itemAtual.historico.length})</summary>
+                    <div style="background: #1c1e21; border: 1px solid #3e4042; border-radius: 4px; padding: 6px; display: flex; flex-direction: column; gap: 3px; margin-top: 2px; max-height: 80px; overflow-y: auto;">
+                        ${itemAtual.historico.map(h => `<span>${esc(h)}</span>`).join('')}
+                    </div>
+                </details>
+            `;
+        }
+
+        const locAbertoHtml = itemAtual.localizacao ? `<div style="color: #b0b3b8; font-size: 11px;">📍 ${esc(itemAtual.localizacao)}</div>` : '';
+        const vendedorAbertoHtml = itemAtual.vendedor ? `
+            <div style="display: flex; align-items: center; gap: 6px; font-size: 11px; margin-top: 4px; background: #1c1e21; padding: 4px; border-radius: 4px;">
+                ${itemAtual.vendedor.foto ? `<img src="${esc(itemAtual.vendedor.foto)}" style="width:20px;height:20px;border-radius:50%;object-fit:cover;">` : '👤'}
+                <a href="${esc(itemAtual.vendedor.perfil)}" target="_blank" rel="noopener" style="color: #4599ff; text-decoration: none; font-weight: bold;">${esc(itemAtual.vendedor.nome)}</a>
+            </div>
+        ` : '';
+
+        const ehVendidoAberto = itemAtual.vendido === true || (itemAtual.historico && itemAtual.historico.some(h => h.includes('VENDIDO')));
+        const statusTextoTag = ehVendidoAberto ? '[VENDIDO]' : '[EXCLUÍDO / INDISPONÍVEL]';
+        const statusVendidoTag = itemAtual.indisponivel ? `<div style="color: ${ehVendidoAberto ? '#e53935' : '#ff9800'}; font-weight: bold; font-size: 11px;">${statusTextoTag}</div>` : '';
+
+        conteudo.innerHTML = `
+            <button id="btn-update-sub-aberto" style="width: 100%; background: #2d88ff; color: #fff; border: none; padding: 6px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer; margin-bottom: 4px;" ${progressoLote.ativo ? 'disabled' : ''}>🔄 Atualizar Anúncio Aberto</button>
+            ${htmlLog}
+            <div style="background: #1c1e21; padding: 8px; border-radius: 6px; border: 1px solid #3e4042; display: flex; flex-direction: column; gap: 6px;">
+                <div style="display: flex; gap: 8px; align-items: flex-start;">
+                    ${htmlImagem(urlAberto, itemAtual, 50)}
+                    <div style="overflow: hidden; flex-grow: 1;">
+                        ${statusVendidoTag}
+                        <label style="font-size: 10px; color: #b0b3b8; display: block;">Título:</label>
+                        <input type="text" id="input-titulo-aberto" value="${esc(itemAtual.titulo || 'Anúncio Aberto')}" style="width: 100%; background: #242526; border: 1px solid #3e4042; border-radius: 3px; color: #fff; font-size: 12px; font-weight: bold; padding: 2px 4px; outline: none; box-sizing: border-box; margin-bottom: 2px;">
+                        <div style="color: #31a24c; font-weight: bold; font-size: 12px;">${esc(formatarETratarPreco(itemAtual.preco))}</div>
+                        ${locAbertoHtml}
+                        ${vendedorAbertoHtml}
+                    </div>
+                </div>
+                <div>
+                    <label style="font-size: 11px; font-weight: bold; display: block; margin-bottom: 2px;">📝 Observações:</label>
+                    <textarea id="input-anotacao-aberto" placeholder="Escreva observações..." style="width: 100%; height: 70px; background: #242526; border: 1px solid #3e4042; border-radius: 4px; color: #fff; padding: 6px; font-size: 12px; resize: none; font-family: inherit; box-sizing: border-box; outline: none;"></textarea>
+                </div>
+                ${histHtml}
+                <div style="display: flex; gap: 6px;">
+                    <button id="btn-salvar-aberto" style="flex: 1; background: #2d88ff; color: #fff; border: none; padding: 6px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 11px;">Salvar Interesse</button>
+                    <button id="btn-ocultar-aberto" style="background: #e53935; color: #fff; border: none; padding: 6px 10px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 11px;">Ocultar</button>
+                </div>
+            </div>
+        `;
+
+        const btnUpAberto = document.getElementById('btn-update-sub-aberto');
+        if (btnUpAberto) btnUpAberto.onclick = atualizarSubListaAberto;
+
+        const textarea = document.getElementById('input-anotacao-aberto');
+        if (textarea) {
+            textarea.value = comentario || '';
+            ['keydown', 'keyup', 'keypress'].forEach(ev => textarea.addEventListener(ev, e => e.stopPropagation()));
+        }
+
+        const inputTitulo = document.getElementById('input-titulo-aberto');
+        if (inputTitulo) {
+            ['keydown', 'keyup', 'keypress'].forEach(ev => inputTitulo.addEventListener(ev, e => e.stopPropagation()));
+            inputTitulo.addEventListener('input', () => {
+                itemAtual.titulo = inputTitulo.value.trim() || 'Anúncio sem título';
+            });
+        }
+
+        const btnSalvarAberto = document.getElementById('btn-salvar-aberto');
+        if (btnSalvarAberto) {
+            btnSalvarAberto.onclick = () => {
+                salvarNota(urlAberto, textarea ? textarea.value : '', itemAtual);
+                processarAnuncios();
+                alert('Anotação e título salvos com sucesso!');
+            };
+        }
+
+        const btnOcultarAberto = document.getElementById('btn-ocultar-aberto');
+        if (btnOcultarAberto) {
+            btnOcultarAberto.onclick = () => {
+                salvarOculto(urlAberto, itemAtual);
+                processarAnuncios();
+                renderizarConteudoJanela();
+            };
+        }
+    }
+
+    // =====================================================================
+    // PROCESSAMENTO PRINCIPAL DOS CARDS NA GRADE
+    // =====================================================================
+    function processarAnuncios() {
+        if (!estaNoMarketplace()) return;
+
+        const ocultos = obterOcultos();
+        const notas = obterNotas();
+        const apenasInteresses = obterApenasInteresse();
+        const modoGradeEspecifico = GM_getValue(CHAVE_MODO_GRADE_ESPECIFICO, null);
+
+        const inputTermos = document.getElementById('input-termos-exclusao');
+        const statusTermos = document.getElementById('status-filtro-termos');
+        const termosPatrocinadoNat = ['patrocinado', 'sponsored', 'promovido'];
+        const filtroAtivo = obterFiltroAtivo();
+        const excludeTermsUser = !filtroAtivo ? [] : (inputTermos ? parseExcludeTerms(inputTermos.value) : parseExcludeTerms(obterTermosSalvos()));
+        const excludeTerms = [...new Set([...excludeTermsUser, ...termosPatrocinadoNat])];
+        let ocultosPorTermoCount = 0;
+
+        document.querySelectorAll('a[href*="/marketplace/item/"]').forEach(link => {
+            if (link.closest('#janela-flutuante-mp')) return;
+            const urlCompleta = cleanAdUrl(link.href);
+            const cardPai = obterContainerColuna(link);
+            if (!cardPai) return;
+
+            const estaNaListaOcultos = !!ocultos[urlCompleta];
+            const estaNaListaNotas = !!notas[urlCompleta];
+            const textoCardNormalized = extrairTextoCompletoCard(cardPai);
+            const possuiTermoProibido = excludeTerms.some(term => textoCardNormalized.includes(term));
+
+            let deveOcultar = false;
+
+            if (modoGradeEspecifico === 'interesse') {
+                deveOcultar = !estaNaListaNotas;
+            } else if (modoGradeEspecifico === 'ocultos') {
+                deveOcultar = !estaNaListaOcultos;
+            } else {
+                const escondePorNaoSerInteresse = apenasInteresses && !estaNaListaNotas;
+                deveOcultar = estaNaListaOcultos || possuiTermoProibido || escondePorNaoSerInteresse;
+                if (possuiTermoProibido && !estaNaListaOcultos) ocultosPorTermoCount++;
+            }
+
+            if (deveOcultar) {
+                colapsarCard(cardPai);
+            } else if (cardPai.getAttribute('data-tm-oculto') === 'true') {
+                restaurarCard(cardPai);
+            }
+
+            if (cardPai.getAttribute('data-tm-oculto') === 'true') return;
+
+            const img = link.querySelector('img');
+            if (!img) return;
+            const imgContainer = img.parentElement;
+            if (!imgContainer) return;
+
+            if (estaNaListaNotas || estaNaListaOcultos) garantirImagemCache(urlCompleta, img.src);
+
+            const coletarDados = () => {
+                const t = cardPai.innerText || '';
+                return {
+                    titulo: extrairTituloRegex(link, img, t),
+                    preco: extrairPrecoRegex(t),
+                    localizacao: extrairLocalizacaoRegex(t),
+                    imagem: img.src,
+                    query: obterQueryAtualDaUrl(),
+                    vendedor: (urlCompleta === extrairUrlAberto()) ? extrairDadosVendedorAoVivo() : null
+                };
+            };
+
+            const textoComentarioAtual = notas[urlCompleta] ? notas[urlCompleta].texto : (ocultos[urlCompleta] ? ocultos[urlCompleta].comentario : '');
+            let overlay = imgContainer.querySelector('.hud-overlay-limpo');
+            if (overlay && overlay.getAttribute('data-fbmh-url') !== urlCompleta) {
+                overlay.remove();
+                overlay = null;
+            }
+
+            if (!overlay) {
+                imgContainer.style.position = 'relative';
+                const novoOverlay = document.createElement('div');
+                novoOverlay.className = 'hud-overlay-limpo';
+                novoOverlay.setAttribute('data-fbmh-url', urlCompleta);
+                Object.assign(novoOverlay.style, {
+                    position: 'absolute', top: '0', left: '0', width: '100%', height: '100%',
+                    zIndex: '10', pointerEvents: 'none', display: 'flex', flexDirection: 'column',
+                    justifyContent: 'space-between', padding: '6px', boxSizing: 'border-box'
+                });
+
+                novoOverlay.innerHTML = `
+                    <div style="display: flex; justify-content: flex-end; width: 100%;">
+                        <button class="btn-ocultar-olho" title="Ocultar Anúncio" style="background: rgba(0,0,0,0.6); color: #fff; border: 1px solid rgba(255,255,255,0.3); border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; pointer-events: auto;">✕</button>
+                    </div>
+                    <div style="pointer-events: auto; width: 100%;">
+                        <input type="text" class="input-comentario-hud" value="${esc(textoComentarioAtual || '')}" placeholder="Anotar interesse..." style="width: 100%; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(4px); border: none; border-bottom: 2px solid #2d88ff; color: #ffffff; font-size: 12px; padding: 4px 6px; outline: none; box-sizing: border-box; border-radius: 3px;">
+                    </div>
+                `;
+
+                const travar = (e) => { e.preventDefault(); e.stopPropagation(); };
+                const btnOlho = novoOverlay.querySelector('.btn-ocultar-olho');
+                btnOlho.addEventListener('click', (e) => {
+                    travar(e);
+                    salvarOculto(urlCompleta, coletarDados());
+                    colapsarCard(cardPai);
+                });
+                btnOlho.addEventListener('mousedown', travar);
+
+                const inputNota = novoOverlay.querySelector('.input-comentario-hud');
+                inputNota.addEventListener('click', travar);
+                inputNota.addEventListener('mousedown', (e) => e.stopPropagation());
+                ['keydown', 'keyup', 'keypress'].forEach(ev => inputNota.addEventListener(ev, e => e.stopPropagation()));
+                inputNota.addEventListener('input', (e) => {
+                    e.stopPropagation();
+                    salvarNotaDebounced(urlCompleta, () => inputNota.value, coletarDados);
+                });
+
+                imgContainer.appendChild(novoOverlay);
+            } else {
+                const inputHud = overlay.querySelector('.input-comentario-hud');
+                if (inputHud && document.activeElement !== inputHud && inputHud.value !== (textoComentarioAtual || '')) {
+                    inputHud.value = textoComentarioAtual || '';
+                }
+            }
+        });
+
+        if (statusTermos) {
+            statusTermos.innerText = filtroAtivo ? `${ocultosPorTermoCount} item(ns) ocultado(s) por termo/patrocínio` : 'Filtro desativado';
+        }
+    }
+
+    // =====================================================================
+    // LOOP PRINCIPAL
+    // =====================================================================
+    let ultimoPath = window.location.pathname;
+
+    function tick() {
+        const janelaExistente = document.getElementById('janela-flutuante-mp');
+        if (!estaNoMarketplace()) {
+            if (janelaExistente) janelaExistente.style.display = 'none';
+            return;
+        }
+
+        criarJanelaFlutuante();
+        const janela = document.getElementById('janela-flutuante-mp');
+        if (janela && janela.style.display === 'none') janela.style.display = 'flex';
+
+        if (window.location.pathname !== ultimoPath) {
+            ultimoPath = window.location.pathname;
+            const abaPrin = janela && janela.getAttribute('data-aba-principal');
+            if (abaPrin === 'item' || window.location.pathname.includes('/item/')) {
+                setTimeout(renderizarSePossivel, 1200);
+            }
+        }
+        processarAnuncios();
+    }
+
+    let tickAgendado = false;
+    function agendarTick() {
+        if (tickAgendado) return;
+        tickAgendado = true;
+        setTimeout(() => {
+            tickAgendado = false;
+            tick();
+        }, 250);
+    }
+
+    new MutationObserver((mutacoes) => {
+        const janela = document.getElementById('janela-flutuante-mp');
+        if (janela && mutacoes.every(m => janela.contains(m.target))) return;
+        agendarTick();
+    }).observe(document.body, { childList: true, subtree: true });
+
+    setInterval(tick, 3000);
+    tick();
+
+    if (typeof GM_registerMenuCommand === 'function') {
+        GM_registerMenuCommand('⬇ Exportar banco de dados completo', exportarBancoCompleto);
+        GM_registerMenuCommand('🧹 Limpar cache de miniaturas', () => {
+            GM_setValue(CHAVE_IMAGENS, {});
+            cacheImg = {};
+            alert('Cache de miniaturas limpo.');
+        });
+    }
+})();
