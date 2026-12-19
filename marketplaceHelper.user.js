@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      53.2
+// @version      53.3
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor.
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor e avaliação de compra (base de revenda − defeitos) no item aberto.
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -2082,6 +2082,264 @@
         });
     }
 
+    // =====================================================================
+    // AVALIAÇÃO DE COMPRA (ITEM ABERTO)
+    // Base de revenda do modelo − defeitos marcados = teto de compra.
+    // Bases/custos editados persistem por modelo; checkboxes por anúncio.
+    // =====================================================================
+    const CHAVE_AVALIACAO_CONFIG = 'fb_mp_avaliacao_compra_config_v1';
+    const CHAVE_AVALIACAO_ITENS = 'fb_mp_avaliacao_compra_itens_v1';
+
+    const DEFEITOS_AVALIACAO = [
+        { id: 'tela', rotulo: 'Tela' },
+        { id: 'bateria', rotulo: 'Bateria' },
+        { id: 'carcaca', rotulo: 'Carcaça / tampa' },
+        { id: 'vidroTraseiro', rotulo: 'Vidro traseiro' },
+        { id: 'cameraTraseira', rotulo: 'Câmera traseira' },
+        { id: 'cameraFrontal', rotulo: 'Câmera frontal' },
+        { id: 'dock', rotulo: 'Conector de carga / dock' },
+        { id: 'audio', rotulo: 'Alto-falante / microfone' },
+        { id: 'botoes', rotulo: 'Botões' },
+        { id: 'faceId', rotulo: 'Face ID defeituoso', alerta: 'Face ID com problema: não pegar, nenhum modelo.' },
+        { id: 'icloud', rotulo: 'iCloud bloqueado', alerta: 'iCloud bloqueado: descartar.' }
+    ];
+
+    // Só o que o Pedro já deu: XR base R$500, tela R$70, bateria R$90.
+    const PADRAO_AVALIACAO = {
+        'iPhone XR': { base: 500, custos: { tela: 70, bateria: 90 } }
+    };
+
+    function detectarModeloAvaliacao(titulo) {
+        const t = ' ' + String(titulo || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' ';
+        const modelos = [
+            [/ iphone (1[1-9]) pro max /, m => `iPhone ${m[1]} Pro Max`],
+            [/ iphone (1[1-9]) pro /, m => `iPhone ${m[1]} Pro`],
+            [/ iphone (1[1-9]) plus /, m => `iPhone ${m[1]} Plus`],
+            [/ iphone (1[1-9]) mini /, m => `iPhone ${m[1]} mini`],
+            [/ iphone (1[1-9]) /, m => `iPhone ${m[1]}`],
+            [/ iphone xr /, () => 'iPhone XR'],
+            [/ iphone xs max /, () => 'iPhone XS Max'],
+            [/ iphone xs /, () => 'iPhone XS'],
+            [/ iphone x /, () => 'iPhone X'],
+            [/ iphone se( 20\d\d| [123](a|ª)? geracao)? /, () => 'iPhone SE'],
+            [/ iphone ([5-9]) plus /, m => `iPhone ${m[1]} Plus`],
+            [/ iphone ([5-9]) /, m => `iPhone ${m[1]}`]
+        ];
+        for (const [regex, montar] of modelos) {
+            const m = t.match(regex);
+            if (m) return montar(m);
+        }
+        return '';
+    }
+
+    function obterConfigAvaliacao() {
+        const cfg = GM_getValue(CHAVE_AVALIACAO_CONFIG, {});
+        return (cfg && typeof cfg === 'object') ? cfg : {};
+    }
+
+    function configModeloAvaliacao(modelo) {
+        const cfg = obterConfigAvaliacao();
+        const salvo = cfg[modelo] || {};
+        const padrao = PADRAO_AVALIACAO[modelo] || {};
+        return {
+            base: (salvo.base !== undefined && salvo.base !== null && salvo.base !== '') ? salvo.base : (padrao.base !== undefined ? padrao.base : ''),
+            custos: Object.assign({}, padrao.custos || {}, salvo.custos || {})
+        };
+    }
+
+    function salvarConfigModeloAvaliacao(modelo, config) {
+        if (!modelo) return;
+        const cfg = obterConfigAvaliacao();
+        cfg[modelo] = config;
+        GM_setValue(CHAVE_AVALIACAO_CONFIG, cfg);
+    }
+
+    function obterEstadoAvaliacaoItem(url) {
+        const itens = GM_getValue(CHAVE_AVALIACAO_ITENS, {});
+        return (itens && itens[url]) ? itens[url] : null;
+    }
+
+    function salvarEstadoAvaliacaoItem(url, estado) {
+        const itens = GM_getValue(CHAVE_AVALIACAO_ITENS, {}) || {};
+        itens[url] = estado;
+        GM_setValue(CHAVE_AVALIACAO_ITENS, itens);
+    }
+
+    function numeroAvaliacao(valor) {
+        if (valor === null || valor === undefined || valor === '') return null;
+        const n = parseFloat(String(valor).replace(',', '.'));
+        return isNaN(n) ? null : n;
+    }
+
+    function reaisAvaliacao(n) {
+        return 'R$' + formatarNumeroBR(n);
+    }
+
+    function htmlPainelAvaliacao() {
+        return `<div id="painel-avaliacao-compra" style="background: #242526; border: 1px solid #3e4042; border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px;"></div>`;
+    }
+
+    function renderizarPainelAvaliacao(urlAberto, itemAtual) {
+        const painel = document.getElementById('painel-avaliacao-compra');
+        if (!painel) return;
+
+        const estadoSalvo = obterEstadoAvaliacaoItem(urlAberto);
+        let modelo = (estadoSalvo && estadoSalvo.modelo) || detectarModeloAvaliacao(itemAtual.titulo) || '';
+        let marcados = new Set((estadoSalvo && estadoSalvo.marcados) || []);
+
+        function persistirEstado() {
+            salvarEstadoAvaliacaoItem(urlAberto, { modelo, marcados: Array.from(marcados) });
+        }
+
+        function montar() {
+            const config = configModeloAvaliacao(modelo);
+            const estiloInputNum = 'width: 64px; background: #1c1e21; border: 1px solid #3e4042; border-radius: 3px; color: #fff; font-size: 11px; padding: 2px 4px; outline: none; box-sizing: border-box; text-align: right;';
+            const linhas = DEFEITOS_AVALIACAO.map(d => {
+                const custo = config.custos[d.id];
+                const corRotulo = d.alerta ? '#ff6b6b' : '#e4e6eb';
+                const campoCusto = d.alerta
+                    ? '<span style="width: 64px; text-align: right; color: #ff6b6b; font-size: 10px; font-weight: bold;">DESCARTAR</span>'
+                    : `<input type="number" min="0" step="5" class="aval-custo" data-defeito="${d.id}" value="${custo === undefined || custo === null ? '' : esc(custo)}" placeholder="R$" style="${estiloInputNum}">`;
+                return `
+                    <label style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: ${corRotulo}; cursor: pointer;">
+                        <input type="checkbox" class="aval-check" data-defeito="${d.id}" ${marcados.has(d.id) ? 'checked' : ''} style="margin: 0; flex-shrink: 0;">
+                        <span style="flex-grow: 1;">${esc(d.rotulo)}</span>
+                        ${campoCusto}
+                    </label>`;
+            }).join('');
+
+            painel.innerHTML = `
+                <div style="font-size: 11px; font-weight: bold; color: #e4e6eb;">🧮 Avaliação de compra</div>
+                <div style="display: flex; gap: 6px; align-items: center;">
+                    <input type="text" id="aval-modelo" list="aval-modelos-sugeridos" value="${esc(modelo)}" placeholder="Modelo (ex.: iPhone XR)" style="flex-grow: 1; min-width: 0; background: #1c1e21; border: 1px solid #3e4042; border-radius: 3px; color: #fff; font-size: 11px; padding: 3px 4px; outline: none; box-sizing: border-box;">
+                    <datalist id="aval-modelos-sugeridos">
+                        <option value="iPhone XR"></option><option value="iPhone 11"></option>
+                        <option value="iPhone 12"></option><option value="iPhone 13"></option>
+                        <option value="iPhone XS"></option><option value="iPhone XS Max"></option>
+                    </datalist>
+                    <label style="font-size: 10px; color: #b0b3b8; white-space: nowrap;">Base revenda</label>
+                    <input type="number" min="0" step="10" id="aval-base" value="${config.base === '' ? '' : esc(config.base)}" placeholder="R$" style="${estiloInputNum}">
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 3px;">${linhas}</div>
+                <div id="aval-resultado" style="background: #1c1e21; border: 1px solid #3e4042; border-radius: 4px; padding: 6px; font-size: 11px; line-height: 1.5;"></div>
+                <button id="aval-copiar" style="width: 100%; background: #31a24c; color: #fff; border: none; padding: 6px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 11px;">Copiar avaliação</button>
+            `;
+
+            painel.querySelectorAll('input').forEach(inp => {
+                ['keydown', 'keyup', 'keypress'].forEach(ev => inp.addEventListener(ev, e => e.stopPropagation()));
+            });
+
+            const inputModelo = painel.querySelector('#aval-modelo');
+            inputModelo.addEventListener('change', () => {
+                modelo = inputModelo.value.trim();
+                persistirEstado();
+                montar();
+            });
+
+            const inputBase = painel.querySelector('#aval-base');
+            inputBase.addEventListener('input', () => {
+                const cfgAtual = configModeloAvaliacao(modelo);
+                cfgAtual.base = inputBase.value === '' ? '' : numeroAvaliacao(inputBase.value);
+                salvarConfigModeloAvaliacao(modelo, cfgAtual);
+                atualizarResultado();
+            });
+
+            painel.querySelectorAll('.aval-custo').forEach(inp => {
+                inp.addEventListener('input', () => {
+                    const cfgAtual = configModeloAvaliacao(modelo);
+                    if (inp.value === '') delete cfgAtual.custos[inp.dataset.defeito];
+                    else cfgAtual.custos[inp.dataset.defeito] = numeroAvaliacao(inp.value);
+                    salvarConfigModeloAvaliacao(modelo, cfgAtual);
+                    atualizarResultado();
+                });
+            });
+
+            painel.querySelectorAll('.aval-check').forEach(chk => {
+                chk.addEventListener('change', () => {
+                    if (chk.checked) marcados.add(chk.dataset.defeito);
+                    else marcados.delete(chk.dataset.defeito);
+                    persistirEstado();
+                    atualizarResultado();
+                });
+            });
+
+            painel.querySelector('#aval-copiar').addEventListener('click', () => {
+                const texto = textoAvaliacao();
+                const btn = painel.querySelector('#aval-copiar');
+                const concluir = () => { btn.textContent = 'Copiado ✓'; setTimeout(() => { btn.textContent = 'Copiar avaliação'; }, 1500); };
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(texto).then(concluir).catch(() => copiarFallback(texto, concluir));
+                } else {
+                    copiarFallback(texto, concluir);
+                }
+            });
+
+            atualizarResultado();
+        }
+
+        function copiarFallback(texto, concluir) {
+            const ta = document.createElement('textarea');
+            ta.value = texto;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); } catch (e) { /* sem clipboard */ }
+            ta.remove();
+            concluir();
+        }
+
+        function calcular() {
+            const config = configModeloAvaliacao(modelo);
+            const base = numeroAvaliacao(config.base);
+            const alertas = DEFEITOS_AVALIACAO.filter(d => d.alerta && marcados.has(d.id));
+            const descontos = DEFEITOS_AVALIACAO
+                .filter(d => !d.alerta && marcados.has(d.id))
+                .map(d => ({ rotulo: d.rotulo, custo: numeroAvaliacao(config.custos[d.id]) || 0 }));
+            const totalDesconto = descontos.reduce((soma, d) => soma + d.custo, 0);
+            return { base, alertas, descontos, totalDesconto, teto: base === null ? null : base - totalDesconto };
+        }
+
+        function textoAvaliacao() {
+            const c = calcular();
+            const nomeModelo = modelo || 'Aparelho';
+            if (c.alertas.length > 0) {
+                return `${nomeModelo}: DESCARTAR — ${c.alertas.map(d => d.rotulo.toLowerCase()).join(' + ')}`;
+            }
+            if (c.teto === null) return `${nomeModelo}: sem base de revenda definida`;
+            const detalhe = c.descontos.length > 0
+                ? ` (base ${reaisAvaliacao(c.base)}${c.descontos.map(d => ` − ${d.rotulo.toLowerCase()} ${reaisAvaliacao(d.custo)}`).join('')})`
+                : ` (base ${reaisAvaliacao(c.base)}, sem defeito marcado)`;
+            return `${nomeModelo}: vale/pago ${reaisAvaliacao(Math.max(c.teto, 0))} se resto ok${detalhe}`;
+        }
+
+        function atualizarResultado() {
+            const caixa = painel.querySelector('#aval-resultado');
+            if (!caixa) return;
+            const c = calcular();
+            if (c.alertas.length > 0) {
+                caixa.innerHTML = c.alertas.map(d =>
+                    `<div style="color: #ff6b6b; font-weight: bold;">⛔ ${esc(d.alerta)}</div>`
+                ).join('') + '<div style="color: #b0b3b8;">Não é desconto: é descarte, independente do preço.</div>';
+                return;
+            }
+            if (c.base === null) {
+                caixa.innerHTML = '<span style="color: #b0b3b8;">Define a base de revenda desse modelo pra conta começar. Ela fica salva pra próxima vez.</span>';
+                return;
+            }
+            const linhasConta = [`<div>Base revenda: <b>${reaisAvaliacao(c.base)}</b></div>`]
+                .concat(c.descontos.map(d => `<div style="color: #b0b3b8;">− ${esc(d.rotulo)}: ${reaisAvaliacao(d.custo)}</div>`));
+            const corTeto = c.teto > 0 ? '#31a24c' : '#ff6b6b';
+            const textoTeto = c.teto > 0
+                ? `Vale até <b>${reaisAvaliacao(c.teto)}</b>`
+                : `Não vale: conta fechou em <b>${reaisAvaliacao(c.teto)}</b>`;
+            caixa.innerHTML = linhasConta.join('') +
+                `<div style="color: ${corTeto}; font-size: 13px; margin-top: 2px;">${textoTeto}</div>`;
+        }
+
+        montar();
+    }
+
     function renderizarAbaAberto(conteudo) {
         const urlAberto = extrairUrlAberto();
         const log = GM_getValue(CHAVE_ULTIMO_LOG_ABERTO, null);
@@ -2199,6 +2457,7 @@
                     <label style="font-size: 11px; font-weight: bold; display: block; margin-bottom: 2px;">📝 Observações:</label>
                     <textarea id="input-anotacao-aberto" placeholder="Escreva observações..." style="width: 100%; height: 70px; background: #242526; border: 1px solid #3e4042; border-radius: 4px; color: #fff; padding: 6px; font-size: 12px; resize: none; font-family: inherit; box-sizing: border-box; outline: none;"></textarea>
                 </div>
+                ${htmlPainelAvaliacao()}
                 ${histHtml}
                 <div style="display: flex; gap: 6px;">
                     <button id="btn-salvar-aberto" style="flex: 1; background: #2d88ff; color: #fff; border: none; padding: 6px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 11px;">Salvar Interesse</button>
@@ -2209,6 +2468,8 @@
 
         const btnUpAberto = document.getElementById('btn-update-sub-aberto');
         if (btnUpAberto) btnUpAberto.onclick = atualizarSubListaAberto;
+
+        renderizarPainelAvaliacao(urlAberto, itemAtual);
 
         const textarea = document.getElementById('input-anotacao-aberto');
         if (textarea) {
