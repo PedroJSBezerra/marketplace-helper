@@ -2,7 +2,7 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.56.0
+// @version      0.56.1
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock) e fila automática de termos.
@@ -1773,7 +1773,8 @@
     function renderizarSubAbaVendidos(conteudo) {
         const itens = itensVendidosBanco(periodoVendidosDias);
         const resumo = resumoVendidos(itens);
-        const btnEstilo = 'background: #2d88ff; color: #fff; border: none; padding: 6px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer;';
+        const btnEstilo = 'background: #7c3aed; color: #fff; border: none; padding: 7px; font-size: 11px; font-weight: bold; border-radius: 6px; cursor: pointer;';
+        const btnSecundario = 'background: #3a3b3c; color: #e4e6eb; border: 1px solid #4c1d95; padding: 7px; font-size: 11px; font-weight: bold; border-radius: 6px; cursor: pointer;';
         conteudo.innerHTML = `
             <div style="background: #1c1e21; border: 1px solid #3e4042; border-radius: 4px; padding: 6px; margin-bottom: 6px;">
                 <div style="font-size: 11px; color: #e4e6eb; margin-bottom: 4px;"><b>🔎 Busca de vendidos</b> <span style="color:#b0b3b8;">(Fortaleza · Eletrônicos · fora de estoque)</span></div>
@@ -1784,7 +1785,7 @@
                         <option value="30" selected>30 dias</option>
                     </select>
                 </div>
-                <button id="btn-abrir-busca-vendidos" style="${btnEstilo} width: 100%; background: #31a24c;">🔎 Abrir busca e coletar vendidos</button>
+                <button id="btn-abrir-busca-vendidos" style="${btnSecundario} width: 100%;">🔎 Abrir busca e coletar vendidos</button>
                 <div style="font-size: 10px; color: #b0b3b8; margin: 6px 0 2px;">Fila de termos (um por linha) — roda um por um sozinha, no período escolhido acima:</div>
                 <textarea id="textarea-termos-coleta" rows="4" style="width: 100%; box-sizing: border-box; background: #3a3b3c; border: 1px solid #3e4042; border-radius: 4px; color: #fff; font-size: 11px; padding: 5px; resize: vertical; font-family: inherit;">${esc(obterTermosColeta().join('\n'))}</textarea>
                 <button id="btn-fila-coleta" style="${btnEstilo} width: 100%; background: #7c3aed; margin-top: 4px;">▶ Coletar todos os termos</button>
@@ -1802,7 +1803,7 @@
                     Coletar também ao abrir a busca de vendidos manualmente (pela URL)
                 </label>
             </div>
-            <button id="btn-coletar-vendidos" style="${btnEstilo} width: 100%;">🕷️ Coletar vendidos da busca</button>
+            <button id="btn-coletar-vendidos" style="${btnSecundario} width: 100%;">🕷️ Coletar vendidos da busca</button>
             <div id="coleta-progresso" style="font-size: 10px; color: #b0b3b8; margin: 4px 0; white-space: pre-line;">Roda na busca aberta, rola sozinho e para no divisor de distância. Na busca de vendidos (fora de estoque) todo card conta; fora dela, só card com selo Vendido/Pendente/Reservado.</div>
             <div style="display: flex; gap: 4px; margin-bottom: 6px;">
                 <select id="sel-periodo-vendidos" style="flex: 1; background: #3a3b3c; border: 1px solid #3e4042; border-radius: 4px; color: #fff; font-size: 11px; padding: 5px;">
@@ -1810,9 +1811,9 @@
                     <option value="30" ${periodoVendidosDias === 30 ? 'selected' : ''}>Últimos 30 dias</option>
                     <option value="0" ${periodoVendidosDias === 0 ? 'selected' : ''}>Todo o período</option>
                 </select>
-                <button id="btn-exportar-vendidos-tsv" style="${btnEstilo} flex: 1;">⬇ Vendidos TSV/Excel</button>
-                <button id="btn-importar-banco" style="${btnEstilo} flex: 1; background: #3a3b3c;">⬆ Importar banco</button>
-                <button id="btn-copiar-vendidos-ia" style="${btnEstilo} flex: 1; background: #7c3aed;">🤖 Copiar pra IA contar</button>
+                <button id="btn-exportar-vendidos-tsv" style="${btnSecundario} flex: 1;">⬇ Vendidos TSV/Excel</button>
+                <button id="btn-importar-banco" style="${btnSecundario} flex: 1;">⬆ Importar banco</button>
+                <button id="btn-copiar-vendidos-ia" style="${btnEstilo} flex: 1;">🤖 Copiar pra IA contar</button>
                 <input type="file" id="input-importar-banco" accept=".json,application/json" style="display: none;">
             </div>
             <div style="background: #1c1e21; border: 1px solid #3e4042; border-radius: 4px; padding: 6px; font-size: 11px; color: #e4e6eb; margin-bottom: 6px;">
@@ -1896,7 +1897,7 @@
             div.innerHTML = `
                 <span style="background: #e53935; color: #fff; font-size: 9px; padding: 1px 4px; border-radius: 3px; font-weight: bold;">${esc(r.status.toUpperCase())}</span>
                 <span style="color: #b0b3b8; font-size: 10px;">${esc(r.marca)} · ${esc((r.origens || []).join('+'))}</span>
-                <a href="${esc(r.url)}" target="_blank" rel="noopener" style="color: #4599ff; text-decoration: none; font-weight: bold; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${esc(r.titulo)}">${esc(r.titulo)}</a>
+                <a href="${esc(r.url)}" target="_blank" rel="noopener" style="color: #a78bfa; text-decoration: none; font-weight: bold; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${esc(r.titulo)}">${esc(r.titulo)}</a>
                 <span style="color: #31a24c; font-weight: bold;">${esc(formatarETratarPreco(r.preco))}</span>
                 <span style="color: #b0b3b8;">${esc(r.cidade || '')}</span>
                 ${r.observacao ? `<div style="color: #e4e6eb;">📝 ${esc(r.observacao)}</div>` : ''}
@@ -2442,10 +2443,20 @@
         const estiloTabPrincipal = 'flex: 1; background: transparent; color: #b0b3b8; border: none; padding: 6px 4px; font-size: 11px; font-weight: bold; cursor: pointer; text-align: center; border-bottom: 2px solid transparent;';
 
         janela.innerHTML = `
-            <div id="janela-topo-drag" style="padding: 10px; background: #1c1e21; border-bottom: 1px solid #3e4042; cursor: move; display: flex; justify-content: space-between; align-items: center; user-select: none; flex-shrink: 0;">
-                <span style="font-size: 13px; font-weight: bold; color: #e4e6eb;">📌 Marketplace Helper <span id="helper-versao" title="Versão instalada do Marketplace Helper" style="font-size: 10px; font-weight: normal; color: #8a8d91;">v${(typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) ? GM_info.script.version : '?'}</span></span>
+            <style>
+                /* Tema PJ Mobile (v0.56.1): roxo da marca, hierarquia e respiro. */
+                #janela-flutuante-mp button { transition: filter .15s ease, background .15s ease; }
+                #janela-flutuante-mp button:hover { filter: brightness(1.15); }
+                #janela-flutuante-mp input:focus, #janela-flutuante-mp textarea:focus,
+                #janela-flutuante-mp select:focus { outline: 1px solid #7c3aed !important; border-color: #7c3aed !important; }
+                #janela-flutuante-mp ::-webkit-scrollbar { width: 8px; }
+                #janela-flutuante-mp ::-webkit-scrollbar-thumb { background: #4c1d95; border-radius: 4px; }
+                #janela-flutuante-mp ::-webkit-scrollbar-track { background: transparent; }
+            </style>
+            <div id="janela-topo-drag" style="padding: 10px; background: linear-gradient(135deg, #3b0764 0%, #1c1e21 75%); border-bottom: 2px solid #7c3aed; cursor: move; display: flex; justify-content: space-between; align-items: center; user-select: none; flex-shrink: 0;">
+                <span style="font-size: 13px; font-weight: bold; color: #e4e6eb;">🟣 Marketplace Helper <span id="helper-versao" title="Versão instalada do Marketplace Helper" style="font-size: 10px; font-weight: normal; color: #c4b5fd;">v${(typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) ? GM_info.script.version : '?'}</span></span>
                 <span style="display: flex; gap: 4px; align-items: center;">
-                    <button id="btn-exportar-banco" title="Baixa um JSON com tudo que o Marketplace Helper salva (filtros, pesquisas, listas, notas, ocultos...)" style="background: #2d88ff; border: none; color: #fff; font-size: 10px; font-weight: bold; padding: 3px 8px; border-radius: 4px; cursor: pointer;">⬇ Exportar banco completo</button>
+                    <button id="btn-exportar-banco" title="Exportar banco completo: baixa um JSON com tudo que o Marketplace Helper salva (filtros, pesquisas, listas, notas, ocultos...)" style="background: #3a3b3c; border: 1px solid #4c1d95; color: #e4e6eb; font-size: 10px; font-weight: bold; padding: 3px 8px; border-radius: 6px; cursor: pointer;">⬇ Banco</button>
                     <button id="btn-minimizar-janela" style="background: none; border: none; color: #b0b3b8; font-size: 14px; cursor: pointer;">⎯</button>
                 </span>
             </div>
@@ -2561,13 +2572,13 @@
 
         if (aba === 'filtros' && btnFiltros) {
             btnFiltros.style.color = '#fff';
-            btnFiltros.style.borderBottomColor = '#2d88ff';
+            btnFiltros.style.borderBottomColor = '#7c3aed';
         } else if (aba === 'listas' && btnListas) {
             btnListas.style.color = '#fff';
-            btnListas.style.borderBottomColor = '#2d88ff';
+            btnListas.style.borderBottomColor = '#7c3aed';
         } else if (aba === 'item' && btnItem) {
             btnItem.style.color = '#fff';
-            btnItem.style.borderBottomColor = '#2d88ff';
+            btnItem.style.borderBottomColor = '#7c3aed';
         }
 
         renderizarSubAbasBarra(aba);
@@ -2613,7 +2624,7 @@
             ['palavras', 'url'].forEach(s => {
                 const b = document.getElementById(`sub-btn-${s}`);
                 if (b) {
-                    b.style.background = s === subAba ? '#2d88ff' : '#3a3b3c';
+                    b.style.background = s === subAba ? '#7c3aed' : '#3a3b3c';
                     b.style.color = s === subAba ? '#fff' : '#b0b3b8';
                 }
             });
@@ -2622,7 +2633,7 @@
             ['interesse', 'ocultos', 'vendidos'].forEach(s => {
                 const b = document.getElementById(`sub-btn-${s}`);
                 if (b) {
-                    b.style.background = s === subAba ? (s === 'ocultos' ? '#e53935' : '#2d88ff') : '#3a3b3c';
+                    b.style.background = s === subAba ? (s === 'ocultos' ? '#e53935' : '#7c3aed') : '#3a3b3c';
                     b.style.color = s === subAba ? '#fff' : '#b0b3b8';
                 }
             });
@@ -2684,7 +2695,7 @@
             conteudo.innerHTML = `
                 <button id="btn-toggle-filtro" style="background: ${ativo ? '#2e7d32' : '#6b6e72'}; color: #fff; border: none; padding: 7px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer;">${ativo ? '🟢 Filtro de termos ATIVO (clique p/ desativar)' : '⚪ Filtro de termos DESATIVADO (clique p/ ativar)'}</button>
                 <div style="background: #1c1e21; border: 1px solid #3e4042; border-radius: 6px; padding: 6px; display: flex; flex-direction: column; gap: 5px;">
-                    <div style="font-size: 11px; font-weight: bold; color: #2d88ff;">💾 Filtros salvos</div>
+                    <div style="font-size: 11px; font-weight: bold; color: #7c3aed;">💾 Filtros salvos</div>
                     <select id="sel-filtro-nomeado" style="padding: 4px; background: #3a3b3c; border: 1px solid #3e4042; color: #fff; border-radius: 4px; font-size: 11px;">
                         <option value="">— nenhum selecionado —</option>
                         ${nomes.map(n => `<option value="${esc(n)}" ${n === nomeAtual ? 'selected' : ''}>${esc(n)} (${parseExcludeTerms(filtros[n]).length})</option>`).join('')}
@@ -2696,7 +2707,7 @@
                         <button id="btn-filtro-excluir" style="${estBtn} background: #e53935;" title="Excluir">🗑️</button>
                     </div>
                 </div>
-                <label style="font-size: 11px; font-weight: bold;">Ocultar termos (um por linha)${nomeAtual ? ` — <span style="color:#2d88ff">${esc(nomeAtual)}</span>` : ''}:</label>
+                <label style="font-size: 11px; font-weight: bold;">Ocultar termos (um por linha)${nomeAtual ? ` — <span style="color:#7c3aed">${esc(nomeAtual)}</span>` : ''}:</label>
                 <textarea id="input-termos-exclusao" placeholder="Ex:\ncarcaça\nboleto\ncaixa" style="flex-grow: 1; padding: 8px; border-radius: 6px; border: 1px solid #3e4042; background: #3a3b3c; color: #fff; outline: none; font-size: 12px; resize: none; font-family: inherit; min-height: 110px;">${esc(obterTermosSalvos())}</textarea>
                 <div style="display: flex; gap: 4px;">
                     <button id="btn-filtro-exp-txt" style="${estBtn} flex: 1;" title="Baixa os termos atuais, um por linha">📤 Exportar atual (.txt)</button>
@@ -2815,13 +2826,13 @@
             if (chavesPesquisas.length > 0) {
                 htmlPesquisasSalvas = `
                     <div style="background: #1c1e21; border: 1px solid #3e4042; border-radius: 6px; padding: 6px; margin-bottom: 8px;">
-                        <div style="font-size: 11px; font-weight: bold; color: #2d88ff; margin-bottom: 4px;">💾 Pesquisas Salvas:</div>
+                        <div style="font-size: 11px; font-weight: bold; color: #7c3aed; margin-bottom: 4px;">💾 Pesquisas Salvas:</div>
                         <div style="display: flex; flex-direction: column; gap: 4px; max-height: 120px; overflow-y: auto;">
                             ${chavesPesquisas.map(nome => `
                                 <div style="display: flex; align-items: center; justify-content: space-between; background: #242526; padding: 4px; border-radius: 4px; border: 1px solid #3e4042;">
                                     <span style="font-size: 11px; color: #e4e6eb; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px;" title="${esc(nome)}">${esc(nome)}</span>
                                     <div style="display: flex; gap: 4px;">
-                                        <button class="btn-carregar-pesquisa" data-nome="${esc(nome)}" style="background: #2d88ff; color: #fff; border: none; padding: 2px 5px; border-radius: 3px; font-size: 9px; cursor: pointer;" title="Carregar">📂</button>
+                                        <button class="btn-carregar-pesquisa" data-nome="${esc(nome)}" style="background: #7c3aed; color: #fff; border: none; padding: 2px 5px; border-radius: 3px; font-size: 9px; cursor: pointer;" title="Carregar">📂</button>
                                         <button class="btn-editar-pesquisa" data-nome="${esc(nome)}" style="background: #3a3b3c; color: #fff; border: none; padding: 2px 5px; border-radius: 3px; font-size: 9px; cursor: pointer;" title="Renomear">✏️</button>
                                         <button class="btn-excluir-pesquisa" data-nome="${esc(nome)}" style="background: #e53935; color: #fff; border: none; padding: 2px 5px; border-radius: 3px; font-size: 9px; cursor: pointer;" title="Excluir">🗑️</button>
                                     </div>
@@ -2856,7 +2867,7 @@
                     </select>
 
                     <div style="display: flex; gap: 4px; margin-top: 4px;">
-                        <button id="btn-aplicar-url" style="flex: 2; background: #2d88ff; color: #fff; border: none; padding: 8px; font-weight: bold; border-radius: 4px; cursor: pointer;">Aplicar na URL</button>
+                        <button id="btn-aplicar-url" style="flex: 2; background: #7c3aed; color: #fff; border: none; padding: 8px; font-weight: bold; border-radius: 4px; cursor: pointer;">Aplicar na URL</button>
                         <button id="btn-salvar-pesquisa" style="flex: 1; background: #3a3b3c; color: #fff; border: 1px solid #3e4042; padding: 8px; font-weight: bold; border-radius: 4px; cursor: pointer;" title="Salvar Pesquisa Atual">💾 Salvar</button>
                     </div>
                 </div>
@@ -2987,7 +2998,7 @@
 
         conteudo.innerHTML = `
             <div style="display: flex; gap: 4px; margin-bottom: 4px;">
-                <button id="${btnIdUpdate}" style="flex: 2; background: #2d88ff; color: #fff; border: none; padding: 6px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer;" ${progressoLote.ativo ? 'disabled' : ''}>🔄 Atualizar ${isOculto ? 'Ocultos' : 'Interesses'}</button>
+                <button id="${btnIdUpdate}" style="flex: 2; background: #7c3aed; color: #fff; border: none; padding: 6px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer;" ${progressoLote.ativo ? 'disabled' : ''}>🔄 Atualizar ${isOculto ? 'Ocultos' : 'Interesses'}</button>
                 <button id="btn-grade-${isOculto ? 'ocultos' : 'interesse'}" style="flex: 3; background: ${exibindoEstaNaGrade ? '#f57c00' : '#3a3b3c'}; color: #fff; border: 1px solid #3e4042; padding: 6px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer;" title="Exibir esta lista específica na grade principal">🖥️ ${exibindoEstaNaGrade ? 'Grade Filtrada Ativa' : 'Exibir na Grade'}</button>
             </div>
             ${htmlLog}
@@ -3042,7 +3053,7 @@
             renderizarGrupoDetalhes(containerGrupos, '🗑️ EXCLUÍDOS / PAUSADOS', excluidos, '#211c1c', '#ffb74d', '#e65100', urlAberta, isOculto);
         }
         Object.keys(grupos).forEach(nomeGrupo => {
-            renderizarGrupoDetalhes(containerGrupos, `🔍 ${nomeGrupo}`, grupos[nomeGrupo], '#1c1e21', '#2d88ff', '#c62828', urlAberta, isOculto, true);
+            renderizarGrupoDetalhes(containerGrupos, `🔍 ${nomeGrupo}`, grupos[nomeGrupo], '#1c1e21', '#7c3aed', '#c62828', urlAberta, isOculto, true);
         });
 
         vincularEventosGeral(conteudo, isOculto);
@@ -3142,7 +3153,7 @@
         if (item.historico && item.historico.length > 0) {
             histHtml = `
                 <details style="margin-top: 4px; font-size: 10px; color: #b0b3b8;">
-                    <summary style="cursor: pointer; color: #2d88ff; font-weight: bold;">📜 Histórico (${item.historico.length})</summary>
+                    <summary style="cursor: pointer; color: #7c3aed; font-weight: bold;">📜 Histórico (${item.historico.length})</summary>
                     <div style="display: flex; flex-direction: column; gap: 2px; margin-top: 2px; padding-left: 4px; border-left: 2px solid #3e4042;">
                         ${item.historico.map(h => `<span>${esc(h)}</span>`).join('')}
                     </div>
@@ -3160,7 +3171,7 @@
                 </select>` : '';
 
         let botoesAcao = isOculto ? `
-            <button class="btn-restaurar-item" data-url="${esc(url)}" title="Restaurar para Interesses" style="background: #2d88ff; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">↩️</button>
+            <button class="btn-restaurar-item" data-url="${esc(url)}" title="Restaurar para Interesses" style="background: #7c3aed; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">↩️</button>
             <button class="btn-excluir-permanente" data-url="${esc(url)}" data-isoculto="1" title="Excluir" style="background: #e53935; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">🗑️</button>
         ` : `
             <button class="btn-ocultar-item" data-url="${esc(url)}" title="Ocultar Anúncio" style="background: #ff9800; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">✕</button>
@@ -3174,7 +3185,7 @@
             <div style="flex-grow: 1; overflow: hidden;">
                 <div>${abertoTag}${statusTag}</div>
                 <div style="display: flex; align-items: center; gap: 4px;">
-                    <a href="${esc(url)}" target="_blank" rel="noopener" style="color: #4599ff; text-decoration: none; font-weight: bold; font-size: 12px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-grow: 1;" title="${esc(item.titulo || 'Anúncio')}">${esc(item.titulo || 'Anúncio')}</a>
+                    <a href="${esc(url)}" target="_blank" rel="noopener" style="color: #a78bfa; text-decoration: none; font-weight: bold; font-size: 12px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-grow: 1;" title="${esc(item.titulo || 'Anúncio')}">${esc(item.titulo || 'Anúncio')}</a>
                     <button class="btn-editar-titulo-item" data-url="${esc(url)}" data-isoculto="${isOculto ? '1' : '0'}" style="background: none; border: none; cursor: pointer; font-size: 11px;" title="Editar Título">✏️</button>
                 </div>
                 <div style="display: flex; align-items: center; gap: 4px; margin-top: 2px;">
@@ -3188,7 +3199,7 @@
                 ${histHtml}
             </div>
             <div style="display: flex; flex-direction: column; gap: 4px; flex-shrink: 0;">
-                <button class="btn-atualizar-item-unico" data-url="${esc(url)}" data-isoculto="${isOculto ? '1' : '0'}" title="Atualizar" style="background: #2d88ff; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">🔄</button>
+                <button class="btn-atualizar-item-unico" data-url="${esc(url)}" data-isoculto="${isOculto ? '1' : '0'}" title="Atualizar" style="background: #7c3aed; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">🔄</button>
                 ${botoesAcao}
             </div>
         `;
@@ -3598,7 +3609,7 @@
 
         if (!urlAberto) {
             conteudo.innerHTML = `
-                <button id="btn-update-sub-aberto" style="width: 100%; background: #2d88ff; color: #fff; border: none; padding: 6px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer; margin-bottom: 4px;" disabled>🔄 Atualizar Anúncio Aberto</button>
+                <button id="btn-update-sub-aberto" style="width: 100%; background: #7c3aed; color: #fff; border: none; padding: 6px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer; margin-bottom: 4px;" disabled>🔄 Atualizar Anúncio Aberto</button>
                 ${htmlLog}
                 <p style="text-align: center; color: #b0b3b8; font-size: 12px; margin-top: 15px;">Nenhum anúncio aberto no momento.</p>
             `;
@@ -3663,7 +3674,7 @@
         if (itemAtual.historico.length > 0) {
             histHtml = `
                 <details style="margin-top: 6px; font-size: 10px; color: #b0b3b8;">
-                    <summary style="cursor: pointer; color: #2d88ff; font-weight: bold;">📜 Histórico (${itemAtual.historico.length})</summary>
+                    <summary style="cursor: pointer; color: #7c3aed; font-weight: bold;">📜 Histórico (${itemAtual.historico.length})</summary>
                     <div style="background: #1c1e21; border: 1px solid #3e4042; border-radius: 4px; padding: 6px; display: flex; flex-direction: column; gap: 3px; margin-top: 2px; max-height: 80px; overflow-y: auto;">
                         ${itemAtual.historico.map(h => `<span>${esc(h)}</span>`).join('')}
                     </div>
@@ -3675,7 +3686,7 @@
         const vendedorAbertoHtml = itemAtual.vendedor ? `
             <div style="display: flex; align-items: center; gap: 6px; font-size: 11px; margin-top: 4px; background: #1c1e21; padding: 4px; border-radius: 4px;">
                 ${itemAtual.vendedor.foto ? `<img src="${esc(itemAtual.vendedor.foto)}" style="width:20px;height:20px;border-radius:50%;object-fit:cover;">` : '👤'}
-                <a href="${esc(itemAtual.vendedor.perfil)}" target="_blank" rel="noopener" style="color: #4599ff; text-decoration: none; font-weight: bold;">${esc(itemAtual.vendedor.nome)}</a>
+                <a href="${esc(itemAtual.vendedor.perfil)}" target="_blank" rel="noopener" style="color: #a78bfa; text-decoration: none; font-weight: bold;">${esc(itemAtual.vendedor.nome)}</a>
             </div>
         ` : '';
 
@@ -3684,7 +3695,7 @@
         const statusVendidoTag = itemAtual.indisponivel ? `<div style="color: ${ehVendidoAberto ? '#e53935' : '#ff9800'}; font-weight: bold; font-size: 11px;">${statusTextoTag}</div>` : '';
 
         conteudo.innerHTML = `
-            <button id="btn-update-sub-aberto" style="width: 100%; background: #2d88ff; color: #fff; border: none; padding: 6px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer; margin-bottom: 4px;" ${progressoLote.ativo ? 'disabled' : ''}>🔄 Atualizar Anúncio Aberto</button>
+            <button id="btn-update-sub-aberto" style="width: 100%; background: #7c3aed; color: #fff; border: none; padding: 6px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer; margin-bottom: 4px;" ${progressoLote.ativo ? 'disabled' : ''}>🔄 Atualizar Anúncio Aberto</button>
             ${htmlLog}
             <div style="background: #1c1e21; padding: 8px; border-radius: 6px; border: 1px solid #3e4042; display: flex; flex-direction: column; gap: 6px;">
                 <div style="display: flex; gap: 8px; align-items: flex-start;">
@@ -3705,7 +3716,7 @@
                 ${htmlPainelAvaliacao()}
                 ${histHtml}
                 <div style="display: flex; gap: 6px;">
-                    <button id="btn-salvar-aberto" style="flex: 1; background: #2d88ff; color: #fff; border: none; padding: 6px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 11px;">Salvar Interesse</button>
+                    <button id="btn-salvar-aberto" style="flex: 1; background: #7c3aed; color: #fff; border: none; padding: 6px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 11px;">Salvar Interesse</button>
                     <button id="btn-ocultar-aberto" style="background: #e53935; color: #fff; border: none; padding: 6px 10px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 11px;">Ocultar</button>
                 </div>
             </div>
@@ -3841,7 +3852,7 @@
                         <button class="btn-ocultar-olho" title="Ocultar Anúncio" style="background: rgba(0,0,0,0.6); color: #fff; border: 1px solid rgba(255,255,255,0.3); border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; pointer-events: auto;">✕</button>
                     </div>
                     <div style="pointer-events: auto; width: 100%;">
-                        <input type="text" class="input-comentario-hud" value="${esc(textoComentarioAtual || '')}" placeholder="Anotar interesse..." style="width: 100%; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(4px); border: none; border-bottom: 2px solid #2d88ff; color: #ffffff; font-size: 12px; padding: 4px 6px; outline: none; box-sizing: border-box; border-radius: 3px;">
+                        <input type="text" class="input-comentario-hud" value="${esc(textoComentarioAtual || '')}" placeholder="Anotar interesse..." style="width: 100%; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(4px); border: none; border-bottom: 2px solid #7c3aed; color: #ffffff; font-size: 12px; padding: 4px 6px; outline: none; box-sizing: border-box; border-radius: 3px;">
                     </div>
                 `;
 
