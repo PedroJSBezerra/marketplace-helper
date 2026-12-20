@@ -2,7 +2,7 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.54.0
+// @version      0.54.1
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo.
@@ -925,17 +925,89 @@
     }
 
     // ---- Coletor de vendidos da busca (scrapper integrado) ----
-    const coletaVendidos = { rodando: false, vistos: 0, novos: 0, atualizados: 0, timer: null, observer: null };
-    function coletarCardsVendidos() {
-        const divisor = Array.from(document.querySelectorAll('span, div')).find(el =>
-            el.children.length === 0 && el.innerText && el.innerText.trim() === 'Resultados um pouco mais distantes do que você selecionou');
-        document.querySelectorAll('a[href*="/marketplace/item/"]').forEach(card => {
-            if (divisor && (card.compareDocumentPosition(divisor) & Node.DOCUMENT_POSITION_PRECEDING)) return;
-            const linhas = (card.innerText || '').split('\n').map(l => l.trim()).filter(Boolean);
+    // v0.54.1: correção do travamento. A v0.54.0 observava document.body sem
+    // throttle e, a cada mutação, varria span/div + todos os cards com innerText
+    // e gravava o banco inteiro por item — e a própria atualização do texto de
+    // progresso mutava o DOM, disparando o observer de novo: loop de realimentação
+    // que congelava a página ("Página sem resposta").
+    // Agora: só em página de busca/listagem, observer ignora o painel do Helper,
+    // só enfileira nós adicionados, processa em fatias curtas com setTimeout,
+    // grava em lote e tem limites de tempo/quantidade.
+    const COLETA_LIMITES = {
+        tempoMaxMs: 5 * 60 * 1000,   // 5 minutos por coleta
+        maxCardsExaminados: 4000,
+        maxVendidos: 1000,
+        fatiaMs: 8,                  // orçamento de CPU por fatia
+        fatiaCards: 60,              // teto de cards por fatia
+        debounceMs: 700,             // espera mínima entre processamentos
+        scrollMs: 2000,
+        gravarACadaItens: 25,
+        gravarACadaMs: 3000
+    };
+    const coletaVendidos = {
+        rodando: false, vistos: 0, novos: 0, atualizados: 0, examinados: 0,
+        timer: null, observer: null, fila: [], urlsNestaColeta: new Set(),
+        bancoMemoria: null, notasMemoria: null, ocultosMemoria: null,
+        pendentesGravar: 0, ultimoFlush: 0, inicio: 0, processandoAgendado: false,
+        divisor: null, motivoParada: ''
+    };
+    function paginaEhBuscaMarketplace() {
+        const p = window.location.pathname;
+        if (p.includes('/marketplace/item/')) return false;
+        return p === '/marketplace' || p === '/marketplace/' ||
+            p.startsWith('/marketplace/search') ||
+            p.startsWith('/marketplace/category/') ||
+            p.startsWith('/marketplace/browse');
+    }
+    function dentroDoPainelHelper(no) {
+        const janela = document.getElementById('janela-flutuante-mp');
+        return !!(janela && no && janela.contains(no.nodeType === 1 ? no : no.parentNode));
+    }
+    function enfileirarCards(raiz) {
+        if (!raiz || raiz.nodeType !== 1) return;
+        if (dentroDoPainelHelper(raiz)) return;
+        if (raiz.matches && raiz.matches('a[href*="/marketplace/item/"]')) coletaVendidos.fila.push(raiz);
+        if (raiz.querySelectorAll) {
+            raiz.querySelectorAll('a[href*="/marketplace/item/"]').forEach(c => coletaVendidos.fila.push(c));
+        }
+        // Divisor de distância: só procura dentro do nó novo, nunca no documento todo.
+        if (!coletaVendidos.divisor && raiz.textContent &&
+            raiz.textContent.includes('Resultados um pouco mais distantes do que você selecionou')) {
+            const cand = Array.from(raiz.querySelectorAll ? raiz.querySelectorAll('span, div') : [])
+                .find(el => el.children.length === 0 && el.textContent.trim() === 'Resultados um pouco mais distantes do que você selecionou');
+            if (cand) coletaVendidos.divisor = cand;
+        }
+    }
+    function agendarProcessamentoColeta() {
+        if (!coletaVendidos.rodando || coletaVendidos.processandoAgendado) return;
+        coletaVendidos.processandoAgendado = true;
+        setTimeout(() => {
+            coletaVendidos.processandoAgendado = false;
+            processarFilaColeta();
+        }, COLETA_LIMITES.debounceMs);
+    }
+    function processarFilaColeta() {
+        if (!coletaVendidos.rodando) return;
+        const inicioFatia = performance.now();
+        let nestaFatia = 0;
+        while (coletaVendidos.fila.length && nestaFatia < COLETA_LIMITES.fatiaCards &&
+               (performance.now() - inicioFatia) < COLETA_LIMITES.fatiaMs) {
+            const card = coletaVendidos.fila.shift();
+            nestaFatia++;
+            if (!card.isConnected) continue;
+            coletaVendidos.examinados++;
+            if (coletaVendidos.examinados > COLETA_LIMITES.maxCardsExaminados) {
+                pararColetaVendidos(`limite de ${COLETA_LIMITES.maxCardsExaminados} cards examinados`);
+                return;
+            }
+            if (coletaVendidos.divisor &&
+                (card.compareDocumentPosition(coletaVendidos.divisor) & Node.DOCUMENT_POSITION_PRECEDING)) continue;
+            // textContent, não innerText: innerText força layout a cada card.
+            const linhas = (card.textContent || '').split('\n').map(l => l.trim()).filter(Boolean);
             const selo = linhas.find(l => /^(vendido|pendente|reservado)$/i.test(l));
-            if (!selo) return;
+            if (!selo) continue;
             const url = cleanAdUrl(card.href);
-            if (!url || coletaVendidos.urlsNestaColeta.has(url)) return;
+            if (!url || coletaVendidos.urlsNestaColeta.has(url)) continue;
             coletaVendidos.urlsNestaColeta.add(url);
             const idxPreco = linhas.findIndex(l => l.includes('R$') || l.toLowerCase().includes('grátis'));
             const preco = idxPreco >= 0 ? formatarETratarPreco(linhas[idxPreco]) : '';
@@ -943,48 +1015,136 @@
             const titulo = linhas.find(l => !l.includes('R$') && !/^(vendido|pendente|reservado)$/i.test(l) &&
                 !l.toLowerCase().includes('grátis') && !l.includes(',') && l.length > 2) || 'Sem título';
             const img = card.querySelector('img');
-            const { novo } = registrarColetado(url, {
+            const novo = registrarColetadoEmMemoria(url, {
                 titulo, preco, cidade, status: selo.toLowerCase(), imagem: img ? img.src : '',
                 query: obterQueryAtualDaUrl()
             });
             coletaVendidos.vistos++;
             if (novo) coletaVendidos.novos++; else coletaVendidos.atualizados++;
-        });
+            if (coletaVendidos.vistos >= COLETA_LIMITES.maxVendidos) {
+                pararColetaVendidos(`limite de ${COLETA_LIMITES.maxVendidos} vendidos coletados`);
+                return;
+            }
+        }
+        gravarColetaSePreciso();
         atualizarProgressoColeta();
+        if (coletaVendidos.fila.length) {
+            // Cede a thread principal entre fatias: botão Parar continua clicável.
+            coletaVendidos.processandoAgendado = true;
+            setTimeout(() => {
+                coletaVendidos.processandoAgendado = false;
+                processarFilaColeta();
+            }, 30);
+        }
+    }
+    // Registra só em memória; a gravação é em lote (gravarColetaSePreciso/flush).
+    function registrarColetadoEmMemoria(url, dados) {
+        const banco = coletaVendidos.bancoMemoria;
+        const jaExistia = !!banco.itens[url];
+        mesclarRegistroBanco(banco, url, { ...dados, origens: ['coletado'] });
+        if (dados.status === 'vendido') {
+            [coletaVendidos.notasMemoria, coletaVendidos.ocultosMemoria].forEach(dict => {
+                if (dict && dict[url] && !dict[url].vendido) {
+                    dict[url].vendido = true; dict[url].indisponivel = true;
+                    dict[url].historico = [...(dict[url].historico || []), `[${dataFormatada()}] Marcado como VENDIDO (coleta)`];
+                }
+            });
+        }
+        coletaVendidos.pendentesGravar++;
+        return !jaExistia;
+    }
+    function flushColeta() {
+        if (!coletaVendidos.bancoMemoria) return;
+        salvarBanco(coletaVendidos.bancoMemoria);
+        if (coletaVendidos.notasMemoria) GM_setValue(CHAVE_NOTAS, coletaVendidos.notasMemoria);
+        if (coletaVendidos.ocultosMemoria) GM_setValue(CHAVE_OCULTOS, coletaVendidos.ocultosMemoria);
+        coletaVendidos.pendentesGravar = 0;
+        coletaVendidos.ultimoFlush = Date.now();
+    }
+    function gravarColetaSePreciso() {
+        if (!coletaVendidos.pendentesGravar) return;
+        if (coletaVendidos.pendentesGravar >= COLETA_LIMITES.gravarACadaItens ||
+            Date.now() - coletaVendidos.ultimoFlush >= COLETA_LIMITES.gravarACadaMs) flushColeta();
     }
     function atualizarProgressoColeta() {
         const el = document.getElementById('coleta-progresso');
-        if (el) el.textContent = coletaVendidos.rodando
-            ? `Coletando… ${coletaVendidos.vistos} vendidos (${coletaVendidos.novos} novos, ${coletaVendidos.atualizados} atualizados)`
-            : `Coleta parada: ${coletaVendidos.vistos} vendidos (${coletaVendidos.novos} novos, ${coletaVendidos.atualizados} atualizados)`;
+        if (el) {
+            const texto = coletaVendidos.rodando
+                ? `Coletando… ${coletaVendidos.vistos} vendidos (${coletaVendidos.novos} novos, ${coletaVendidos.atualizados} atualizados) · ${coletaVendidos.examinados} cards examinados`
+                : `Coleta parada${coletaVendidos.motivoParada ? ' (' + coletaVendidos.motivoParada + ')' : ''}: ${coletaVendidos.vistos} vendidos (${coletaVendidos.novos} novos, ${coletaVendidos.atualizados} atualizados)`;
+            if (el.textContent !== texto) el.textContent = texto;
+        }
         const btn = document.getElementById('btn-coletar-vendidos');
-        if (btn) btn.textContent = coletaVendidos.rodando ? '⏹ Parar coleta' : '🕷️ Coletar vendidos da busca';
+        if (btn) {
+            const rotulo = coletaVendidos.rodando ? '⏹ Parar coleta' : '🕷️ Coletar vendidos da busca';
+            if (btn.textContent !== rotulo) btn.textContent = rotulo;
+        }
     }
     function alternarColetaVendidos() {
-        if (coletaVendidos.rodando) { pararColetaVendidos(); return; }
+        if (coletaVendidos.rodando) { pararColetaVendidos('parada manual'); return; }
+        if (!paginaEhBuscaMarketplace()) {
+            const el = document.getElementById('coleta-progresso');
+            if (el) el.textContent = '⚠️ Abra uma busca/listagem do Marketplace pra coletar — nesta página (item aberto ou outra) a coleta não roda.';
+            return;
+        }
         sincronizarBanco();
         coletaVendidos.rodando = true;
         coletaVendidos.vistos = 0; coletaVendidos.novos = 0; coletaVendidos.atualizados = 0;
+        coletaVendidos.examinados = 0; coletaVendidos.fila = [];
         coletaVendidos.urlsNestaColeta = new Set();
-        let ultimaAltura = 0, paradas = 0;
-        coletaVendidos.observer = new MutationObserver(() => { if (coletaVendidos.rodando) coletarCardsVendidos(); });
+        coletaVendidos.bancoMemoria = obterBanco();
+        coletaVendidos.notasMemoria = obterNotas();
+        coletaVendidos.ocultosMemoria = obterOcultos();
+        coletaVendidos.pendentesGravar = 0;
+        coletaVendidos.ultimoFlush = Date.now();
+        coletaVendidos.inicio = Date.now();
+        coletaVendidos.divisor = null;
+        coletaVendidos.motivoParada = '';
+        // Cards já na tela entram na fila uma vez; depois só nós adicionados.
+        enfileirarCards(document.body);
+        coletaVendidos.observer = new MutationObserver((mutacoes) => {
+            if (!coletaVendidos.rodando) return;
+            let enfileirou = false;
+            for (const m of mutacoes) {
+                if (dentroDoPainelHelper(m.target)) continue;
+                m.addedNodes.forEach(no => { enfileirarCards(no); enfileirou = true; });
+            }
+            if (enfileirou) agendarProcessamentoColeta();
+        });
         coletaVendidos.observer.observe(document.body, { childList: true, subtree: true });
-        coletarCardsVendidos();
+        agendarProcessamentoColeta();
+        let ultimaAltura = document.body.scrollHeight, paradas = 0;
         coletaVendidos.timer = setInterval(() => {
-            const divisor = Array.from(document.querySelectorAll('span, div')).find(el =>
-                el.children.length === 0 && el.innerText && el.innerText.trim() === 'Resultados um pouco mais distantes do que você selecionou');
+            if (!coletaVendidos.rodando) return;
+            if (Date.now() - coletaVendidos.inicio > COLETA_LIMITES.tempoMaxMs) {
+                pararColetaVendidos('tempo máximo de 5 min'); return;
+            }
+            if (!paginaEhBuscaMarketplace()) { pararColetaVendidos('saiu da busca'); return; }
+            if (coletaVendidos.divisor && coletaVendidos.divisor.isConnected &&
+                coletaVendidos.divisor.getBoundingClientRect().top < window.innerHeight) {
+                pararColetaVendidos('chegou no divisor de distância'); return;
+            }
             window.scrollBy(0, 800);
-            if (divisor && divisor.getBoundingClientRect().top < window.innerHeight) { pararColetaVendidos(); return; }
-            if (document.body.scrollHeight === ultimaAltura) { if (++paradas >= 3) pararColetaVendidos(); }
+            const altura = document.body.scrollHeight;
+            if (altura === ultimaAltura) { if (++paradas >= 4) { pararColetaVendidos('fim da lista'); return; } }
             else paradas = 0;
-            ultimaAltura = document.body.scrollHeight;
-        }, 1500);
+            ultimaAltura = altura;
+            gravarColetaSePreciso();
+        }, COLETA_LIMITES.scrollMs);
         atualizarProgressoColeta();
     }
-    function pararColetaVendidos() {
+    function pararColetaVendidos(motivo) {
+        if (!coletaVendidos.rodando && !coletaVendidos.bancoMemoria) return;
         coletaVendidos.rodando = false;
+        coletaVendidos.motivoParada = motivo || '';
         if (coletaVendidos.timer) clearInterval(coletaVendidos.timer);
         if (coletaVendidos.observer) coletaVendidos.observer.disconnect();
+        coletaVendidos.timer = null; coletaVendidos.observer = null;
+        coletaVendidos.fila = [];
+        flushColeta();
+        coletaVendidos.bancoMemoria = null;
+        coletaVendidos.notasMemoria = null;
+        coletaVendidos.ocultosMemoria = null;
         atualizarProgressoColeta();
         renderizarConteudoJanela();
     }
