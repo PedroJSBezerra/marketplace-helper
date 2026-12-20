@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.0
+// @version      0.57.1
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio.
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação e período de vendidos em 30 dias por padrão.
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -1173,9 +1173,9 @@
     // Export pra IA contar: instrução + vendidos do período, texto limpo.
     function textoVendidosParaIA(dias) {
         const itens = itensVendidosBanco(dias);
-        const periodo = dias ? `últimos ${dias} dias` : 'todo o período';
+        const periodo = dias ? `coletados nos últimos ${dias} dias` : 'todo o período coletado';
         const cab = [
-            `Abaixo estão ${itens.length} anúncios de celular marcados como vendidos/pendentes/reservados no Facebook Marketplace (Fortaleza e região, ${periodo}), coletados pelo meu script.`,
+            `Abaixo estão ${itens.length} anúncios de celular marcados como vendidos/pendentes/reservados no Facebook Marketplace (Fortaleza e região, ${periodo}), coletados pelo meu script. Atenção: o período é o da coleta (quando o anúncio foi visto vendido), não o da publicação — a busca de vendidos usa o filtro de dias desde a publicação escolhido na coleta.`,
             'Tarefa: identifique marca e modelo de cada anúncio pelo título e descrição (título pode estar bagunçado, com defeito, retirada de peças, armazenamento e bateria misturados — ignore isso e ache o modelo).',
             'Devolva uma tabela por marca/modelo com: quantidade vendida, preço médio, preço mediano, menor e maior preço. Ordene da maior quantidade pra menor. Separe no fim os não-celulares (notebook, fone, bike etc.) e os que não der pra identificar o modelo.',
             ''
@@ -1247,8 +1247,8 @@
     // da página do item (com o login dele), ritmo moderado, progresso e
     // parada; registro marcado como verificado pra não buscar de novo.
     const VERIFICACAO_LIMITES = {
-        pausaMs: 1100,          // pausa entre requisições
-        tetoSessao: 400,        // teto de verificações por clique
+        pausaMs: 2500,          // pausa entre requisições (20/12: sessão web limitada após coleta pesada)
+        tetoSessao: 150,        // teto de verificações por clique
         gravarACadaItens: 10,   // grava o banco em lote
         maxErrosSeguidos: 5     // para em erro repetido (bloqueio/login)
     };
@@ -1445,12 +1445,12 @@
     // grava em lote e tem limites de tempo/quantidade.
     const COLETA_LIMITES = {
         tempoMaxMs: 5 * 60 * 1000,   // 5 minutos por coleta
-        maxCardsExaminados: 4000,
-        maxVendidos: 1000,
+        maxCardsExaminados: 2500,
+        maxVendidos: 700,
         fatiaMs: 8,                  // orçamento de CPU por fatia
         fatiaCards: 60,              // teto de cards por fatia
         debounceMs: 700,             // espera mínima entre processamentos
-        scrollMs: 2000,
+        scrollMs: 3500,        // rolagem mais lenta: menos carga por minuto na sessão
         gravarACadaItens: 25,
         gravarACadaMs: 3000
     };
@@ -1636,8 +1636,10 @@
         'xiaomi', 'redmi', 'poco', 'moto g', 'motorola'];
     const FILA_LIMITES = {
         maxTermos: 20,
-        tempoTotalMaxMs: 60 * 60 * 1000,  // teto da fila inteira
-        validadeMs: 2 * 60 * 60 * 1000    // fila esquecida expira
+        tempoTotalMaxMs: 90 * 60 * 1000,  // teto da fila inteira (com as pausas)
+        validadeMs: 2 * 60 * 60 * 1000,   // fila esquecida expira
+        pausaEntreTermosMinMs: 45000,     // respiro entre termos: a sessão web
+        pausaEntreTermosMaxMs: 75000      // foi limitada em 20/12 após a coleta
     };
     function obterTermosColeta() {
         const salvos = GM_getValue(CHAVE_TERMOS_COLETA, null);
@@ -1748,7 +1750,7 @@
     function aoPararColetaFila(motivo) {
         const fila = obterFilaColeta();
         if (!fila) return;
-        if (motivo === 'parada manual' || motivo === 'saiu da busca') {
+        if (motivo === 'parada manual' || motivo === 'saiu da busca' || motivo === 'busca vazia (possível limitação da sessão)') {
             salvarFilaColeta(null);
             coletaVendidos.filaResumo =
                 `Fila de termos interrompida no termo ${fila.indice + 1}/${fila.termos.length} (${fila.termos[fila.indice]}): ` +
@@ -1772,10 +1774,16 @@
         }
         salvarFilaColeta(fila);
         const urlProxima = montarUrlBuscaVendidos(fila.diasBuscaAtual, fila.termos[fila.indice]);
-        // Respiro curto pra gravação/render antes de navegar pro próximo termo.
+        // Pausa real entre termos (45–75s, sorteada): navegar de termo em
+        // termo sem respiro foi o padrão da coleta que limitou a sessão web
+        // em 20/12. Parar a fila durante a pausa cancela a navegação.
+        const pausaMs = FILA_LIMITES.pausaEntreTermosMinMs +
+            Math.floor(Math.random() * (FILA_LIMITES.pausaEntreTermosMaxMs - FILA_LIMITES.pausaEntreTermosMinMs));
+        fila.avisos = [...(fila.avisos || []), `⏸ Pausa de ${Math.round(pausaMs / 1000)}s antes do próximo termo (${fila.termos[fila.indice]}) — ritmo leve pra não limitar a sessão.`];
+        salvarFilaColeta(fila);
         setTimeout(() => {
             if (obterFilaColeta()) window.location.href = urlProxima;
-        }, 800);
+        }, pausaMs);
     }
     // Alvo de rolagem: o Marketplace pode rolar a janela ou um container
     // interno (layout Comet). Sobe a partir de um card procurando ancestral
@@ -1977,6 +1985,13 @@
                 pararColetaVendidos('tempo máximo de 5 min'); return;
             }
             if (!paginaEhBuscaMarketplace()) { pararColetaVendidos('saiu da busca'); return; }
+            // Feed vazio ("Não há produtos em sua área") com zero cards após
+            // alguns ciclos = cara de limitação da sessão web (20/12, celular
+            // normal). Para tudo em vez de avançar a fila martelando termos.
+            if (coletaVendidos.examinados === 0 && Date.now() - coletaVendidos.inicio > 12000 &&
+                /não há produtos|nenhum produto|no products/i.test(document.body ? document.body.innerText.slice(0, 4000) : '')) {
+                pararColetaVendidos('busca vazia (possível limitação da sessão)'); return;
+            }
             const alvo = obterAlvoScrollColeta();
             const antes = metricasScrollColeta(alvo);
             if (coletaVendidos.divisor && coletaVendidos.divisor.isConnected &&
@@ -2015,7 +2030,7 @@
         atualizarProgressoColeta();
         renderizarConteudoJanela();
     }
-    let periodoVendidosDias = 7;
+    let periodoVendidosDias = 30; // padrão alinhado à busca de vendidos (30 dias); 7 só se ele trocar
     function renderizarSubAbaVendidos(conteudo) {
         const itens = itensVendidosBanco(periodoVendidosDias);
         const resumo = resumoVendidos(itens);
