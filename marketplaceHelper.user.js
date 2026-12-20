@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.53.5
+// @version      0.54.0
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor e avaliação de compra (base de revenda − defeitos) no item aberto.
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo.
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -41,6 +41,7 @@
     const CHAVE_FILTRO_ATIVO = 'fb_mp_filtro_termos_ativo_v1';
     const CHAVE_FILTROS_NOMEADOS = 'fb_mp_filtros_nomeados_v1';
     const CHAVE_FILTRO_NOME_ATUAL = 'fb_mp_filtro_nome_atual_v1';
+    const CHAVE_BANCO = 'fb_mp_banco_unificado_v1';
     const MAX_IMAGENS_CACHE = 600;
 
     function obterOcultos() { return GM_getValue(CHAVE_OCULTOS, {}); }
@@ -640,6 +641,7 @@
             GM_setValue(CHAVE_NOTAS, notas);
         }
         garantirImagemCache(url, dados.imagem);
+        sincronizarBanco();
     }
 
     function removerOculto(url) {
@@ -691,12 +693,14 @@
             }
             delete notas[url];
             GM_setValue(CHAVE_NOTAS, notas);
+            sincronizarBanco();
             return;
         }
 
         if (ocultos[url]) {
             ocultos[url].comentario = texto;
             GM_setValue(CHAVE_OCULTOS, ocultos);
+            sincronizarBanco();
             return;
         }
 
@@ -732,6 +736,7 @@
         };
         GM_setValue(CHAVE_NOTAS, notas);
         garantirImagemCache(url, dados.imagem);
+        sincronizarBanco();
     }
 
     const timersNota = {};
@@ -741,6 +746,306 @@
             salvarNota(url, getTexto(), getDados());
             processarAnuncios();
         }, ms);
+    }
+
+
+    // =====================================================================
+    // BANCO UNIFICADO (v0.54.0) — uma fonte só: salvos + descartados + coletados
+    // Registro por URL limpa: id, titulo, preco, cidade, marca, modelo, status
+    // (ativo|vendido|pendente|reservado|excluido), origens[], observacao, query,
+    // primeiraVezVisto, ultimaVezVisto, vendidoEm, historico, vendedor, imagem.
+    // As listas Interesse/Ocultos continuam nas chaves antigas (nada se perde) e
+    // são sincronizadas pra cá; item coletado que já era salvo/descartado só
+    // atualiza status/data no mesmo registro, sem duplicar.
+    // =====================================================================
+    const MARCAS_COLETA = [
+        [/iphone|apple/i, 'Apple'], [/samsung|galaxy/i, 'Samsung'],
+        [/xiaomi|redmi|poco/i, 'Xiaomi'], [/motorola|moto\s?[a-z]/i, 'Motorola'],
+        [/realme/i, 'Realme'], [/infinix/i, 'Infinix'], [/tecno/i, 'Tecno'],
+        [/honor/i, 'Honor'], [/huawei/i, 'Huawei'], [/\blg\b/i, 'LG'],
+        [/asus|zenfone|rog/i, 'Asus'], [/nokia/i, 'Nokia'], [/positivo/i, 'Positivo'],
+        [/multilaser/i, 'Multilaser'], [/\btcl\b/i, 'TCL'], [/oppo/i, 'Oppo'],
+        [/vivo/i, 'Vivo'], [/oneplus/i, 'OnePlus'], [/google|pixel/i, 'Google']
+    ];
+    function classificarMarcaModelo(titulo) {
+        titulo = titulo || '';
+        let marca = 'Outra';
+        for (const [re, nome] of MARCAS_COLETA) { if (re.test(titulo)) { marca = nome; break; } }
+        let modelo = titulo
+            .replace(/\b(vendo|vende-se|troco|aceito|cart[aã]o|pix|parcelo|novo|seminovo|usado|quebrado|defeito|trincado|barato|promo[cç][aã]o|oportunidade|urgente)\b/gi, '')
+            .replace(/\s{2,}/g, ' ').trim().split(/[-–—|,]/)[0].trim();
+        if (modelo.length > 40) modelo = modelo.slice(0, 40).trim();
+        return { marca, modelo: modelo || titulo };
+    }
+    function obterBanco() {
+        const b = GM_getValue(CHAVE_BANCO, null);
+        if (b && b.itens) return b;
+        return { versao: 1, itens: {} };
+    }
+    function salvarBanco(banco) { GM_setValue(CHAVE_BANCO, banco); }
+    function statusDoItemLista(item) {
+        if (!item) return 'ativo';
+        if (item.vendido === true || (item.historico && item.historico.some(h => h.includes('VENDIDO')))) return 'vendido';
+        if (item.indisponivel) return 'excluido';
+        return 'ativo';
+    }
+    function mesclarRegistroBanco(banco, url, dados) {
+        const agora = new Date().toISOString();
+        const atual = banco.itens[url] || {};
+        const titulo = dados.titulo || atual.titulo || '';
+        const cls = classificarMarcaModelo(titulo);
+        const origens = new Set([...(atual.origens || []), ...(dados.origens || [])]);
+        const statusNovo = dados.status || atual.status || 'ativo';
+        const historico = [...new Set([...(atual.historico || []), ...(dados.historico || [])])];
+        banco.itens[url] = {
+            id: (String(url).match(/\/item\/(\d+)/) || [])[1] || atual.id || null,
+            url,
+            titulo,
+            preco: dados.preco || atual.preco || '',
+            cidade: dados.cidade || atual.cidade || '',
+            marca: dados.marca || atual.marca || cls.marca,
+            modelo: dados.modelo || atual.modelo || cls.modelo,
+            status: statusNovo,
+            origens: [...origens],
+            observacao: dados.observacao !== undefined && dados.observacao !== '' ? dados.observacao : (atual.observacao || ''),
+            query: dados.query || atual.query || 'geral',
+            primeiraVezVisto: atual.primeiraVezVisto || dados.primeiraVezVisto || agora,
+            ultimaVezVisto: dados.ultimaVezVisto || agora,
+            vendidoEm: atual.vendidoEm || (statusNovo === 'vendido' ? (dados.vendidoEm || agora) : null),
+            historico,
+            vendedor: dados.vendedor || atual.vendedor || null,
+            imagem: dados.imagem || atual.imagem || ''
+        };
+        return banco.itens[url];
+    }
+    // Migração/sincronização: listas antigas -> banco, preservando coletados.
+    function sincronizarBanco() {
+        const banco = obterBanco();
+        const notas = obterNotas(), ocultos = obterOcultos();
+        Object.entries(notas).forEach(([url, d]) => mesclarRegistroBanco(banco, url, {
+            titulo: d.titulo, preco: d.preco, cidade: d.localizacao, status: statusDoItemLista(d),
+            origens: ['salvo'], observacao: d.texto || '', query: d.query, historico: d.historico,
+            vendedor: d.vendedor, imagem: d.imagem, ultimaVezVisto: banco.itens[url] ? banco.itens[url].ultimaVezVisto : undefined
+        }));
+        Object.entries(ocultos).forEach(([url, d]) => mesclarRegistroBanco(banco, url, {
+            titulo: d.titulo, preco: d.preco, cidade: d.localizacao, status: statusDoItemLista(d),
+            origens: ['descartado'], observacao: d.comentario || '', query: d.query, historico: d.historico,
+            vendedor: d.vendedor, imagem: d.imagem, ultimaVezVisto: banco.itens[url] ? banco.itens[url].ultimaVezVisto : undefined
+        }));
+        // Item que saiu das listas e nunca foi coletado sai do banco (exclusão permanente respeitada).
+        Object.keys(banco.itens).forEach(url => {
+            const r = banco.itens[url];
+            const nasListas = notas[url] || ocultos[url];
+            if (!nasListas) {
+                r.origens = (r.origens || []).filter(o => o === 'coletado');
+                if (r.origens.length === 0) delete banco.itens[url];
+            } else {
+                r.origens = (r.origens || []).filter(o => o === 'coletado' || (o === 'salvo' && notas[url]) || (o === 'descartado' && ocultos[url]));
+            }
+        });
+        salvarBanco(banco);
+        return banco;
+    }
+    // Registra um card coletado; se já era salvo/descartado, atualiza a lista também.
+    function registrarColetado(url, dados) {
+        const banco = obterBanco();
+        const jaExistia = !!banco.itens[url];
+        const reg = mesclarRegistroBanco(banco, url, { ...dados, origens: ['coletado'] });
+        salvarBanco(banco);
+        if (dados.status === 'vendido') {
+            const notas = obterNotas(), ocultos = obterOcultos();
+            let mudou = false;
+            [notas, ocultos].forEach(dict => {
+                if (dict[url] && !dict[url].vendido) {
+                    dict[url].vendido = true; dict[url].indisponivel = true;
+                    dict[url].historico = [...(dict[url].historico || []), `[${dataFormatada()}] Marcado como VENDIDO (coleta)`];
+                    mudou = true;
+                }
+            });
+            if (mudou) { GM_setValue(CHAVE_NOTAS, notas); GM_setValue(CHAVE_OCULTOS, ocultos); }
+        }
+        return { reg, novo: !jaExistia };
+    }
+    function itensVendidosBanco(dias) {
+        const banco = sincronizarBanco();
+        const limite = dias ? Date.now() - dias * 86400000 : 0;
+        return Object.values(banco.itens)
+            .filter(r => ['vendido', 'pendente', 'reservado'].includes(r.status))
+            .filter(r => {
+                const t = Date.parse(r.vendidoEm || r.ultimaVezVisto || '') || 0;
+                return !dias || t >= limite;
+            })
+            .sort((a, b) => (Date.parse(b.vendidoEm || b.ultimaVezVisto) || 0) - (Date.parse(a.vendidoEm || a.ultimaVezVisto) || 0));
+    }
+    function resumoVendidos(itens) {
+        const mapa = {};
+        itens.forEach(r => {
+            const chave = `${r.marca || 'Outra'} | ${r.modelo || r.titulo || ''}`;
+            mapa[chave] = (mapa[chave] || 0) + 1;
+        });
+        return Object.entries(mapa).sort((a, b) => b[1] - a[1]);
+    }
+    function baixarArquivo(nome, conteudo, tipo) {
+        const blob = new Blob([conteudo], { type: tipo });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = nome;
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    }
+    function exportarVendidosTsv(dias) {
+        const itens = itensVendidosBanco(dias);
+        const linhas = itens.map(r => [r.marca, r.modelo, r.status, r.titulo, r.preco, r.cidade,
+            (r.origens || []).join('+'), r.vendidoEm || '', r.url].join('\t'));
+        const tsv = 'Marca\tModelo\tStatus\tNome\tPreço\tCidade\tOrigem\tVendido em\tLink\n' + linhas.join('\n');
+        baixarArquivo(`vendidos-marketplace-${dias ? dias + 'dias-' : ''}${new Date().toISOString().slice(0, 10)}.tsv`, tsv, 'text/tab-separated-values;charset=utf-8');
+        return itens.length;
+    }
+    // Importação mesclando sem duplicar (export novo ou backup antigo).
+    function importarBancoJson(pacote) {
+        let mesclados = 0;
+        const banco = obterBanco();
+        const itensImp = (pacote && pacote.banco_unificado && pacote.banco_unificado.itens) || {};
+        Object.entries(itensImp).forEach(([url, r]) => { mesclarRegistroBanco(banco, url, r); mesclados++; });
+        salvarBanco(banco);
+        const bruto = (pacote && pacote.dados_brutos_backup) || {};
+        [[CHAVE_NOTAS, bruto[CHAVE_NOTAS]], [CHAVE_OCULTOS, bruto[CHAVE_OCULTOS]]].forEach(([chave, dictImp]) => {
+            if (!dictImp) return;
+            const atual = GM_getValue(chave, {});
+            Object.entries(dictImp).forEach(([url, d]) => {
+                if (!atual[url]) { atual[url] = d; mesclados++; }
+                else {
+                    atual[url].historico = [...new Set([...(atual[url].historico || []), ...(d.historico || [])])];
+                    if (d.vendido) { atual[url].vendido = true; atual[url].indisponivel = true; }
+                }
+            });
+            GM_setValue(chave, atual);
+        });
+        sincronizarBanco();
+        return mesclados;
+    }
+
+    // ---- Coletor de vendidos da busca (scrapper integrado) ----
+    const coletaVendidos = { rodando: false, vistos: 0, novos: 0, atualizados: 0, timer: null, observer: null };
+    function coletarCardsVendidos() {
+        const divisor = Array.from(document.querySelectorAll('span, div')).find(el =>
+            el.children.length === 0 && el.innerText && el.innerText.trim() === 'Resultados um pouco mais distantes do que você selecionou');
+        document.querySelectorAll('a[href*="/marketplace/item/"]').forEach(card => {
+            if (divisor && (card.compareDocumentPosition(divisor) & Node.DOCUMENT_POSITION_PRECEDING)) return;
+            const linhas = (card.innerText || '').split('\n').map(l => l.trim()).filter(Boolean);
+            const selo = linhas.find(l => /^(vendido|pendente|reservado)$/i.test(l));
+            if (!selo) return;
+            const url = cleanAdUrl(card.href);
+            if (!url || coletaVendidos.urlsNestaColeta.has(url)) return;
+            coletaVendidos.urlsNestaColeta.add(url);
+            const idxPreco = linhas.findIndex(l => l.includes('R$') || l.toLowerCase().includes('grátis'));
+            const preco = idxPreco >= 0 ? formatarETratarPreco(linhas[idxPreco]) : '';
+            const cidade = linhas.find(l => l.includes(',')) || '';
+            const titulo = linhas.find(l => !l.includes('R$') && !/^(vendido|pendente|reservado)$/i.test(l) &&
+                !l.toLowerCase().includes('grátis') && !l.includes(',') && l.length > 2) || 'Sem título';
+            const img = card.querySelector('img');
+            const { novo } = registrarColetado(url, {
+                titulo, preco, cidade, status: selo.toLowerCase(), imagem: img ? img.src : '',
+                query: obterQueryAtualDaUrl()
+            });
+            coletaVendidos.vistos++;
+            if (novo) coletaVendidos.novos++; else coletaVendidos.atualizados++;
+        });
+        atualizarProgressoColeta();
+    }
+    function atualizarProgressoColeta() {
+        const el = document.getElementById('coleta-progresso');
+        if (el) el.textContent = coletaVendidos.rodando
+            ? `Coletando… ${coletaVendidos.vistos} vendidos (${coletaVendidos.novos} novos, ${coletaVendidos.atualizados} atualizados)`
+            : `Coleta parada: ${coletaVendidos.vistos} vendidos (${coletaVendidos.novos} novos, ${coletaVendidos.atualizados} atualizados)`;
+        const btn = document.getElementById('btn-coletar-vendidos');
+        if (btn) btn.textContent = coletaVendidos.rodando ? '⏹ Parar coleta' : '🕷️ Coletar vendidos da busca';
+    }
+    function alternarColetaVendidos() {
+        if (coletaVendidos.rodando) { pararColetaVendidos(); return; }
+        sincronizarBanco();
+        coletaVendidos.rodando = true;
+        coletaVendidos.vistos = 0; coletaVendidos.novos = 0; coletaVendidos.atualizados = 0;
+        coletaVendidos.urlsNestaColeta = new Set();
+        let ultimaAltura = 0, paradas = 0;
+        coletaVendidos.observer = new MutationObserver(() => { if (coletaVendidos.rodando) coletarCardsVendidos(); });
+        coletaVendidos.observer.observe(document.body, { childList: true, subtree: true });
+        coletarCardsVendidos();
+        coletaVendidos.timer = setInterval(() => {
+            const divisor = Array.from(document.querySelectorAll('span, div')).find(el =>
+                el.children.length === 0 && el.innerText && el.innerText.trim() === 'Resultados um pouco mais distantes do que você selecionou');
+            window.scrollBy(0, 800);
+            if (divisor && divisor.getBoundingClientRect().top < window.innerHeight) { pararColetaVendidos(); return; }
+            if (document.body.scrollHeight === ultimaAltura) { if (++paradas >= 3) pararColetaVendidos(); }
+            else paradas = 0;
+            ultimaAltura = document.body.scrollHeight;
+        }, 1500);
+        atualizarProgressoColeta();
+    }
+    function pararColetaVendidos() {
+        coletaVendidos.rodando = false;
+        if (coletaVendidos.timer) clearInterval(coletaVendidos.timer);
+        if (coletaVendidos.observer) coletaVendidos.observer.disconnect();
+        atualizarProgressoColeta();
+        renderizarConteudoJanela();
+    }
+    let periodoVendidosDias = 7;
+    function renderizarSubAbaVendidos(conteudo) {
+        const itens = itensVendidosBanco(periodoVendidosDias);
+        const resumo = resumoVendidos(itens);
+        const btnEstilo = 'background: #2d88ff; color: #fff; border: none; padding: 6px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer;';
+        conteudo.innerHTML = `
+            <button id="btn-coletar-vendidos" style="${btnEstilo} width: 100%;">🕷️ Coletar vendidos da busca</button>
+            <div id="coleta-progresso" style="font-size: 10px; color: #b0b3b8; margin: 4px 0;">Roda na busca aberta, rola sozinho e para no divisor de distância. Só entra card com selo Vendido/Pendente/Reservado.</div>
+            <div style="display: flex; gap: 4px; margin-bottom: 6px;">
+                <select id="sel-periodo-vendidos" style="flex: 1; background: #3a3b3c; border: 1px solid #3e4042; border-radius: 4px; color: #fff; font-size: 11px; padding: 5px;">
+                    <option value="7" ${periodoVendidosDias === 7 ? 'selected' : ''}>Últimos 7 dias</option>
+                    <option value="30" ${periodoVendidosDias === 30 ? 'selected' : ''}>Últimos 30 dias</option>
+                    <option value="0" ${periodoVendidosDias === 0 ? 'selected' : ''}>Todo o período</option>
+                </select>
+                <button id="btn-exportar-vendidos-tsv" style="${btnEstilo} flex: 1;">⬇ Vendidos TSV/Excel</button>
+                <button id="btn-importar-banco" style="${btnEstilo} flex: 1; background: #3a3b3c;">⬆ Importar banco</button>
+                <input type="file" id="input-importar-banco" accept=".json,application/json" style="display: none;">
+            </div>
+            <div style="background: #1c1e21; border: 1px solid #3e4042; border-radius: 4px; padding: 6px; font-size: 11px; color: #e4e6eb; margin-bottom: 6px;">
+                <b>📊 Vendidos por marca/modelo (${itens.length})</b>
+                ${resumo.length ? resumo.map(([k, v]) => `<div>${v}x&nbsp; ${esc(k)}</div>`).join('') : '<div style="color:#b0b3b8;">Nada vendido no período ainda — rode a coleta numa busca.</div>'}
+            </div>
+            <div id="lista-vendidos-banco" style="display: flex; flex-direction: column; gap: 6px;"></div>
+        `;
+        document.getElementById('btn-coletar-vendidos').onclick = alternarColetaVendidos;
+        atualizarProgressoColeta();
+        document.getElementById('sel-periodo-vendidos').onchange = (e) => { periodoVendidosDias = parseInt(e.target.value, 10); renderizarConteudoJanela(); };
+        document.getElementById('btn-exportar-vendidos-tsv').onclick = () => {
+            const n = exportarVendidosTsv(periodoVendidosDias);
+            alert(`TSV de vendidos pronto: ${n} itens. Abre direto no Excel/Planilhas.`);
+        };
+        const inputImp = document.getElementById('input-importar-banco');
+        document.getElementById('btn-importar-banco').onclick = () => inputImp.click();
+        inputImp.onchange = () => {
+            const arq = inputImp.files && inputImp.files[0];
+            if (!arq) return;
+            arq.text().then(txt => {
+                try {
+                    const n = importarBancoJson(JSON.parse(txt));
+                    alert(`Importação mesclada sem duplicar: ${n} registros processados.`);
+                    renderizarConteudoJanela(); processarAnuncios();
+                } catch (e) { alert('Arquivo inválido: ' + e.message); }
+            });
+        };
+        const lista = document.getElementById('lista-vendidos-banco');
+        itens.slice(0, 200).forEach(r => {
+            const div = document.createElement('div');
+            div.style.cssText = 'padding: 6px; background: #242526; border-radius: 4px; border: 1px solid #3e4042; font-size: 11px;';
+            div.innerHTML = `
+                <span style="background: #e53935; color: #fff; font-size: 9px; padding: 1px 4px; border-radius: 3px; font-weight: bold;">${esc(r.status.toUpperCase())}</span>
+                <span style="color: #b0b3b8; font-size: 10px;">${esc(r.marca)} · ${esc((r.origens || []).join('+'))}</span>
+                <a href="${esc(r.url)}" target="_blank" rel="noopener" style="color: #4599ff; text-decoration: none; font-weight: bold; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${esc(r.titulo)}">${esc(r.titulo)}</a>
+                <span style="color: #31a24c; font-weight: bold;">${esc(formatarETratarPreco(r.preco))}</span>
+                <span style="color: #b0b3b8;">${esc(r.cidade || '')}</span>
+                ${r.observacao ? `<div style="color: #e4e6eb;">📝 ${esc(r.observacao)}</div>` : ''}
+            `;
+            lista.appendChild(div);
+        });
     }
 
     // =====================================================================
@@ -1138,7 +1443,7 @@
     // EXPORTACAO GERAL ORGANIZADA (v53.2)
     // Baixa um JSON com TODAS as chaves GM salvas, sem exceção.
     // =====================================================================
-    const VERSAO_SCRIPT = '53.2';
+    const VERSAO_SCRIPT = (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '0.54.0';
     function exportarBancoCompleto() {
         const chavesConhecidas = [
             CHAVE_OCULTOS, CHAVE_NOTAS, CHAVE_TERMOS, CHAVE_POS_JANELA,
@@ -1147,7 +1452,8 @@
             CHAVE_ULTIMO_LOG_INTERESSE, CHAVE_ULTIMO_LOG_OCULTOS,
             CHAVE_ULTIMO_LOG_ABERTO, CHAVE_PESQUISAS_SALVAS,
             CHAVE_MODO_GRADE_ESPECIFICO, CHAVE_FILTRO_ATIVO,
-            CHAVE_FILTROS_NOMEADOS, CHAVE_FILTRO_NOME_ATUAL
+            CHAVE_FILTROS_NOMEADOS, CHAVE_FILTRO_NOME_ATUAL, CHAVE_BANCO,
+            'fb_mp_avaliacao_compra_config_v1', 'fb_mp_avaliacao_compra_itens_v1'
         ];
         let chaves = chavesConhecidas.slice();
         try {
@@ -1195,6 +1501,7 @@
                 .map(i => ({ id: i.id, url: i.url, titulo: i.titulo, preco: i.preco, categoria: i.categoria, observacao: i.observacao }));
             return { total: lista.length, por_categoria: porCategoria, com_observacao: comObservacao, todos: lista };
         }
+        const bancoUnificado = sincronizarBanco();
         const salvos = organizar(obterNotas(), 'texto');
         const ocultos = organizar(obterOcultos(), 'comentario');
 
@@ -1209,8 +1516,11 @@
                 salvos_com_observacao: salvos.com_observacao.length,
                 ocultos_com_observacao: ocultos.com_observacao.length,
                 categorias_salvos: Object.keys(salvos.por_categoria),
-                categorias_ocultos: Object.keys(ocultos.por_categoria)
+                categorias_ocultos: Object.keys(ocultos.por_categoria),
+                total_banco_unificado: Object.keys(bancoUnificado.itens).length,
+                total_vendidos_banco: Object.values(bancoUnificado.itens).filter(r => ['vendido','pendente','reservado'].includes(r.status)).length
             },
+            banco_unificado: bancoUnificado,
             anuncios_salvos: salvos,
             anuncios_ocultos: ocultos,
             observacoes: {
@@ -1233,7 +1543,7 @@
         document.body.appendChild(a);
         a.click();
         setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-        alert(`Exportação geral pronta:\n${salvos.total} anúncios salvos (${salvos.com_observacao.length} com observação)\n${ocultos.total} anúncios ocultos (${ocultos.com_observacao.length} com observação)`);
+        alert(`Exportação geral pronta:\n${salvos.total} anúncios salvos (${salvos.com_observacao.length} com observação)\n${ocultos.total} anúncios ocultos (${ocultos.com_observacao.length} com observação)\n${Object.keys(bancoUnificado.itens).length} registros no banco unificado`);
     }
 
     // =====================================================================
@@ -1428,9 +1738,11 @@
             subContainer.innerHTML = `
                 <button id="sub-btn-interesse" style="${estiloSub}">Interesse (${totalInteresse})</button>
                 <button id="sub-btn-ocultos" style="${estiloSub}">Ocultos (${totalOcultos})</button>
+                <button id="sub-btn-vendidos" style="${estiloSub}">Vendidos</button>
             `;
             document.getElementById('sub-btn-interesse').onclick = () => alternarSubAba('listas', 'interesse');
             document.getElementById('sub-btn-ocultos').onclick = () => alternarSubAba('listas', 'ocultos');
+            document.getElementById('sub-btn-vendidos').onclick = () => alternarSubAba('listas', 'vendidos');
             alternarSubAba('listas', subAtual, true);
         } else {
             subContainer.innerHTML = '';
@@ -1450,7 +1762,7 @@
             });
         } else if (abaPrincipal === 'listas') {
             GM_setValue(CHAVE_SUB_ABA_LISTAS, subAba);
-            ['interesse', 'ocultos'].forEach(s => {
+            ['interesse', 'ocultos', 'vendidos'].forEach(s => {
                 const b = document.getElementById(`sub-btn-${s}`);
                 if (b) {
                     b.style.background = s === subAba ? (s === 'ocultos' ? '#e53935' : '#2d88ff') : '#3a3b3c';
@@ -1787,6 +2099,8 @@
             renderizarGerenciadorLista(conteudo, false);
         } else if (subAba === 'ocultos') {
             renderizarGerenciadorLista(conteudo, true);
+        } else if (subAba === 'vendidos') {
+            renderizarSubAbaVendidos(conteudo);
         }
     }
 
