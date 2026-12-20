@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.56.1
+// @version      0.57.0
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock) e fila automática de termos.
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio.
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -763,12 +763,12 @@
     // =====================================================================
     const MARCAS_COLETA = [
         [/iphone|apple/i, 'Apple'], [/samsung|galaxy/i, 'Samsung'],
-        [/xiaomi|redmi|poco/i, 'Xiaomi'], [/motorola|moto\s?[a-z]/i, 'Motorola'],
-        [/realme/i, 'Realme'], [/infinix/i, 'Infinix'], [/tecno/i, 'Tecno'],
+        [/xiaomi|redmi|redimi|poco|poxo/i, 'Xiaomi'], [/motorola|moto\s?[a-z]/i, 'Motorola'],
+        [/\brealme\b/i, 'Realme'], [/infinix/i, 'Infinix'], [/tecno/i, 'Tecno'],
         [/honor/i, 'Honor'], [/huawei/i, 'Huawei'], [/\blg\b/i, 'LG'],
-        [/asus|zenfone|rog/i, 'Asus'], [/nokia/i, 'Nokia'], [/positivo/i, 'Positivo'],
+        [/asus|zenfone|rog/i, 'Asus'], [/nokia/i, 'Nokia'], [/\bpositivo\b/i, 'Positivo'],
         [/multilaser/i, 'Multilaser'], [/\btcl\b/i, 'TCL'], [/oppo/i, 'Oppo'],
-        [/vivo/i, 'Vivo'], [/oneplus/i, 'OnePlus'], [/google|pixel/i, 'Google']
+        [/\bvivo\b/i, 'Vivo'], [/oneplus/i, 'OnePlus'], [/google|pixel/i, 'Google']
     ];
     // v0.54.2: classificador por padrões (antes recortava o título e cada
     // título bagunçado virava um "modelo" — a contagem não somava).
@@ -779,15 +779,39 @@
             .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
             .replace(/[^a-z0-9+]+/g, ' ').replace(/\s+/g, ' ') + ' ';
     }
+    // v0.57.0: categorias ampliadas a partir do resgate dos não identificados
+    // (20/12): dos 328 sem modelo, 87 eram não-celular — console, áudio/JBL,
+    // componente de PC, eletrodoméstico, ferramenta, ar-condicionado...
     const NAO_CELULAR = [
-        [/\b(notebook|laptop|netbook|chromebook)\b/, 'notebook'],
+        [/\b(notebook|laptop|netbook|chromebook|macbook)\b/, 'notebook'],
         [/\b(telescopio|binoculo)\b/, 'telescópio'],
         [/\b(bike|bicicleta)\b/, 'bike'],
         [/\b(fone|earbuds|airpods|headphone|headset)\b/, 'fone'],
         [/\b(capa|capinha|pelicula|carregador|cabo|fonte)\b.*\b(iphone|samsung|galaxy|xiaomi|redmi|moto)\b/, 'acessório'],
         [/\b(smartwatch|relogio|watch series|galaxy watch|mi band)\b/, 'relógio'],
         [/\b(tablet|ipad)\b/, 'tablet'],
-        [/\b(tv|televisao|monitor|console|ps4|ps5|xbox|nintendo)\b/, 'eletrônico']
+        [/\b(ps[345]|playstation|xbox|nintendo|console|video ?game)\b/, 'console'],
+        [/\b(jbl|caixa de som|soundbar|home theater|amplificador|subwoofer)\b/, 'áudio'],
+        [/\b(placa de video|placa mae|processador|memoria ram|ssd|hd externo|gabinete|water cooler)\b/, 'componente PC'],
+        [/\b(ar condicionado|split \d|geladeira|fogao|maquina de lavar|micro ?ondas|air ?fryer|freezer|ventilador)\b/, 'eletrodoméstico'],
+        [/\b(furadeira|parafusadeira|serra|esmerilhadeira|compressor|solda)\b/, 'ferramenta'],
+        [/\b(tv|televisao|monitor)\b/, 'tv'],
+        [/\b(camera fotografica|gopro|drone)\b/, 'câmera'],
+        [/\b(sofa|guarda roupa|colchao|cama|mesa|armario)\b/, 'móvel'],
+        [/\b(carro|moto \d{3}|palio|gol|uno|celta|onix|hb20)\b.*\b(19|20)\d{2}\b/, 'carro']
+    ];
+    // Na descrição só termos fortes (descrição de celular cita carregador,
+    // capinha e fone de brinde — isso não torna o anúncio não-celular).
+    const NAO_CELULAR_DESC = [
+        [/\b(notebook|laptop|netbook|chromebook|macbook)\b/, 'notebook'],
+        [/\b(ps[345]|playstation|xbox|nintendo|console|video ?game)\b/, 'console'],
+        [/\b(jbl|caixa de som|soundbar|home theater|amplificador|subwoofer)\b/, 'áudio'],
+        [/\b(placa de video|placa mae|processador|memoria ram|ssd|hd externo|gabinete|water cooler)\b/, 'componente PC'],
+        [/\b(ar condicionado|geladeira|fogao|maquina de lavar|micro ?ondas|air ?fryer|freezer)\b/, 'eletrodoméstico'],
+        [/\b(furadeira|parafusadeira|esmerilhadeira|compressor)\b/, 'ferramenta'],
+        [/\b(smart tv|televisao|monitor gamer|monitor \d{2})\b/, 'tv'],
+        [/\b(tablet|ipad)\b/, 'tablet'],
+        [/\b(telescopio|binoculo)\b/, 'telescópio']
     ];
     function classificarMarcaModelo(titulo, descricao) {
         const t = normalizarClassificacao(titulo);
@@ -798,9 +822,13 @@
         const suf = (v) => v ? ' ' + v.split(' ').map(w => w === '5g' ? '5G' : cap(w)).join(' ') : '';
         let m;
         // --- Apple ---
-        if ((m = td.match(/\biphone\s?(1[0-6]|[6-9])\s?(pro max|pro|plus|mini|s)?\b/))) {
+        if ((m = td.match(/\biphone\s?(1[0-7]|[6-9])\s?(pro max|pro|plus|mini|s)?\b/))) {
             const v = m[2] === 's' ? 's' : suf(m[2]);
             return { marca: 'Apple', modelo: `iPhone ${m[1]}${v}`, categoria: 'celular' };
+        }
+        // "17 pro max" solto, sem escrever iPhone (visto no resgate de 20/12).
+        if ((m = td.match(/\b(1[2-7])\s(pro max)\b/))) {
+            return { marca: 'Apple', modelo: `iPhone ${m[1]} Pro Max`, categoria: 'celular' };
         }
         if ((m = td.match(/\biphone\s?(xr|xs max|xs|x)\b/)) || (m = td.match(/\b(xr|xs max)\s?\d{2,3}\s?gb\b/))) {
             return { marca: 'Apple', modelo: 'iPhone ' + m[1].toUpperCase(), categoria: 'celular' };
@@ -814,20 +842,25 @@
             return { marca: 'Samsung', modelo: `Galaxy Note ${m[1]}${suf(m[2])}`, categoria: 'celular' };
         }
         if ((m = td.match(/\b(?:galaxy\s?)?([asmj])\s?(\d{1,2})\s?(fe|ultra|plus|lite|5g|s|e)?\b/)) &&
-            (marca === 'Samsung' || /galaxy|samsung/.test(td) || /^[asmj]\d/.test(t.trim()))) {
+            (marca === 'Samsung' || /galaxy|samsung/.test(td) || /^[asmj]\d/.test(t.trim()) ||
+             /\bcelular\s[asmj]\d/.test(td))) {
             const v = m[3] === '5g' ? ' 5G' : (m[3] && m[3].length > 1 ? suf(m[3]) : (m[3] || ''));
             return { marca: 'Samsung', modelo: `Galaxy ${m[1].toUpperCase()}${m[2]}${v}`, categoria: 'celular' };
         }
         // --- Xiaomi / Redmi / Poco ---
-        if ((m = td.match(/\bredmi\s?note\s?(\d{1,2})\s?(pro plus|pro|s|plus|5g)?\b/))) {
+        if ((m = td.match(/\b(?:redmi|redimi)\s?note\s?(\d{1,2})\s?(pro plus|pro|s|plus|5g)?\b/))) {
             const v = m[2] === 's' ? 's' : suf(m[2]);
             return { marca: 'Xiaomi', modelo: `Redmi Note ${m[1]}${v}`, categoria: 'celular' };
         }
-        if ((m = td.match(/\bpoco\s?([xfmc])\s?(\d{1,2})\s?(pro|gt|nfc)?\b/))) {
+        if ((m = td.match(/\b(?:poco|poxo)\s?([xfmc])\s?(\d{1,2})\s?(pro max|pro|gt|nfc)?\b/))) {
             return { marca: 'Xiaomi', modelo: `Poco ${m[1].toUpperCase()}${m[2]}${suf(m[3])}`, categoria: 'celular' };
         }
-        if ((m = td.match(/\bredmi\s?(\d{1,2})\s?([ac])?\b/))) {
+        if ((m = td.match(/\b(?:redmi|redimi)\s?(\d{1,2})\s?([ac])?\b/))) {
             return { marca: 'Xiaomi', modelo: `Redmi ${m[1]}${m[2] ? m[2].toUpperCase() : ''}`, categoria: 'celular' };
+        }
+        // "Redmi c15" (letra antes do número) = Redmi 15C.
+        if ((m = td.match(/\b(?:redmi|redimi)\s?([ac])\s?(\d{1,2})\b/))) {
+            return { marca: 'Xiaomi', modelo: `Redmi ${m[2]}${m[1].toUpperCase()}`, categoria: 'celular' };
         }
         if ((m = td.match(/\bmi\s?(1[0-4]|[89])\s?(pro|ultra|lite)?\b/)) && marca === 'Xiaomi') {
             return { marca: 'Xiaomi', modelo: `Mi ${m[1]}${suf(m[2])}`, categoria: 'celular' };
@@ -839,6 +872,16 @@
         }
         if ((m = td.match(/\bmoto\s?one\s?(fusion|macro|vision|action|zoom|hyper)?\b/))) {
             return { marca: 'Motorola', modelo: `Moto One${suf(m[1])}`, categoria: 'celular' };
+        }
+        if (/\b(edge|razr|signature)\b/.test(td) && marca === 'Motorola') {
+            const fam = td.match(/\b(edge|razr|signature)\s?(\d{1,2})?\s?(fusion|neo|pro|plus)?\b/);
+            if (fam) return { marca: 'Motorola', modelo: `${cap(fam[1])}${fam[2] ? ' ' + fam[2] : ''}${suf(fam[3])}`, categoria: 'celular' };
+        }
+        // "G04S" / "celular g24" solto, sem escrever Moto.
+        if ((m = td.match(/\bg\s?(\d{2})\s?(power|play|plus|s)?\b/)) &&
+            (/^g\d/.test(t.trim()) || /\bcelular\s+g\d/.test(td))) {
+            const v = m[2] === 's' ? 's' : suf(m[2]);
+            return { marca: 'Motorola', modelo: `Moto G${m[1]}${v}`, categoria: 'celular' };
         }
         // --- Outras marcas ---
         if ((m = td.match(/\brealme\s?(c|narzo|gt)?\s?(\d{1,2})\s?(pro|plus|s)?\b/)) && m[2]) {
@@ -879,7 +922,12 @@
         }
         // --- Não-celular ---
         for (const [re, tipo] of NAO_CELULAR) {
-            if (re.test(t)) return { marca, modelo: `não-celular (${tipo})`, categoria: 'nao-celular' };
+            if (re.test(t)) return { marca: 'Não-celular', modelo: `não-celular (${tipo})`, categoria: 'nao-celular' };
+        }
+        // Título genérico ("celular", "vendo") + descrição de console/JBL/PC:
+        // só chega aqui se nenhum modelo de celular foi achado em título+descrição.
+        for (const [re, tipo] of NAO_CELULAR_DESC) {
+            if (re.test(td)) return { marca: 'Não-celular', modelo: `não-celular (${tipo})`, categoria: 'nao-celular' };
         }
         return { marca, modelo: 'não identificado', categoria: marca === 'Outra' ? 'indefinido' : 'celular' };
     }
@@ -1035,7 +1083,10 @@
             vendidoEm: atual.vendidoEm || (statusNovo === 'vendido' ? (dados.vendidoEm || agora) : null),
             historico,
             vendedor: dados.vendedor || atual.vendedor || null,
-            imagem: dados.imagem || atual.imagem || ''
+            imagem: dados.imagem || atual.imagem || '',
+            // v0.57.0: verificação de não identificado sobrevive à mescla/sync.
+            verificadoEm: dados.verificadoEm || atual.verificadoEm || null,
+            verificacaoResultado: dados.verificacaoResultado || atual.verificacaoResultado || null
         };
         return banco.itens[url];
     }
@@ -1045,13 +1096,13 @@
         // v0.54.2: reclassifica registros antigos (modelo era recorte do título).
         // v0.56.0: antes repara "Sem título"/cidade contaminada descolando o
         // título real do texto guardado, depois reclassifica.
-        if (banco.classificadorVersao !== 3) {
+        if (banco.classificadorVersao !== 4) {
             Object.values(banco.itens).forEach(r => {
                 repararTituloCidadeRegistro(r);
                 const cls = classificarMarcaModelo(r.titulo, r.descricao || r.observacao || '');
                 r.marca = cls.marca; r.modelo = cls.modelo; r.categoria = cls.categoria;
             });
-            banco.classificadorVersao = 3;
+            banco.classificadorVersao = 4;
         }
         const notas = obterNotas(), ocultos = obterOcultos();
         Object.entries(notas).forEach(([url, d]) => mesclarRegistroBanco(banco, url, {
@@ -1186,6 +1237,201 @@
         });
         sincronizarBanco();
         return mesclados;
+    }
+
+    // ---- Verificação dos não identificados (v0.57.0) ----
+    // Título genérico ("celular", "acabou de chegar") quase sempre tem o
+    // modelo na descrição. Resgate fora do app em 20/12: de 328 sem modelo,
+    // buscar a descrição reclassificou 96 celulares + 87 não-celulares,
+    // sobrando 135 (8,6%). Aqui o mesmo, dentro do Helper: fetch same-origin
+    // da página do item (com o login dele), ritmo moderado, progresso e
+    // parada; registro marcado como verificado pra não buscar de novo.
+    const VERIFICACAO_LIMITES = {
+        pausaMs: 1100,          // pausa entre requisições
+        tetoSessao: 400,        // teto de verificações por clique
+        gravarACadaItens: 10,   // grava o banco em lote
+        maxErrosSeguidos: 5     // para em erro repetido (bloqueio/login)
+    };
+    const verificacaoNaoIdentificados = {
+        rodando: false, parar: false, total: 0, feitos: 0,
+        resgatados: 0, naoCelulares: 0, semModelo: 0, semDescricao: 0, erros: 0,
+        resumo: ''
+    };
+    function registroSemModelo(r) {
+        if (!r || r.categoria === 'nao-celular') return false;
+        const modelo = String(r.modelo || '');
+        return !modelo || modelo === 'não identificado' || modelo.includes('(modelo?)');
+    }
+    function naoIdentificadosVendidos(dias, forcar) {
+        return itensVendidosBanco(dias)
+            .filter(registroSemModelo)
+            .filter(r => forcar || !r.verificadoEm);
+    }
+    // Extrai título/descrição do HTML da página do item. Fontes, da mais
+    // robusta pra mais fraca: JSON embutido do Relay (redacted_description /
+    // marketplace_listing_title), meta og:title/og:description, meta
+    // description. Devolve nulls quando a página não traz descrição
+    // utilizável (login/checkpoint/anúncio removido) — quem chama conta
+    // como "sem descrição nessa via", sem travar a fila.
+    function decodificarStringJson(s) {
+        try { return JSON.parse('"' + s + '"'); } catch (e) { return ''; }
+    }
+    function limparTextoExtraido(s) {
+        return String(s || '')
+            .replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'")
+            .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+            .replace(/\s+/g, ' ').trim();
+    }
+    function extrairTituloDescricaoDoHtml(html) {
+        const texto = String(html || '');
+        let titulo = '', descricao = '';
+        let m = texto.match(/"marketplace_listing_title"\s*:\s*"((?:\\.|[^"\\])*)"/);
+        if (m) titulo = decodificarStringJson(m[1]);
+        m = texto.match(/"(?:redacted_description|description)"\s*:\s*\{\s*"text"\s*:\s*"((?:\\.|[^"\\])*)"/);
+        if (m) descricao = decodificarStringJson(m[1]);
+        if (!titulo) {
+            m = texto.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']*)["']/i) ||
+                texto.match(/<meta[^>]+content=["']([^"']*)["'][^>]+property=["']og:title["']/i);
+            if (m) titulo = m[1];
+        }
+        if (!descricao) {
+            m = texto.match(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']*)["']/i) ||
+                texto.match(/<meta[^>]+content=["']([^"']*)["'][^>]+property=["']og:description["']/i) ||
+                texto.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i);
+            if (m) descricao = m[1];
+        }
+        titulo = limparTextoExtraido(titulo).replace(/\s*[|·-]\s*Facebook.*$/i, '').trim();
+        descricao = limparTextoExtraido(descricao);
+        // og:description genérica do Facebook não é descrição do anúncio.
+        if (/^(veja|confira|compre|venda).*(marketplace|facebook)/i.test(descricao) ||
+            descricao.length < 8) descricao = '';
+        if (/^(facebook|marketplace|entrar|login)$/i.test(titulo)) titulo = '';
+        const bloqueado = /checkpoint|login_form|id="login|name="pass"/i.test(texto) && !descricao;
+        return { titulo, descricao, bloqueado };
+    }
+    async function buscarDescricaoItem(url) {
+        const resp = await fetch(url, {
+            credentials: 'include',
+            headers: { 'Accept': 'text/html' }
+        });
+        if (resp.status === 429) {
+            const e = new Error('429'); e.rateLimit = true; throw e;
+        }
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const html = await resp.text();
+        return extrairTituloDescricaoDoHtml(html);
+    }
+    // Fila genérica (busca/pausa injetáveis pra teste): um por vez, pausa
+    // entre requisições, para em 429 ou erros seguidos, nunca bloqueia a
+    // página (await + setTimeout entre itens).
+    async function processarFilaVerificacao(itens, opcoes) {
+        const buscar = opcoes.buscar;
+        const pausaMs = opcoes.pausaMs != null ? opcoes.pausaMs : VERIFICACAO_LIMITES.pausaMs;
+        const dormir = opcoes.dormir || ((ms) => new Promise(r => setTimeout(r, ms)));
+        const stats = { feitos: 0, resgatados: 0, naoCelulares: 0, semModelo: 0, semDescricao: 0, erros: 0, motivoParada: '' };
+        let errosSeguidos = 0;
+        for (const item of itens) {
+            if (opcoes.deveParar && opcoes.deveParar()) { stats.motivoParada = 'parada manual'; break; }
+            try {
+                const achado = await buscar(item);
+                errosSeguidos = 0;
+                const resultado = opcoes.aplicar(item, achado) || 'sem-modelo';
+                if (resultado === 'modelo') stats.resgatados++;
+                else if (resultado === 'nao-celular') stats.naoCelulares++;
+                else if (resultado === 'sem-descricao') stats.semDescricao++;
+                else stats.semModelo++;
+            } catch (e) {
+                stats.erros++;
+                errosSeguidos++;
+                if (e && e.rateLimit) { stats.motivoParada = 'Facebook limitou (429) — parei pra não tomar bloqueio'; break; }
+                if (errosSeguidos >= VERIFICACAO_LIMITES.maxErrosSeguidos) {
+                    stats.motivoParada = `${errosSeguidos} erros seguidos (login/bloqueio?) — parei`;
+                    break;
+                }
+            }
+            stats.feitos++;
+            if (opcoes.aoProgresso) opcoes.aoProgresso(stats, itens.length);
+            if (stats.feitos < itens.length) await dormir(pausaMs);
+        }
+        return stats;
+    }
+    function atualizarProgressoVerificacao() {
+        const v = verificacaoNaoIdentificados;
+        const el = document.getElementById('verificacao-progresso');
+        if (el) {
+            const texto = v.rodando
+                ? `Verificando não identificados… ${v.feitos}/${v.total} · ${v.resgatados} com modelo · ${v.naoCelulares} não-celulares · ${v.semDescricao} sem descrição`
+                : (v.resumo || '');
+            if (el.textContent !== texto) el.textContent = texto;
+        }
+        const btn = document.getElementById('btn-verificar-nao-identificados');
+        if (btn && v.rodando) btn.textContent = '⏹ Parar verificação';
+    }
+    async function alternarVerificacaoNaoIdentificados() {
+        const v = verificacaoNaoIdentificados;
+        if (v.rodando) { v.parar = true; return; }
+        const chkForcar = document.getElementById('chk-reverificar-nao-identificados');
+        const forcar = !!(chkForcar && chkForcar.checked);
+        const alvos = naoIdentificadosVendidos(periodoVendidosDias, forcar)
+            .slice(0, VERIFICACAO_LIMITES.tetoSessao);
+        if (!alvos.length) {
+            v.resumo = 'Nenhum não identificado pendente no período — tudo já verificado ou classificado.';
+            atualizarProgressoVerificacao();
+            return;
+        }
+        sincronizarBanco();
+        const banco = obterBanco();
+        Object.assign(v, { rodando: true, parar: false, total: alvos.length, feitos: 0,
+            resgatados: 0, naoCelulares: 0, semModelo: 0, semDescricao: 0, erros: 0, resumo: '' });
+        atualizarProgressoVerificacao();
+        let desdeUltimaGravacao = 0;
+        const stats = await processarFilaVerificacao(alvos, {
+            buscar: (r) => buscarDescricaoItem(r.url),
+            deveParar: () => v.parar,
+            aplicar: (r, achado) => {
+                const reg = banco.itens[r.url];
+                if (!reg) return 'sem-modelo';
+                reg.verificadoEm = new Date().toISOString();
+                if (!achado || (!achado.descricao && !achado.titulo)) {
+                    reg.verificacaoResultado = 'sem-descricao';
+                    return 'sem-descricao';
+                }
+                if (achado.descricao) reg.descricao = achado.descricao.slice(0, 500);
+                // Título da página só troca se o atual é genérico e o novo é melhor.
+                const tituloAtualGenerico = registroSemModelo(reg) &&
+                    !classificarMarcaModelo(reg.titulo, '').modelo.includes('(') &&
+                    classificarMarcaModelo(reg.titulo, '').modelo === 'não identificado';
+                if (achado.titulo && tituloAtualGenerico &&
+                    classificarMarcaModelo(achado.titulo, '').modelo !== 'não identificado') {
+                    reg.titulo = achado.titulo;
+                }
+                const cls = classificarMarcaModelo(reg.titulo, reg.descricao || reg.observacao || '');
+                reg.marca = cls.marca; reg.modelo = cls.modelo; reg.categoria = cls.categoria;
+                reg.verificacaoResultado = cls.categoria === 'nao-celular' ? 'nao-celular'
+                    : (registroSemModelo(reg) ? 'sem-modelo' : 'modelo');
+                return reg.verificacaoResultado === 'modelo' ? 'modelo'
+                    : reg.verificacaoResultado === 'nao-celular' ? 'nao-celular' : 'sem-modelo';
+            },
+            aoProgresso: (s) => {
+                Object.assign(v, { feitos: s.feitos, resgatados: s.resgatados,
+                    naoCelulares: s.naoCelulares, semModelo: s.semModelo,
+                    semDescricao: s.semDescricao, erros: s.erros });
+                if (++desdeUltimaGravacao >= VERIFICACAO_LIMITES.gravarACadaItens) {
+                    salvarBanco(banco); desdeUltimaGravacao = 0;
+                }
+                atualizarProgressoVerificacao();
+            }
+        });
+        salvarBanco(banco);
+        v.rodando = false;
+        const restantes = naoIdentificadosVendidos(periodoVendidosDias, false).length;
+        v.resumo = `Verificação ${stats.motivoParada ? 'parada (' + stats.motivoParada + ')' : 'concluída'}: ` +
+            `${stats.feitos}/${alvos.length} verificados · ${stats.resgatados} ganharam modelo · ` +
+            `${stats.naoCelulares} não-celulares · ${stats.semModelo} seguem sem modelo · ` +
+            `${stats.semDescricao} sem descrição utilizável nessa via · ${stats.erros} erros. ` +
+            `Restam ${restantes} não identificados no período.`;
+        renderizarConteudoJanela();
+        atualizarProgressoVerificacao();
     }
 
     // ---- Coletor de vendidos da busca (scrapper integrado) ----
@@ -1805,6 +2051,12 @@
             </div>
             <button id="btn-coletar-vendidos" style="${btnSecundario} width: 100%;">🕷️ Coletar vendidos da busca</button>
             <div id="coleta-progresso" style="font-size: 10px; color: #b0b3b8; margin: 4px 0; white-space: pre-line;">Roda na busca aberta, rola sozinho e para no divisor de distância. Na busca de vendidos (fora de estoque) todo card conta; fora dela, só card com selo Vendido/Pendente/Reservado.</div>
+            <button id="btn-verificar-nao-identificados" style="${btnSecundario} width: 100%;">🔎 Verificar não identificados (${itens.filter(r => registroSemModelo(r) && !r.verificadoEm).length})</button>
+            <label style="display: flex; align-items: center; gap: 4px; font-size: 10px; color: #b0b3b8; margin-top: 4px; cursor: pointer;">
+                <input type="checkbox" id="chk-reverificar-nao-identificados">
+                Reverificar também os já verificados
+            </label>
+            <div id="verificacao-progresso" style="font-size: 10px; color: #b0b3b8; margin: 4px 0; white-space: pre-line;">${esc(verificacaoNaoIdentificados.resumo || 'Busca a descrição dos vendidos sem modelo (título genérico) e reclassifica pelo título + descrição. Um por vez, com pausa, sem repetir os já verificados.')}</div>
             <div style="display: flex; gap: 4px; margin-bottom: 6px;">
                 <select id="sel-periodo-vendidos" style="flex: 1; background: #3a3b3c; border: 1px solid #3e4042; border-radius: 4px; color: #fff; font-size: 11px; padding: 5px;">
                     <option value="7" ${periodoVendidosDias === 7 ? 'selected' : ''}>Últimos 7 dias</option>
@@ -1824,6 +2076,8 @@
             <div id="lista-vendidos-banco" style="display: flex; flex-direction: column; gap: 6px;"></div>
         `;
         document.getElementById('btn-coletar-vendidos').onclick = alternarColetaVendidos;
+        document.getElementById('btn-verificar-nao-identificados').onclick = alternarVerificacaoNaoIdentificados;
+        atualizarProgressoVerificacao();
         document.getElementById('btn-abrir-busca-vendidos').onclick = () => {
             const dias = parseInt(document.getElementById('sel-dias-busca-vendidos').value, 10);
             const termo = document.getElementById('input-termo-vendidos').value.trim() || 'Eletrônicos';
