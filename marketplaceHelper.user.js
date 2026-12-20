@@ -2,7 +2,7 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      53.4
+// @version      53.5
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor e avaliação de compra (base de revenda − defeitos) no item aberto.
@@ -2151,6 +2151,12 @@
         { id: 'dock', rotulo: 'Conector de carga / dock' },
         { id: 'audio', rotulo: 'Alto-falante / microfone' },
         { id: 'botoes', rotulo: 'Botões' },
+        // Custos do serviço (pedido do Pedro em 20/12/2026): combustível e
+        // mão de obra base pré-selecionados em anúncio novo; mão de obra
+        // (serviço) R$120 é alternativa à de R$60 — marcar uma desmarca a outra.
+        { id: 'combustivel', rotulo: 'Combustível', custoPadrao: 20, preSelecionado: true },
+        { id: 'maoObra', rotulo: 'Mão de obra', custoPadrao: 60, preSelecionado: true, exclui: 'maoObraServico' },
+        { id: 'maoObraServico', rotulo: 'Mão de obra (serviço)', custoPadrao: 120, exclui: 'maoObra' },
         { id: 'faceId', rotulo: 'Face ID defeituoso', alerta: 'Face ID com problema: não pegar, nenhum modelo.' },
         { id: 'icloud', rotulo: 'iCloud bloqueado', alerta: 'iCloud bloqueado: descartar.' }
     ];
@@ -2236,7 +2242,12 @@
 
         const estadoSalvo = obterEstadoAvaliacaoItem(urlAberto);
         let modelo = (estadoSalvo && estadoSalvo.modelo) || detectarModeloAvaliacao(itemAtual.titulo) || '';
-        let marcados = new Set((estadoSalvo && estadoSalvo.marcados) || []);
+        // Anúncio novo (sem estado salvo): combustível e mão de obra base já
+        // vêm marcados. Se o Pedro já mexeu neste anúncio, a escolha dele
+        // persiste — nada é re-marcado à força no reload.
+        let marcados = estadoSalvo
+            ? new Set(estadoSalvo.marcados || [])
+            : new Set(DEFEITOS_AVALIACAO.filter(d => d.preSelecionado).map(d => d.id));
 
         function persistirEstado() {
             salvarEstadoAvaliacaoItem(urlAberto, { modelo, marcados: Array.from(marcados) });
@@ -2246,7 +2257,8 @@
             const config = configModeloAvaliacao(modelo);
             const estiloInputNum = 'width: 64px; background: #1c1e21; border: 1px solid #3e4042; border-radius: 3px; color: #fff; font-size: 11px; padding: 2px 4px; outline: none; box-sizing: border-box; text-align: right;';
             const linhas = DEFEITOS_AVALIACAO.map(d => {
-                const custo = config.custos[d.id];
+                const custo = (config.custos[d.id] !== undefined && config.custos[d.id] !== null)
+                    ? config.custos[d.id] : d.custoPadrao;
                 const corRotulo = d.alerta ? '#ff6b6b' : '#e4e6eb';
                 const campoCusto = d.alerta
                     ? '<span style="width: 64px; text-align: right; color: #ff6b6b; font-size: 10px; font-weight: bold;">DESCARTAR</span>'
@@ -2307,8 +2319,17 @@
 
             painel.querySelectorAll('.aval-check').forEach(chk => {
                 chk.addEventListener('change', () => {
-                    if (chk.checked) marcados.add(chk.dataset.defeito);
-                    else marcados.delete(chk.dataset.defeito);
+                    if (chk.checked) {
+                        marcados.add(chk.dataset.defeito);
+                        // Mão de obra R$60 e R$120 são alternativas: marcar uma
+                        // desmarca a outra, nunca soma as duas.
+                        const item = DEFEITOS_AVALIACAO.find(d => d.id === chk.dataset.defeito);
+                        if (item && item.exclui && marcados.has(item.exclui)) {
+                            marcados.delete(item.exclui);
+                            const outro = painel.querySelector(`.aval-check[data-defeito="${item.exclui}"]`);
+                            if (outro) outro.checked = false;
+                        }
+                    } else marcados.delete(chk.dataset.defeito);
                     persistirEstado();
                     atualizarResultado();
                 });
@@ -2346,7 +2367,9 @@
             const alertas = DEFEITOS_AVALIACAO.filter(d => d.alerta && marcados.has(d.id));
             const descontos = DEFEITOS_AVALIACAO
                 .filter(d => !d.alerta && marcados.has(d.id))
-                .map(d => ({ rotulo: d.rotulo, custo: numeroAvaliacao(config.custos[d.id]) || 0 }));
+                .map(d => ({ rotulo: d.rotulo, custo: numeroAvaliacao(
+                    (config.custos[d.id] !== undefined && config.custos[d.id] !== null)
+                        ? config.custos[d.id] : d.custoPadrao) || 0 }));
             const totalDesconto = descontos.reduce((soma, d) => soma + d.custo, 0);
             return { base, alertas, descontos, totalDesconto, teto: base === null ? null : base - totalDesconto };
         }
