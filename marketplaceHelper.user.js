@@ -2,7 +2,7 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.54.1
+// @version      0.54.2
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo.
@@ -767,15 +767,118 @@
         [/multilaser/i, 'Multilaser'], [/\btcl\b/i, 'TCL'], [/oppo/i, 'Oppo'],
         [/vivo/i, 'Vivo'], [/oneplus/i, 'OnePlus'], [/google|pixel/i, 'Google']
     ];
-    function classificarMarcaModelo(titulo) {
-        titulo = titulo || '';
+    // v0.54.2: classificador por padrões (antes recortava o título e cada
+    // título bagunçado virava um "modelo" — a contagem não somava).
+    // Lê título + descrição e devolve marca + modelo canônico + categoria.
+    // Sem modelo reconhecível: "não identificado", nunca título cru.
+    function normalizarClassificacao(txt) {
+        return ' ' + String(txt || '').toLowerCase()
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9+]+/g, ' ').replace(/\s+/g, ' ') + ' ';
+    }
+    const NAO_CELULAR = [
+        [/\b(notebook|laptop|netbook|chromebook)\b/, 'notebook'],
+        [/\b(telescopio|binoculo)\b/, 'telescópio'],
+        [/\b(bike|bicicleta)\b/, 'bike'],
+        [/\b(fone|earbuds|airpods|headphone|headset)\b/, 'fone'],
+        [/\b(capa|capinha|pelicula|carregador|cabo|fonte)\b.*\b(iphone|samsung|galaxy|xiaomi|redmi|moto)\b/, 'acessório'],
+        [/\b(smartwatch|relogio|watch series|galaxy watch|mi band)\b/, 'relógio'],
+        [/\b(tablet|ipad)\b/, 'tablet'],
+        [/\b(tv|televisao|monitor|console|ps4|ps5|xbox|nintendo)\b/, 'eletrônico']
+    ];
+    function classificarMarcaModelo(titulo, descricao) {
+        const t = normalizarClassificacao(titulo);
+        const td = t + normalizarClassificacao(descricao);
         let marca = 'Outra';
-        for (const [re, nome] of MARCAS_COLETA) { if (re.test(titulo)) { marca = nome; break; } }
-        let modelo = titulo
-            .replace(/\b(vendo|vende-se|troco|aceito|cart[aã]o|pix|parcelo|novo|seminovo|usado|quebrado|defeito|trincado|barato|promo[cç][aã]o|oportunidade|urgente)\b/gi, '')
-            .replace(/\s{2,}/g, ' ').trim().split(/[-–—|,]/)[0].trim();
-        if (modelo.length > 40) modelo = modelo.slice(0, 40).trim();
-        return { marca, modelo: modelo || titulo };
+        for (const [re, nome] of MARCAS_COLETA) { if (re.test(titulo || '')) { marca = nome; break; } }
+        const cap = (s) => s ? s[0].toUpperCase() + s.slice(1) : s;
+        const suf = (v) => v ? ' ' + v.split(' ').map(w => w === '5g' ? '5G' : cap(w)).join(' ') : '';
+        let m;
+        // --- Apple ---
+        if ((m = td.match(/\biphone\s?(1[0-6]|[6-9])\s?(pro max|pro|plus|mini|s)?\b/))) {
+            const v = m[2] === 's' ? 's' : suf(m[2]);
+            return { marca: 'Apple', modelo: `iPhone ${m[1]}${v}`, categoria: 'celular' };
+        }
+        if ((m = td.match(/\biphone\s?(xr|xs max|xs|x)\b/)) || (m = td.match(/\b(xr|xs max)\s?\d{2,3}\s?gb\b/))) {
+            return { marca: 'Apple', modelo: 'iPhone ' + m[1].toUpperCase(), categoria: 'celular' };
+        }
+        if (/\biphone\s?se\b/.test(td)) return { marca: 'Apple', modelo: 'iPhone SE', categoria: 'celular' };
+        // --- Samsung ---
+        if ((m = td.match(/\b(?:galaxy\s?)?z\s?(fold|flip)\s?(\d)?\b/))) {
+            return { marca: 'Samsung', modelo: `Galaxy Z ${cap(m[1])}${m[2] ? ' ' + m[2] : ''}`, categoria: 'celular' };
+        }
+        if ((m = td.match(/\b(?:galaxy\s?)?note\s?(\d{1,2})\s?(ultra|plus|lite)?\b/)) && (marca === 'Samsung' || /galaxy|samsung/.test(td))) {
+            return { marca: 'Samsung', modelo: `Galaxy Note ${m[1]}${suf(m[2])}`, categoria: 'celular' };
+        }
+        if ((m = td.match(/\b(?:galaxy\s?)?([asmj])\s?(\d{1,2})\s?(fe|ultra|plus|lite|5g|s|e)?\b/)) &&
+            (marca === 'Samsung' || /galaxy|samsung/.test(td) || /^[asmj]\d/.test(t.trim()))) {
+            const v = m[3] === '5g' ? ' 5G' : (m[3] && m[3].length > 1 ? suf(m[3]) : (m[3] || ''));
+            return { marca: 'Samsung', modelo: `Galaxy ${m[1].toUpperCase()}${m[2]}${v}`, categoria: 'celular' };
+        }
+        // --- Xiaomi / Redmi / Poco ---
+        if ((m = td.match(/\bredmi\s?note\s?(\d{1,2})\s?(pro plus|pro|s|plus|5g)?\b/))) {
+            const v = m[2] === 's' ? 's' : suf(m[2]);
+            return { marca: 'Xiaomi', modelo: `Redmi Note ${m[1]}${v}`, categoria: 'celular' };
+        }
+        if ((m = td.match(/\bpoco\s?([xfmc])\s?(\d{1,2})\s?(pro|gt|nfc)?\b/))) {
+            return { marca: 'Xiaomi', modelo: `Poco ${m[1].toUpperCase()}${m[2]}${suf(m[3])}`, categoria: 'celular' };
+        }
+        if ((m = td.match(/\bredmi\s?(\d{1,2})\s?([ac])?\b/))) {
+            return { marca: 'Xiaomi', modelo: `Redmi ${m[1]}${m[2] ? m[2].toUpperCase() : ''}`, categoria: 'celular' };
+        }
+        if ((m = td.match(/\bmi\s?(1[0-4]|[89])\s?(pro|ultra|lite)?\b/)) && marca === 'Xiaomi') {
+            return { marca: 'Xiaomi', modelo: `Mi ${m[1]}${suf(m[2])}`, categoria: 'celular' };
+        }
+        // --- Motorola ---
+        if ((m = td.match(/\bmoto\s?(g|e|edge)\s?(\d{1,2})\s?(power|play|plus|pro|fusion|neo|5g|s)?\b/))) {
+            const fam = m[1] === 'edge' ? 'Edge' : m[1].toUpperCase();
+            return { marca: 'Motorola', modelo: `Moto ${fam}${m[1] === 'edge' ? ' ' : ''}${m[2]}${suf(m[3])}`, categoria: 'celular' };
+        }
+        if ((m = td.match(/\bmoto\s?one\s?(fusion|macro|vision|action|zoom|hyper)?\b/))) {
+            return { marca: 'Motorola', modelo: `Moto One${suf(m[1])}`, categoria: 'celular' };
+        }
+        // --- Outras marcas ---
+        if ((m = td.match(/\brealme\s?(c|narzo|gt)?\s?(\d{1,2})\s?(pro|plus|s)?\b/)) && m[2]) {
+            return { marca: 'Realme', modelo: `Realme ${m[1] ? cap(m[1]) + ' ' : ''}${m[2]}${suf(m[3])}`, categoria: 'celular' };
+        }
+        if ((m = td.match(/\binfinix\s?(hot|note|smart|zero)?\s?(\d{1,2})\s?(pro|play|i|s)?\b/)) && m[2]) {
+            return { marca: 'Infinix', modelo: `Infinix ${m[1] ? cap(m[1]) + ' ' : ''}${m[2]}${suf(m[3])}`, categoria: 'celular' };
+        }
+        if ((m = td.match(/\btecno\s?(spark|camon|pova|pop)?\s?(\d{1,2})\s?(pro|go)?\b/)) && m[2]) {
+            return { marca: 'Tecno', modelo: `Tecno ${m[1] ? cap(m[1]) + ' ' : ''}${m[2]}${suf(m[3])}`, categoria: 'celular' };
+        }
+        if ((m = td.match(/\bhonor\s?(x|magic)?\s?(\d{1,2})\s?(pro|lite|a|b)?\b/)) && m[2]) {
+            return { marca: 'Honor', modelo: `Honor ${m[1] ? cap(m[1]) + ' ' : ''}${m[2]}${suf(m[3])}`, categoria: 'celular' };
+        }
+        if ((m = td.match(/\blg\s?k\s?(\d{1,2})\s?(s|plus)?\b/))) {
+            return { marca: 'LG', modelo: `LG K${m[1]}${suf(m[2])}`, categoria: 'celular' };
+        }
+        if ((m = td.match(/\bzenfone\s?(\d{1,2})\b/))) return { marca: 'Asus', modelo: `Zenfone ${m[1]}`, categoria: 'celular' };
+        if ((m = td.match(/\brog\s?phone\s?(\d)?\b/))) return { marca: 'Asus', modelo: `ROG Phone${m[1] ? ' ' + m[1] : ''}`, categoria: 'celular' };
+        if ((m = td.match(/\bnokia\s?([gxc])\s?(\d{1,2})\b/))) {
+            return { marca: 'Nokia', modelo: `Nokia ${m[1].toUpperCase()}${m[2]}`, categoria: 'celular' };
+        }
+        if ((m = td.match(/\bpixel\s?(\d)\s?(pro xl|pro|a)?\b/))) {
+            return { marca: 'Google', modelo: `Pixel ${m[1]}${suf(m[2])}`, categoria: 'celular' };
+        }
+        if ((m = td.match(/\boneplus\s?(nord)?\s?(\d{1,2})?\b/)) && (m[1] || m[2])) {
+            return { marca: 'OnePlus', modelo: `OnePlus${m[1] ? ' Nord' : ''}${m[2] ? ' ' + m[2] : ''}`, categoria: 'celular' };
+        }
+        if ((m = td.match(/\boppo\s?(a|reno|find)?\s?(\d{1,2})\b/)) && m[2]) {
+            return { marca: 'Oppo', modelo: `Oppo ${m[1] ? cap(m[1]) + ' ' : ''}${m[2]}`, categoria: 'celular' };
+        }
+        if ((m = td.match(/\bvivo\s?([yv])\s?(\d{1,2})\b/))) {
+            return { marca: 'Vivo', modelo: `Vivo ${m[1].toUpperCase()}${m[2]}`, categoria: 'celular' };
+        }
+        if ((m = td.match(/\btcl\s?(\d{2})\b/))) return { marca: 'TCL', modelo: `TCL ${m[1]}`, categoria: 'celular' };
+        if (marca === 'Positivo' && /\bcelular|smartphone\b/.test(td)) {
+            return { marca, modelo: 'não identificado', categoria: 'celular' };
+        }
+        // --- Não-celular ---
+        for (const [re, tipo] of NAO_CELULAR) {
+            if (re.test(t)) return { marca, modelo: `não-celular (${tipo})`, categoria: 'nao-celular' };
+        }
+        return { marca, modelo: 'não identificado', categoria: marca === 'Outra' ? 'indefinido' : 'celular' };
     }
     function obterBanco() {
         const b = GM_getValue(CHAVE_BANCO, null);
@@ -793,7 +896,8 @@
         const agora = new Date().toISOString();
         const atual = banco.itens[url] || {};
         const titulo = dados.titulo || atual.titulo || '';
-        const cls = classificarMarcaModelo(titulo);
+        const descricao = dados.descricao || atual.descricao || '';
+        const cls = classificarMarcaModelo(titulo, descricao || dados.observacao || atual.observacao || '');
         const origens = new Set([...(atual.origens || []), ...(dados.origens || [])]);
         const statusNovo = dados.status || atual.status || 'ativo';
         const historico = [...new Set([...(atual.historico || []), ...(dados.historico || [])])];
@@ -803,8 +907,10 @@
             titulo,
             preco: dados.preco || atual.preco || '',
             cidade: dados.cidade || atual.cidade || '',
-            marca: dados.marca || atual.marca || cls.marca,
-            modelo: dados.modelo || atual.modelo || cls.modelo,
+            descricao,
+            marca: cls.marca,
+            modelo: cls.modelo,
+            categoria: cls.categoria,
             status: statusNovo,
             origens: [...origens],
             observacao: dados.observacao !== undefined && dados.observacao !== '' ? dados.observacao : (atual.observacao || ''),
@@ -821,6 +927,14 @@
     // Migração/sincronização: listas antigas -> banco, preservando coletados.
     function sincronizarBanco() {
         const banco = obterBanco();
+        // v0.54.2: reclassifica registros antigos (modelo era recorte do título).
+        if (banco.classificadorVersao !== 2) {
+            Object.values(banco.itens).forEach(r => {
+                const cls = classificarMarcaModelo(r.titulo, r.descricao || r.observacao || '');
+                r.marca = cls.marca; r.modelo = cls.modelo; r.categoria = cls.categoria;
+            });
+            banco.classificadorVersao = 2;
+        }
         const notas = obterNotas(), ocultos = obterOcultos();
         Object.entries(notas).forEach(([url, d]) => mesclarRegistroBanco(banco, url, {
             titulo: d.titulo, preco: d.preco, cidade: d.localizacao, status: statusDoItemLista(d),
@@ -878,12 +992,44 @@
             .sort((a, b) => (Date.parse(b.vendidoEm || b.ultimaVezVisto) || 0) - (Date.parse(a.vendidoEm || a.ultimaVezVisto) || 0));
     }
     function resumoVendidos(itens) {
-        const mapa = {};
+        const mapa = {}, outros = {};
         itens.forEach(r => {
-            const chave = `${r.marca || 'Outra'} | ${r.modelo || r.titulo || ''}`;
-            mapa[chave] = (mapa[chave] || 0) + 1;
+            const chave = `${r.marca || 'Outra'} | ${r.modelo || 'não identificado'}`;
+            const alvo = r.categoria === 'nao-celular' ? outros : mapa;
+            alvo[chave] = (alvo[chave] || 0) + 1;
         });
-        return Object.entries(mapa).sort((a, b) => b[1] - a[1]);
+        const ord = (o) => Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+        return { celulares: ord(mapa), outros: ord(outros) };
+    }
+    // Export pra IA contar: instrução + vendidos do período, texto limpo.
+    function textoVendidosParaIA(dias) {
+        const itens = itensVendidosBanco(dias);
+        const periodo = dias ? `últimos ${dias} dias` : 'todo o período';
+        const cab = [
+            `Abaixo estão ${itens.length} anúncios de celular marcados como vendidos/pendentes/reservados no Facebook Marketplace (Fortaleza e região, ${periodo}), coletados pelo meu script.`,
+            'Tarefa: identifique marca e modelo de cada anúncio pelo título e descrição (título pode estar bagunçado, com defeito, retirada de peças, armazenamento e bateria misturados — ignore isso e ache o modelo).',
+            'Devolva uma tabela por marca/modelo com: quantidade vendida, preço médio, preço mediano, menor e maior preço. Ordene da maior quantidade pra menor. Separe no fim os não-celulares (notebook, fone, bike etc.) e os que não der pra identificar o modelo.',
+            ''
+        ].join('\n');
+        const linhas = itens.map((r, i) => {
+            const partes = [`${i + 1}. [${r.status}] ${r.titulo || 'Sem título'}`];
+            if (r.descricao) partes.push(`   Descrição: ${String(r.descricao).replace(/\s+/g, ' ').slice(0, 300)}`);
+            partes.push(`   Preço: ${formatarETratarPreco(r.preco) || r.preco || '?'} · Cidade: ${r.cidade || '?'} · ${r.url}`);
+            return partes.join('\n');
+        });
+        return { texto: cab + linhas.join('\n'), total: itens.length };
+    }
+    function copiarTextoHelper(texto, concluir) {
+        const fallback = () => {
+            const ta = document.createElement('textarea');
+            ta.value = texto; ta.style.position = 'fixed'; ta.style.opacity = '0';
+            document.body.appendChild(ta); ta.select();
+            try { document.execCommand('copy'); } catch (e) { /* sem clipboard */ }
+            ta.remove(); concluir();
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(texto).then(concluir).catch(fallback);
+        } else fallback();
     }
     function baixarArquivo(nome, conteudo, tipo) {
         const blob = new Blob([conteudo], { type: tipo });
@@ -1164,11 +1310,13 @@
                 </select>
                 <button id="btn-exportar-vendidos-tsv" style="${btnEstilo} flex: 1;">⬇ Vendidos TSV/Excel</button>
                 <button id="btn-importar-banco" style="${btnEstilo} flex: 1; background: #3a3b3c;">⬆ Importar banco</button>
+                <button id="btn-copiar-vendidos-ia" style="${btnEstilo} flex: 1; background: #7c3aed;">🤖 Copiar pra IA contar</button>
                 <input type="file" id="input-importar-banco" accept=".json,application/json" style="display: none;">
             </div>
             <div style="background: #1c1e21; border: 1px solid #3e4042; border-radius: 4px; padding: 6px; font-size: 11px; color: #e4e6eb; margin-bottom: 6px;">
                 <b>📊 Vendidos por marca/modelo (${itens.length})</b>
-                ${resumo.length ? resumo.map(([k, v]) => `<div>${v}x&nbsp; ${esc(k)}</div>`).join('') : '<div style="color:#b0b3b8;">Nada vendido no período ainda — rode a coleta numa busca.</div>'}
+                ${resumo.celulares.length ? resumo.celulares.map(([k, v]) => `<div>${v}x&nbsp; ${esc(k)}</div>`).join('') : '<div style="color:#b0b3b8;">Nada vendido no período ainda — rode a coleta numa busca.</div>'}
+                ${resumo.outros.length ? `<div style="color:#b0b3b8; margin-top:4px;">Não-celulares: ${resumo.outros.map(([k, v]) => `${v}x ${esc(k)}`).join(' · ')}</div>` : ''}
             </div>
             <div id="lista-vendidos-banco" style="display: flex; flex-direction: column; gap: 6px;"></div>
         `;
@@ -1178,6 +1326,13 @@
         document.getElementById('btn-exportar-vendidos-tsv').onclick = () => {
             const n = exportarVendidosTsv(periodoVendidosDias);
             alert(`TSV de vendidos pronto: ${n} itens. Abre direto no Excel/Planilhas.`);
+        };
+        document.getElementById('btn-copiar-vendidos-ia').onclick = (e) => {
+            const { texto, total } = textoVendidosParaIA(periodoVendidosDias);
+            copiarTextoHelper(texto, () => {
+                e.target.textContent = `✅ ${total} vendidos copiados`;
+                setTimeout(() => { e.target.textContent = '🤖 Copiar pra IA contar'; }, 2500);
+            });
         };
         const inputImp = document.getElementById('input-importar-banco');
         document.getElementById('btn-importar-banco').onclick = () => inputImp.click();
