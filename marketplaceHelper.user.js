@@ -2,7 +2,7 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.55.0
+// @version      0.55.1
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo e busca de vendidos (availability=out of stock).
@@ -1130,12 +1130,88 @@
             return new URLSearchParams(window.location.search).get('availability') === 'out of stock';
         } catch (e) { return false; }
     }
+    // v0.55.1: clicar em "Abrir busca de vendidos" é intenção explícita de
+    // abrir E coletar rolando. A intenção fica registrada (GM, validade curta)
+    // e é consumida ao cair na busca correspondente — inclusive se o Facebook
+    // navegar em SPA sem recarregar o script (verificação no tick). O checkbox
+    // de coleta automática continua valendo só pra aberturas manuais da URL.
+    const CHAVE_INTENCAO_COLETA = 'fb_mp_intencao_coleta_v1';
+    const INTENCAO_VALIDADE_MS = 2 * 60 * 1000;
+    function parametrosBuscaVendidos(url) {
+        try {
+            const u = new URL(url, window.location.href);
+            const p = u.searchParams;
+            return {
+                pathname: u.pathname,
+                availability: p.get('availability') || '',
+                query: (p.get('query') || '').trim().toLowerCase(),
+                dias: p.get('daysSinceListed') || ''
+            };
+        } catch (e) { return null; }
+    }
+    function mesmaBuscaVendidos(urlAlvo, urlAtual) {
+        const a = parametrosBuscaVendidos(urlAlvo);
+        const b = parametrosBuscaVendidos(urlAtual);
+        if (!a || !b) return false;
+        return a.availability === 'out of stock' && b.availability === 'out of stock' &&
+            a.query === b.query && a.dias === b.dias;
+    }
+    function registrarIntencaoColeta(urlAlvo) {
+        GM_setValue(CHAVE_INTENCAO_COLETA, { url: urlAlvo, ts: Date.now() });
+    }
+    function consumirIntencaoColeta() {
+        const intencao = GM_getValue(CHAVE_INTENCAO_COLETA, null);
+        if (!intencao || !intencao.url) return false;
+        if (Date.now() - (intencao.ts || 0) > INTENCAO_VALIDADE_MS) {
+            GM_setValue(CHAVE_INTENCAO_COLETA, null);
+            return false;
+        }
+        if (!paginaEhBuscaVendidos() || !paginaEhBuscaMarketplace()) return false;
+        if (!mesmaBuscaVendidos(intencao.url, window.location.href)) return false;
+        GM_setValue(CHAVE_INTENCAO_COLETA, null);
+        return true;
+    }
+    let inicioColetaAgendado = false;
+    function verificarIntencaoColeta() {
+        if (coletaVendidos.rodando || inicioColetaAgendado) return;
+        if (!consumirIntencaoColeta()) return;
+        inicioColetaAgendado = true;
+        // Espera curta pros primeiros cards renderizarem; o observer pega o resto.
+        setTimeout(() => {
+            inicioColetaAgendado = false;
+            if (!coletaVendidos.rodando && paginaEhBuscaMarketplace()) alternarColetaVendidos();
+        }, 1500);
+    }
+    // Alvo de rolagem: o Marketplace pode rolar a janela ou um container
+    // interno (layout Comet). Sobe a partir de um card procurando ancestral
+    // rolável; sem nenhum, rola a janela.
+    function obterAlvoScrollColeta() {
+        const card = document.querySelector('a[href*="/marketplace/item/"]');
+        let el = card ? card.parentElement : null;
+        while (el && el !== document.body && el !== document.documentElement) {
+            const estilo = window.getComputedStyle(el);
+            if ((estilo.overflowY === 'auto' || estilo.overflowY === 'scroll') &&
+                el.scrollHeight > el.clientHeight + 50) return el;
+            el = el.parentElement;
+        }
+        return null; // null = janela
+    }
+    function rolarColeta(alvo, px) {
+        if (alvo) alvo.scrollBy(0, px); else window.scrollBy(0, px);
+    }
+    function metricasScrollColeta(alvo) {
+        if (alvo) return { altura: alvo.scrollHeight, topo: alvo.scrollTop, fundo: alvo.getBoundingClientRect().bottom };
+        const se = document.scrollingElement || document.documentElement;
+        return { altura: se.scrollHeight, topo: se.scrollTop, fundo: window.innerHeight };
+    }
     function enfileirarCards(raiz) {
         if (!raiz || raiz.nodeType !== 1) return;
         if (dentroDoPainelHelper(raiz)) return;
         if (raiz.matches && raiz.matches('a[href*="/marketplace/item/"]')) coletaVendidos.fila.push(raiz);
         if (raiz.querySelectorAll) {
-            raiz.querySelectorAll('a[href*="/marketplace/item/"]').forEach(c => coletaVendidos.fila.push(c));
+            raiz.querySelectorAll('a[href*="/marketplace/item/"]').forEach(c => {
+                if (!dentroDoPainelHelper(c)) coletaVendidos.fila.push(c);
+            });
         }
         // Divisor de distância: só procura dentro do nó novo, nunca no documento todo.
         if (!coletaVendidos.divisor && raiz.textContent &&
@@ -1169,8 +1245,10 @@
             }
             if (coletaVendidos.divisor &&
                 (card.compareDocumentPosition(coletaVendidos.divisor) & Node.DOCUMENT_POSITION_PRECEDING)) continue;
-            // textContent, não innerText: innerText força layout a cada card.
-            const linhas = (card.textContent || '').split('\n').map(l => l.trim()).filter(Boolean);
+            // innerText: é ele que separa selo/preço/título/cidade em linhas;
+            // textContent cola tudo sem quebra e o título vira "Sem título".
+            // O custo de layout fica contido pelas fatias (60 cards/8ms).
+            const linhas = (card.innerText || card.textContent || '').split('\n').map(l => l.trim()).filter(Boolean);
             const selo = linhas.find(l => /^(vendido|pendente|reservado)$/i.test(l));
             // Na busca de vendidos (availability=out of stock) a página toda é fora
             // de estoque: sem selo também é vendido. Fora dela, só com selo.
@@ -1285,22 +1363,30 @@
         });
         coletaVendidos.observer.observe(document.body, { childList: true, subtree: true });
         agendarProcessamentoColeta();
-        let ultimaAltura = document.body.scrollHeight, paradas = 0;
+        // Alvo de rolagem detectado a cada ciclo (o layout pode trocar o
+        // container): container interno rolável ou a janela.
+        let ultimaAltura = 0, ultimoTopo = -1, paradas = 0;
         coletaVendidos.timer = setInterval(() => {
             if (!coletaVendidos.rodando) return;
             if (Date.now() - coletaVendidos.inicio > COLETA_LIMITES.tempoMaxMs) {
                 pararColetaVendidos('tempo máximo de 5 min'); return;
             }
             if (!paginaEhBuscaMarketplace()) { pararColetaVendidos('saiu da busca'); return; }
+            const alvo = obterAlvoScrollColeta();
+            const antes = metricasScrollColeta(alvo);
             if (coletaVendidos.divisor && coletaVendidos.divisor.isConnected &&
-                coletaVendidos.divisor.getBoundingClientRect().top < window.innerHeight) {
+                coletaVendidos.divisor.getBoundingClientRect().top < antes.fundo) {
                 pararColetaVendidos('chegou no divisor de distância'); return;
             }
-            window.scrollBy(0, 800);
-            const altura = document.body.scrollHeight;
-            if (altura === ultimaAltura) { if (++paradas >= 4) { pararColetaVendidos('fim da lista'); return; } }
-            else paradas = 0;
-            ultimaAltura = altura;
+            rolarColeta(alvo, 800);
+            const depois = metricasScrollColeta(alvo);
+            // Fim da lista: nem a altura cresce (sem cards novos) nem a
+            // posição avança (já está no fundo) por 4 ciclos seguidos.
+            if (depois.altura === ultimaAltura && depois.topo === ultimoTopo) {
+                if (++paradas >= 4) { pararColetaVendidos('fim da lista'); return; }
+            } else paradas = 0;
+            ultimaAltura = depois.altura;
+            ultimoTopo = depois.topo;
             gravarColetaSePreciso();
         }, COLETA_LIMITES.scrollMs);
         atualizarProgressoColeta();
@@ -1335,10 +1421,10 @@
                         <option value="30" selected>30 dias</option>
                     </select>
                 </div>
-                <button id="btn-abrir-busca-vendidos" style="${btnEstilo} width: 100%; background: #31a24c;">🔎 Abrir busca de vendidos</button>
+                <button id="btn-abrir-busca-vendidos" style="${btnEstilo} width: 100%; background: #31a24c;">🔎 Abrir busca e coletar vendidos</button>
                 <label style="display: flex; align-items: center; gap: 4px; font-size: 10px; color: #b0b3b8; margin-top: 4px; cursor: pointer;">
                     <input type="checkbox" id="chk-coleta-automatica" ${GM_getValue('fb_mp_coleta_automatica_v1', false) ? 'checked' : ''}>
-                    Coletar automaticamente ao abrir a busca de vendidos
+                    Coletar também ao abrir a busca de vendidos manualmente (pela URL)
                 </label>
             </div>
             <button id="btn-coletar-vendidos" style="${btnEstilo} width: 100%;">🕷️ Coletar vendidos da busca</button>
@@ -1365,7 +1451,16 @@
         document.getElementById('btn-abrir-busca-vendidos').onclick = () => {
             const dias = parseInt(document.getElementById('sel-dias-busca-vendidos').value, 10);
             const termo = document.getElementById('input-termo-vendidos').value;
-            window.location.href = montarUrlBuscaVendidos(dias, termo);
+            const urlAlvo = montarUrlBuscaVendidos(dias, termo);
+            // Já está na mesma busca de vendidos: coleta na hora, sem recarregar.
+            if (mesmaBuscaVendidos(urlAlvo, window.location.href) && paginaEhBuscaMarketplace()) {
+                if (!coletaVendidos.rodando) alternarColetaVendidos();
+                return;
+            }
+            // Intenção explícita do clique: ao cair na busca, coleta rolando
+            // sozinha, sem depender do checkbox de coleta automática.
+            registrarIntencaoColeta(urlAlvo);
+            window.location.href = urlAlvo;
         };
         document.getElementById('chk-coleta-automatica').onchange = (e) => {
             GM_setValue('fb_mp_coleta_automatica_v1', !!e.target.checked);
@@ -3408,6 +3503,9 @@
             }
         }
         processarAnuncios();
+        // Intenção do botão "Abrir busca e coletar": cobre navegação SPA do
+        // Facebook, em que o script não recarrega ao trocar de página.
+        verificarIntencaoColeta();
     }
 
     let tickAgendado = false;
@@ -3429,8 +3527,13 @@
     setInterval(tick, 3000);
     tick();
 
-    // Coleta automática (desligada por padrão): ao cair na busca de vendidos,
-    // inicia uma vez por URL nesta sessão do navegador. Parar continua manual.
+    // Intenção registrada pelo botão "Abrir busca e coletar vendidos":
+    // consome e inicia a coleta rolando, sem depender do checkbox abaixo.
+    verificarIntencaoColeta();
+
+    // Coleta automática (desligada por padrão): ao cair na busca de vendidos
+    // manualmente (URL colada/favorito), inicia uma vez por URL nesta sessão.
+    // Parar continua manual.
     if (GM_getValue('fb_mp_coleta_automatica_v1', false) && paginaEhBuscaVendidos() && paginaEhBuscaMarketplace()) {
         const chaveSessao = 'fb_mp_coleta_auto_' + window.location.href;
         if (!sessionStorage.getItem(chaveSessao)) {
