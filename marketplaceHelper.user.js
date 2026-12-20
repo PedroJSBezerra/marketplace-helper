@@ -2,7 +2,7 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      53.3
+// @version      53.4
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor e avaliação de compra (base de revenda − defeitos) no item aberto.
@@ -252,33 +252,84 @@
         return match ? 'https://www.facebook.com' + match[0] + '/' : null;
     }
 
+    // Títulos de UI do Facebook que nunca são título de anúncio
+    // (painel de notificações, menus etc. têm h1 próprio e vêm antes no DOM)
+    const TITULOS_UI_FACEBOOK = new Set([
+        'notificações', 'notifications', 'marketplace', 'facebook', 'menu',
+        'mensagens', 'messages', 'messenger', 'pesquisar', 'search',
+        'início', 'inicio', 'home', 'grupos', 'groups', 'páginas', 'pages',
+        'assistir', 'watch', 'amigos', 'friends', 'perfil', 'profile',
+        'configurações', 'settings', 'criar publicação', 'create post',
+        'seus anúncios', 'your listings', 'salvos', 'saved', 'comprar', 'vender'
+    ]);
+
+    function tituloEhUiFacebook(titulo) {
+        const t = String(titulo || '').trim().toLowerCase();
+        return !t || TITULOS_UI_FACEBOOK.has(t);
+    }
+
+    // Escolhe o painel do anúncio aberto entre os dialogs/main da página.
+    // O primeiro div[role="dialog"] pode ser o painel de notificações;
+    // o painel do item tem preço, "Enviar mensagem" e dados do vendedor.
+    function selecionarRaizAnuncio(doc) {
+        const candidatos = [];
+        doc.querySelectorAll('div[role="dialog"]').forEach(d => candidatos.push(d));
+        const main = doc.querySelector('[role="main"]');
+        if (main) candidatos.push(main);
+        let melhor = null, melhorPontos = -1;
+        for (const c of candidatos) {
+            const texto = c.textContent || '';
+            let pontos = 0;
+            if (/R\$\s?[\d.,]+/.test(texto)) pontos += 3;
+            if (/enviar mensagem|send message/i.test(texto)) pontos += 3;
+            if (/informações do vendedor|detalhes do vendedor|seller information/i.test(texto)) pontos += 3;
+            if (/anunciado há|listed/i.test(texto)) pontos += 2;
+            for (const h1 of c.querySelectorAll('h1')) {
+                if (!tituloEhUiFacebook(h1.textContent)) { pontos += 2; break; }
+            }
+            if (pontos > melhorPontos) { melhorPontos = pontos; melhor = c; }
+        }
+        return melhor || main || doc.body || doc;
+    }
+
     function extrairDadosPorH1(raiz) {
         if (!raiz) return null;
+        let melhor = null, melhorPontos = -1;
         for (const h1 of raiz.querySelectorAll('h1')) {
             const h1Text = (h1.textContent || '').trim();
-            if (!h1Text) continue;
+            if (!h1Text || tituloEhUiFacebook(h1Text)) continue;
 
             let titulo = h1Text.replace(/Vendido/gi, '').replace(/·/g, '').trim();
+            if (!titulo || tituloEhUiFacebook(titulo)) continue;
 
+            // Preço só conta se estiver perto do título (poucos ancestrais);
+            // subir até o body inteiro faria o h1 "Notificações" casar
+            // com o preço do anúncio e vencer a seleção.
             let el = h1.parentElement;
             let precoEncontrado = '';
-            for (let i = 0; i < 8 && el; i++, el = el.parentElement) {
+            let nivelPreco = -1;
+            for (let i = 0; i < 6 && el; i++, el = el.parentElement) {
                 for (const s of el.querySelectorAll('span')) {
                     if (s.closest('a[href*="/marketplace/item/"]')) continue;
                     const t = (s.textContent || '').replace(/\u00a0/g, ' ').trim();
                     if (/^R\$\s?[\d.,]+$/.test(t)) {
                         precoEncontrado = formatarETratarPreco(t);
+                        nivelPreco = i;
                         break;
                     }
                 }
                 if (precoEncontrado) break;
             }
 
-            if (titulo) {
-                return { titulo, preco: precoEncontrado };
+            let pontos = 0;
+            if (precoEncontrado) pontos += 10 - nivelPreco;
+            if (titulo.length >= 8) pontos += 2;
+            if (pontos > melhorPontos) {
+                melhorPontos = pontos;
+                melhor = { titulo, preco: precoEncontrado };
             }
         }
-        return null;
+        return melhor;
     }
 
     function precoPorMeta(doc) {
@@ -350,7 +401,7 @@
         const pXPath = extrairPrecoPorXPathEspecifico(doc);
         if (pXPath) return pXPath;
 
-        const raiz = doc.querySelector('div[role="dialog"]') || doc.querySelector('[role="main"]') || doc;
+        const raiz = selecionarRaizAnuncio(doc);
         if (aoVivo) {
             const dados = extrairDadosPorH1(raiz);
             return (dados && dados.preco) ? dados.preco : '';
@@ -381,7 +432,7 @@
     }
 
     function detectarVendidoAoVivo() {
-        const raiz = document.querySelector('div[role="dialog"]') || document.querySelector('[role="main"]') || document.body;
+        const raiz = selecionarRaizAnuncio(document);
         if (!raiz) return false;
 
         const h1s = raiz.querySelectorAll('h1');
@@ -404,7 +455,7 @@
     }
 
     function imagemAoVivo() {
-        const raiz = document.querySelector('div[role="dialog"]') || document.querySelector('[role="main"]') || document.body;
+        const raiz = selecionarRaizAnuncio(document);
         for (const im of raiz.querySelectorAll('img')) {
             if (/^https?:/.test(im.src) && (im.naturalWidth || im.width) >= 200) return im.src;
         }
@@ -773,7 +824,7 @@
     function checarStatusItem(url, callback) {
         const adId = extrairAdId(url);
         if (url === extrairUrlAberto()) {
-            const raiz = document.querySelector('div[role="dialog"]') || document.querySelector('[role="main"]') || document.body;
+            const raiz = selecionarRaizAnuncio(document);
             const vendidoVivo = detectarVendidoAoVivo();
             if (vendidoVivo || raiz.querySelector('h1')) {
                 const dados = extrairDadosPorH1(raiz);
@@ -2362,7 +2413,7 @@
             return;
         }
 
-        const raizViva = document.querySelector('div[role="dialog"]') || document.querySelector('[role="main"]') || document.body;
+        const raizViva = selecionarRaizAnuncio(document);
         const dadosH1 = extrairDadosPorH1(raizViva);
         const precoAtualPagina = extrairPrecoAssertivoDoc(document, '', true);
         const tituloAtualPagina = dadosH1 ? dadosH1.titulo : '';
