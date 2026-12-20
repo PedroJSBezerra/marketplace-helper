@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.55.1
+// @version      0.56.0
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo e busca de vendidos (availability=out of stock).
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock) e fila automática de termos.
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -42,6 +42,9 @@
     const CHAVE_FILTROS_NOMEADOS = 'fb_mp_filtros_nomeados_v1';
     const CHAVE_FILTRO_NOME_ATUAL = 'fb_mp_filtro_nome_atual_v1';
     const CHAVE_BANCO = 'fb_mp_banco_unificado_v1';
+    const CHAVE_TERMOS_COLETA = 'fb_mp_termos_coleta_vendidos_v1';
+    const CHAVE_FILA_COLETA = 'fb_mp_fila_coleta_vendidos_v1';
+    const CHAVE_CACHE_COLETA = 'fb_mp_cache_coleta_vendidos_v1';
     const MAX_IMAGENS_CACHE = 600;
 
     function obterOcultos() { return GM_getValue(CHAVE_OCULTOS, {}); }
@@ -880,6 +883,109 @@
         }
         return { marca, modelo: 'não identificado', categoria: marca === 'Outra' ? 'indefinido' : 'celular' };
     }
+    // ---- Título/cidade do card (v0.56.0) ----
+    // Bug do "Sem título": em parte dos cards o innerText vem colado numa
+    // linha só ("Vendido · R$100Smartphone Motorola laranjaFortaleza, CE") ou
+    // o título tem vírgula ("Moto g 47, retirada de peças"). A leitura antiga
+    // pegava qualquer linha com vírgula como cidade e excluía linha com
+    // vírgula do título — resultado: título "Sem título" e o texto real
+    // guardado no campo cidade (348/1.517 sem modelo na coleta de 20/12).
+    // Agora: cidade só aceita padrão "Cidade, UF" (ou cidade conhecida);
+    // título pode ter vírgula; e há fallback que descola selo/preço/título/
+    // cidade do texto completo do card.
+    const UFS_BR = 'AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO';
+    const CIDADES_CONHECIDAS = ['Fortaleza', 'Caucaia', 'Maracanaú', 'Eusébio', 'Pacatuba',
+        'Maranguape', 'Horizonte', 'Itaitinga', 'Pacajus', 'Aquiraz', 'Guaiúba', 'Chorozinho',
+        'São Gonçalo do Amarante', 'Paracuru', 'Cascavel', 'Beberibe', 'Pindoretama', 'Eusébio'];
+    const RE_CIDADE_UF = new RegExp(`^([A-ZÀ-Ú][A-Za-zÀ-ú'’.-]*(?: [A-ZÀ-Úa-zà-ú][A-Za-zÀ-ú'’.-]*)*),\\s*(${UFS_BR})$`);
+    function cidadePareceValida(txt) {
+        const t = String(txt || '').trim();
+        if (!t || t.length > 45 || /\d/.test(t) || /R\$/.test(t)) return false;
+        if (/^(vendido|pendente|reservado|grátis|gratuito)$/i.test(t)) return false;
+        if (RE_CIDADE_UF.test(t)) return true;
+        if (CIDADES_CONHECIDAS.some(c => c.toLowerCase() === t.toLowerCase())) return true;
+        // Nome curto de cidade sem UF (listas antigas): poucas palavras, sem verbo de anúncio.
+        return /^[A-ZÀ-Ú][a-zà-ú'’.-]+(?: [A-ZÀ-Úa-zà-ú][a-zà-ú'’.-]+){0,3}$/.test(t) &&
+            !/\b(vendo|vende|troco|celular|iphone|samsung|motorola|moto|redmi|poco|galaxy|retirada|peças|defeito|novo|usado)\b/i.test(t);
+    }
+    // Descola título e cidade de um texto único (card colado ou campo cidade
+    // contaminado de registros antigos). Exemplos reais da coleta de 20/12:
+    // "Vendido · R$100Smartphone Motorola laranjaFortaleza, CE"
+    //   -> título "Smartphone Motorola laranja", cidade "Fortaleza, CE"
+    // "GratuitoMoto G 35 256 gb PROMOÇÃOFortaleza, CE"
+    //   -> título "Moto G 35 256 gb PROMOÇÃO", cidade "Fortaleza, CE"
+    // "Motorola E22 travado na logo marca, valor a negociar"
+    //   -> título inteiro, cidade "" (não é cidade)
+    function extrairTituloCidadeDeTexto(texto) {
+        let t = String(texto || '').replace(/\s+/g, ' ').trim();
+        if (!t) return { titulo: '', cidade: '' };
+        // Remove selo e preços colados ou soltos, em qualquer posição inicial.
+        t = t.replace(/^(vendido|pendente|reservado)\b[\s·|-]*/i, '');
+        t = t.replace(/R\$\s*[\d.]+(?:,\d{2})?/g, ' ');
+        t = t.replace(/^gratuito(?=[A-ZÀ-Ú])/i, '');
+        t = t.replace(/\bgrátis\b/gi, ' ').replace(/\s+/g, ' ').trim();
+        t = t.replace(/^[\s·|-]+/, '').trim();
+        let cidade = '';
+        // Cidade conhecida colada no fim do título: "...laranjaFortaleza, CE".
+        for (const nome of CIDADES_CONHECIDAS) {
+            const re = new RegExp(`^(.*?)${nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')},\\s*(${UFS_BR})\\b\\s*$`, 'i');
+            const m = t.match(re);
+            if (m) {
+                cidade = `${nome}, ${m[2].toUpperCase()}`;
+                t = m[1].trim();
+                break;
+            }
+        }
+        if (!cidade) {
+            // "Título qualquer Cidade, UF" ou só "Cidade, UF" no fim.
+            const re = new RegExp(`^(.*?)([A-ZÀ-Ú][a-zà-ú'’.-]+(?: [A-ZÀ-Ú][a-zà-ú'’.-]+)*),\\s*(${UFS_BR})\\s*$`);
+            const m = t.match(re);
+            if (m && cidadePareceValida(`${m[2]}, ${m[3]}`)) {
+                cidade = `${m[2]}, ${m[3].toUpperCase()}`;
+                t = m[1].trim();
+            }
+        }
+        // Sobra que é só a cidade não vira título.
+        if (t && cidadePareceValida(t) && !cidade) { cidade = t; t = ''; }
+        return { titulo: t.length > 2 ? t : '', cidade };
+    }
+    // Lê título/cidade das linhas do card; fallback no texto completo colado.
+    function analisarLinhasCard(linhas) {
+        const uteis = (linhas || []).map(l => String(l || '').trim()).filter(Boolean);
+        let cidade = uteis.find(l => cidadePareceValida(l)) || '';
+        let titulo = uteis.find(l =>
+            !/^(vendido|pendente|reservado)$/i.test(l) &&
+            !l.includes('R$') && !/^grátis$/i.test(l) && !/^gratuito$/i.test(l) &&
+            l !== cidade && !cidadePareceValida(l) && l.length > 2) || '';
+        // Título colado com selo/preço/cidade na mesma linha também descola.
+        if (titulo && (new RegExp(`,\\s*(${UFS_BR})\\s*$`).test(titulo) ||
+                /^(vendido|pendente|reservado|gratuito)(?=[A-ZÀ-Ú])/.test(titulo) || titulo.includes('R$'))) {
+            const extraido = extrairTituloCidadeDeTexto(titulo);
+            if (extraido.titulo) titulo = extraido.titulo;
+            if (!cidade && extraido.cidade) cidade = extraido.cidade;
+        }
+        if (!titulo || !cidade) {
+            const extraido = extrairTituloCidadeDeTexto(uteis.join(' '));
+            if (!titulo) titulo = extraido.titulo;
+            if (!cidade) cidade = extraido.cidade;
+        }
+        return { titulo: titulo || 'Sem título', cidade: cidadePareceValida(cidade) ? cidade : '' };
+    }
+    // Repara registro antigo contaminado: título real estava no campo cidade.
+    function repararTituloCidadeRegistro(r) {
+        if (!r) return r;
+        const tituloRuim = !r.titulo || r.titulo === 'Sem título';
+        const cidadeRuim = r.cidade && !cidadePareceValida(r.cidade);
+        if (tituloRuim || cidadeRuim) {
+            const fonte = [r.cidade, r.descricao, r.observacao]
+                .filter(x => x && !cidadePareceValida(x)).join(' ');
+            const extraido = extrairTituloCidadeDeTexto(fonte);
+            if (tituloRuim && extraido.titulo) r.titulo = extraido.titulo;
+            if (cidadeRuim) r.cidade = extraido.cidade || '';
+            else if (!r.cidade && extraido.cidade) r.cidade = extraido.cidade;
+        }
+        return r;
+    }
     function obterBanco() {
         const b = GM_getValue(CHAVE_BANCO, null);
         if (b && b.itens) return b;
@@ -894,8 +1000,17 @@
     }
     function mesclarRegistroBanco(banco, url, dados) {
         const agora = new Date().toISOString();
-        const atual = banco.itens[url] || {};
-        const titulo = dados.titulo || atual.titulo || '';
+        const atual = repararTituloCidadeRegistro({ ...(banco.itens[url] || {}) });
+        // "Sem título" e cidade contaminada não sobrescrevem dado bom; se o
+        // título real veio colado no campo cidade, descola antes de mesclar.
+        let tituloDados = dados.titulo && dados.titulo !== 'Sem título' ? dados.titulo : '';
+        let cidadeDados = dados.cidade || '';
+        if (cidadeDados && !cidadePareceValida(cidadeDados)) {
+            const extraido = extrairTituloCidadeDeTexto(cidadeDados);
+            if (!tituloDados) tituloDados = extraido.titulo;
+            cidadeDados = extraido.cidade;
+        }
+        const titulo = tituloDados || atual.titulo || '';
         const descricao = dados.descricao || atual.descricao || '';
         const cls = classificarMarcaModelo(titulo, descricao || dados.observacao || atual.observacao || '');
         const origens = new Set([...(atual.origens || []), ...(dados.origens || [])]);
@@ -906,7 +1021,7 @@
             url,
             titulo,
             preco: dados.preco || atual.preco || '',
-            cidade: dados.cidade || atual.cidade || '',
+            cidade: cidadeDados || atual.cidade || '',
             descricao,
             marca: cls.marca,
             modelo: cls.modelo,
@@ -928,12 +1043,15 @@
     function sincronizarBanco() {
         const banco = obterBanco();
         // v0.54.2: reclassifica registros antigos (modelo era recorte do título).
-        if (banco.classificadorVersao !== 2) {
+        // v0.56.0: antes repara "Sem título"/cidade contaminada descolando o
+        // título real do texto guardado, depois reclassifica.
+        if (banco.classificadorVersao !== 3) {
             Object.values(banco.itens).forEach(r => {
+                repararTituloCidadeRegistro(r);
                 const cls = classificarMarcaModelo(r.titulo, r.descricao || r.observacao || '');
                 r.marca = cls.marca; r.modelo = cls.modelo; r.categoria = cls.categoria;
             });
-            banco.classificadorVersao = 2;
+            banco.classificadorVersao = 3;
         }
         const notas = obterNotas(), ocultos = obterOcultos();
         Object.entries(notas).forEach(([url, d]) => mesclarRegistroBanco(banco, url, {
@@ -1116,9 +1234,11 @@
     const CATEGORIA_ELETRONICOS = '479353692612078';
     function montarUrlBuscaVendidos(dias, termo) {
         const q = (termo || '').trim() || 'Eletrônicos';
+        // dias pode ser o delta do cache de coleta (ex.: 3), não só 7/30.
+        const d = parseInt(dias, 10);
         const params = new URLSearchParams({
             availability: 'out of stock',
-            daysSinceListed: String(dias === 7 ? 7 : 30),
+            daysSinceListed: String(d > 0 && d <= 90 ? d : 30),
             query: q,
             category_id: CATEGORIA_ELETRONICOS,
             exact: 'false'
@@ -1144,7 +1264,8 @@
             return {
                 pathname: u.pathname,
                 availability: p.get('availability') || '',
-                query: (p.get('query') || '').trim().toLowerCase(),
+                query: (p.get('query') || '').trim().toLowerCase()
+                    .normalize('NFD').replace(/[\u0300-\u036f]/g, ''),
                 dias: p.get('daysSinceListed') || ''
             };
         } catch (e) { return null; }
@@ -1173,6 +1294,7 @@
     }
     let inicioColetaAgendado = false;
     function verificarIntencaoColeta() {
+        if (obterFilaColeta()) return; // fila de termos tem precedência
         if (coletaVendidos.rodando || inicioColetaAgendado) return;
         if (!consumirIntencaoColeta()) return;
         inicioColetaAgendado = true;
@@ -1181,6 +1303,233 @@
             inicioColetaAgendado = false;
             if (!coletaVendidos.rodando && paginaEhBuscaMarketplace()) alternarColetaVendidos();
         }, 1500);
+    }
+    // ---- Cache de data da coleta (v0.56.0) ----
+    // Se semana que vem ele pesquisar de novo, a busca aproveita os dias já
+    // coletados e só incrementa os dias novos. Registra por termo+período a
+    // última coleta COMPLETA (fim da lista/divisor) com cobertura; na coleta
+    // seguinte, janela já coberta e recente pula o termo, senão reduz
+    // daysSinceListed pros dias desde a última coleta + 1 de margem (anúncio
+    // vendido continua aparecendo). Dedup do banco é a rede de segurança.
+    const CACHE_COLETA_RECENTE_MS = 6 * 60 * 60 * 1000; // <6h: pula
+    function chaveCacheColeta(termo, dias) {
+        const t = String(termo || '').trim().toLowerCase()
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        return `${t}|${dias}`;
+    }
+    function obterCacheColeta() { return GM_getValue(CHAVE_CACHE_COLETA, {}); }
+    function registrarCacheColeta(termo, dias, diasBuscaUsado, coletados) {
+        if (!termo || !dias) return;
+        const cache = obterCacheColeta();
+        const agora = Date.now();
+        cache[chaveCacheColeta(termo, dias)] = {
+            termo, dias,
+            ultimaColeta: new Date(agora).toISOString(),
+            coberturaInicio: new Date(agora - dias * 86400000).toISOString(),
+            coberturaFim: new Date(agora).toISOString(),
+            diasBuscaUsado: diasBuscaUsado || dias,
+            coletados: coletados || 0
+        };
+        GM_setValue(CHAVE_CACHE_COLETA, cache);
+    }
+    // Decide como coletar um termo: pular (coberto e recente), delta ou tudo.
+    function planejarColetaTermo(termo, dias, forcar) {
+        if (forcar) return { pular: false, diasBusca: dias, delta: false, motivo: 'forçado' };
+        const entrada = obterCacheColeta()[chaveCacheColeta(termo, dias)];
+        if (!entrada) return { pular: false, diasBusca: dias, delta: false, motivo: 'sem cache' };
+        const idadeMs = Date.now() - (Date.parse(entrada.ultimaColeta) || 0);
+        if (idadeMs < CACHE_COLETA_RECENTE_MS) {
+            return { pular: true, diasBusca: 0, delta: false, entrada,
+                motivo: `já coletado ${formatarDataCurta(entrada.ultimaColeta)} (cobre ${formatarDataCurta(entrada.coberturaInicio)}–${formatarDataCurta(entrada.coberturaFim)})` };
+        }
+        const diasDesde = Math.floor(idadeMs / 86400000);
+        const delta = diasDesde + 1; // +1 dia de margem
+        if (delta >= dias) return { pular: false, diasBusca: dias, delta: false, entrada, motivo: 'cache vencido pra janela' };
+        return { pular: false, diasBusca: delta, delta: true, entrada,
+            motivo: `delta de ${delta} dia(s) desde ${formatarDataCurta(entrada.ultimaColeta)}` };
+    }
+    function formatarDataCurta(iso) {
+        const d = new Date(iso);
+        if (isNaN(d)) return '?';
+        const p = (n) => String(n).padStart(2, '0');
+        return `${p(d.getDate())}/${p(d.getMonth() + 1)}`;
+    }
+    function formatarDataHoraCurta(iso) {
+        const d = new Date(iso);
+        if (isNaN(d)) return '?';
+        const p = (n) => String(n).padStart(2, '0');
+        return `${formatarDataCurta(iso)} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    }
+    // Última coleta de um termo em qualquer período (pra exibição).
+    function ultimaColetaDoTermo(termo) {
+        const prefixo = chaveCacheColeta(termo, '').replace(/\|$/, '|');
+        const entradas = Object.entries(obterCacheColeta())
+            .filter(([k]) => k.startsWith(prefixo)).map(([, v]) => v)
+            .sort((a, b) => Date.parse(b.ultimaColeta) - Date.parse(a.ultimaColeta));
+        return entradas[0] || null;
+    }
+    // Registra cache ao fim de coleta completa (fim da lista ou divisor).
+    // Coleta cortada por limite/tempo/manual não marca cobertura.
+    function registrarCacheSeCompleta(motivo) {
+        if (motivo !== 'fim da lista' && motivo !== 'chegou no divisor de distância') return;
+        if (!paginaEhBuscaVendidos()) return;
+        const fila = obterFilaColeta();
+        const params = parametrosBuscaVendidos(window.location.href);
+        const termo = fila ? fila.termos[fila.indice] : (params && params.query);
+        const dias = fila ? fila.dias : parseInt(params && params.dias, 10);
+        const diasBuscaUsado = fila ? (fila.diasBuscaAtual || fila.dias) : dias;
+        if (termo && dias) registrarCacheColeta(termo, dias, diasBuscaUsado, coletaVendidos.vistos);
+    }
+    // ---- Fila de termos da coleta de vendidos (v0.56.0) ----
+    // Pedro precisava refazer a busca na mão pra cada termo. A fila roda a
+    // sequência sozinha: abre a busca de vendidos do termo, coleta rolando
+    // até o fim/limite, navega pro próximo e repete. Estado persistido em GM
+    // pra sobreviver à navegação entre termos; dedup é o banco unificado
+    // (mesmo anúncio em vários termos conta uma vez, só atualiza).
+    const TERMOS_COLETA_PADRAO = ['eletronicos', 'celular', 'iphone', 'samsung',
+        'xiaomi', 'redmi', 'poco', 'moto g', 'motorola'];
+    const FILA_LIMITES = {
+        maxTermos: 20,
+        tempoTotalMaxMs: 60 * 60 * 1000,  // teto da fila inteira
+        validadeMs: 2 * 60 * 60 * 1000    // fila esquecida expira
+    };
+    function obterTermosColeta() {
+        const salvos = GM_getValue(CHAVE_TERMOS_COLETA, null);
+        return Array.isArray(salvos) && salvos.length ? salvos : [...TERMOS_COLETA_PADRAO];
+    }
+    function analisarTermosColeta(texto) {
+        return [...new Set(String(texto || '').split(/[\n;]+/).map(t => t.trim()).filter(Boolean))]
+            .slice(0, FILA_LIMITES.maxTermos);
+    }
+    function obterFilaColeta() {
+        const fila = GM_getValue(CHAVE_FILA_COLETA, null);
+        if (!fila || !Array.isArray(fila.termos) || !fila.termos.length) return null;
+        if (Date.now() - (fila.inicio || 0) > FILA_LIMITES.validadeMs) {
+            GM_setValue(CHAVE_FILA_COLETA, null);
+            return null;
+        }
+        return fila;
+    }
+    function salvarFilaColeta(fila) { GM_setValue(CHAVE_FILA_COLETA, fila); }
+    function textoProgressoFila(fila) {
+        if (!fila) return '';
+        const termo = fila.termos[fila.indice] || '';
+        const total = (fila.totalVistos || 0) + (coletaVendidos.rodando ? coletaVendidos.vistos : 0);
+        let texto = `Fila de termos: termo ${Math.min(fila.indice + 1, fila.termos.length)}/${fila.termos.length}: ${termo}` +
+            ` — ${coletaVendidos.vistos} coletados nesta busca · ${total} no total da fila`;
+        if (fila.avisos && fila.avisos.length) texto += '\n' + fila.avisos.join('\n');
+        return texto;
+    }
+    // Avança o índice pulando termos já cobertos pelo cache (com aviso) e
+    // devolve o plano do próximo termo a coletar, ou null se acabou.
+    function avancarFilaAteTermoColeta(fila) {
+        fila.avisos = fila.avisos || [];
+        while (fila.indice < fila.termos.length) {
+            const termo = fila.termos[fila.indice];
+            const plano = planejarColetaTermo(termo, fila.dias, fila.forcar);
+            if (plano.pular) {
+                fila.avisos.push(`⏭ ${termo} pulado: ${plano.motivo}.`);
+                fila.indice++;
+                continue;
+            }
+            fila.diasBuscaAtual = plano.diasBusca;
+            if (plano.delta) fila.avisos.push(`↻ ${termo}: coletando só o ${plano.motivo}.`);
+            return plano;
+        }
+        return null;
+    }
+    function iniciarOuPararFilaColeta(textoTermos, dias, forcar) {
+        const filaAtual = obterFilaColeta();
+        if (filaAtual) {
+            // Parar interrompe a fila inteira, não só o termo atual.
+            if (coletaVendidos.rodando) { pararColetaVendidos('parada manual'); return; }
+            salvarFilaColeta(null);
+            coletaVendidos.filaResumo = 'Fila de termos parada.';
+            atualizarProgressoColeta();
+            renderizarConteudoJanela();
+            return;
+        }
+        const termos = analisarTermosColeta(textoTermos);
+        if (!termos.length) {
+            const el = document.getElementById('coleta-progresso');
+            if (el) el.textContent = '⚠️ Informe ao menos um termo pra fila (um por linha).';
+            return;
+        }
+        GM_setValue(CHAVE_TERMOS_COLETA, termos);
+        const fila = {
+            termos, indice: 0, dias: dias === 7 ? 7 : 30, forcar: !!forcar,
+            totalVistos: 0, totalNovos: 0, totalAtualizados: 0,
+            inicio: Date.now(), iniciadoIndice: -1, avisos: []
+        };
+        coletaVendidos.filaResumo = '';
+        // Cache: pula termos já cobertos antes mesmo de navegar.
+        if (!avancarFilaAteTermoColeta(fila)) {
+            salvarFilaColeta(null);
+            coletaVendidos.filaResumo = 'Fila: todos os termos já estão cobertos pelo cache de coleta — nada a recoletar. ' +
+                'Marque "forçar recoletar tudo" se quiser repetir.\n' + fila.avisos.join('\n');
+            atualizarProgressoColeta();
+            renderizarConteudoJanela();
+            return;
+        }
+        salvarFilaColeta(fila);
+        const urlAlvo = montarUrlBuscaVendidos(fila.diasBuscaAtual, fila.termos[fila.indice]);
+        if (mesmaBuscaVendidos(urlAlvo, window.location.href) && paginaEhBuscaMarketplace()) {
+            atualizarProgressoColeta();
+            verificarFilaColeta();
+        } else {
+            window.location.href = urlAlvo;
+        }
+    }
+    let filaInicioAgendado = false;
+    function verificarFilaColeta() {
+        const fila = obterFilaColeta();
+        if (!fila || coletaVendidos.rodando || filaInicioAgendado) return;
+        if (!paginaEhBuscaVendidos() || !paginaEhBuscaMarketplace()) return;
+        const urlEsperada = montarUrlBuscaVendidos(fila.diasBuscaAtual || fila.dias, fila.termos[fila.indice]);
+        if (!mesmaBuscaVendidos(urlEsperada, window.location.href)) return;
+        if (fila.iniciadoIndice === fila.indice) return; // já rodou este termo
+        fila.iniciadoIndice = fila.indice;
+        salvarFilaColeta(fila);
+        filaInicioAgendado = true;
+        setTimeout(() => {
+            filaInicioAgendado = false;
+            if (!coletaVendidos.rodando && obterFilaColeta() && paginaEhBuscaMarketplace()) {
+                alternarColetaVendidos();
+            }
+        }, 1500);
+    }
+    // Chamado ao fim de cada coleta: avança a fila ou encerra.
+    function aoPararColetaFila(motivo) {
+        const fila = obterFilaColeta();
+        if (!fila) return;
+        if (motivo === 'parada manual' || motivo === 'saiu da busca') {
+            salvarFilaColeta(null);
+            coletaVendidos.filaResumo =
+                `Fila de termos interrompida no termo ${fila.indice + 1}/${fila.termos.length} (${fila.termos[fila.indice]}): ` +
+                `${(fila.totalVistos || 0) + coletaVendidos.vistos} coletados no total.`;
+            return;
+        }
+        fila.totalVistos = (fila.totalVistos || 0) + coletaVendidos.vistos;
+        fila.totalNovos = (fila.totalNovos || 0) + coletaVendidos.novos;
+        fila.totalAtualizados = (fila.totalAtualizados || 0) + coletaVendidos.atualizados;
+        fila.indice++;
+        const estourouTempo = Date.now() - fila.inicio > FILA_LIMITES.tempoTotalMaxMs;
+        // Cache: próximos termos já cobertos são pulados com aviso.
+        const plano = estourouTempo ? null : avancarFilaAteTermoColeta(fila);
+        if (!plano) {
+            salvarFilaColeta(null);
+            coletaVendidos.filaResumo =
+                `Fila de termos ${estourouTempo ? 'parada no limite de 60 min' : 'concluída'}: ` +
+                `${fila.totalVistos} coletados (${fila.totalNovos} novos, ${fila.totalAtualizados} já estavam no banco).` +
+                (fila.avisos && fila.avisos.length ? '\n' + fila.avisos.join('\n') : '');
+            return;
+        }
+        salvarFilaColeta(fila);
+        const urlProxima = montarUrlBuscaVendidos(fila.diasBuscaAtual, fila.termos[fila.indice]);
+        // Respiro curto pra gravação/render antes de navegar pro próximo termo.
+        setTimeout(() => {
+            if (obterFilaColeta()) window.location.href = urlProxima;
+        }, 800);
     }
     // Alvo de rolagem: o Marketplace pode rolar a janela ou um container
     // interno (layout Comet). Sobe a partir de um card procurando ancestral
@@ -1260,9 +1609,9 @@
             coletaVendidos.urlsNestaColeta.add(url);
             const idxPreco = linhas.findIndex(l => l.includes('R$') || l.toLowerCase().includes('grátis'));
             const preco = idxPreco >= 0 ? formatarETratarPreco(linhas[idxPreco]) : '';
-            const cidade = linhas.find(l => l.includes(',')) || '';
-            const titulo = linhas.find(l => !l.includes('R$') && !/^(vendido|pendente|reservado)$/i.test(l) &&
-                !l.toLowerCase().includes('grátis') && !l.includes(',') && l.length > 2) || 'Sem título';
+            // v0.56.0: cidade só no padrão "Cidade, UF"; título pode ter
+            // vírgula; card colado numa linha só é descolado no fallback.
+            const { titulo, cidade } = analisarLinhasCard(linhas);
             const img = card.querySelector('img');
             const novo = registrarColetadoEmMemoria(url, {
                 titulo, preco, cidade, status, imagem: img ? img.src : '',
@@ -1316,17 +1665,27 @@
             Date.now() - coletaVendidos.ultimoFlush >= COLETA_LIMITES.gravarACadaMs) flushColeta();
     }
     function atualizarProgressoColeta() {
+        const fila = obterFilaColeta();
         const el = document.getElementById('coleta-progresso');
         if (el) {
-            const texto = coletaVendidos.rodando
+            let texto = coletaVendidos.rodando
                 ? `Coletando… ${coletaVendidos.vistos} vendidos (${coletaVendidos.novos} novos, ${coletaVendidos.atualizados} atualizados) · ${coletaVendidos.examinados} cards examinados`
                 : `Coleta parada${coletaVendidos.motivoParada ? ' (' + coletaVendidos.motivoParada + ')' : ''}: ${coletaVendidos.vistos} vendidos (${coletaVendidos.novos} novos, ${coletaVendidos.atualizados} atualizados)`;
+            if (fila) texto += `\n${textoProgressoFila(fila)}`;
+            else if (coletaVendidos.filaResumo) texto += `\n${coletaVendidos.filaResumo}`;
             if (el.textContent !== texto) el.textContent = texto;
         }
         const btn = document.getElementById('btn-coletar-vendidos');
         if (btn) {
-            const rotulo = coletaVendidos.rodando ? '⏹ Parar coleta' : '🕷️ Coletar vendidos da busca';
+            const rotulo = coletaVendidos.rodando
+                ? (fila ? '⏹ Parar coleta (fila inteira)' : '⏹ Parar coleta')
+                : '🕷️ Coletar vendidos da busca';
             if (btn.textContent !== rotulo) btn.textContent = rotulo;
+        }
+        const btnFila = document.getElementById('btn-fila-coleta');
+        if (btnFila) {
+            const rotulo = fila ? '⏹ Parar fila de termos' : '▶ Coletar todos os termos';
+            if (btnFila.textContent !== rotulo) btnFila.textContent = rotulo;
         }
     }
     function alternarColetaVendidos() {
@@ -1403,6 +1762,10 @@
         coletaVendidos.bancoMemoria = null;
         coletaVendidos.notasMemoria = null;
         coletaVendidos.ocultosMemoria = null;
+        // Cache de coleta: coleta completa marca cobertura do termo.
+        registrarCacheSeCompleta(coletaVendidos.motivoParada);
+        // Fila de termos: avança pro próximo termo ou encerra/interrompe.
+        aoPararColetaFila(coletaVendidos.motivoParada);
         atualizarProgressoColeta();
         renderizarConteudoJanela();
     }
@@ -1422,13 +1785,25 @@
                     </select>
                 </div>
                 <button id="btn-abrir-busca-vendidos" style="${btnEstilo} width: 100%; background: #31a24c;">🔎 Abrir busca e coletar vendidos</button>
+                <div style="font-size: 10px; color: #b0b3b8; margin: 6px 0 2px;">Fila de termos (um por linha) — roda um por um sozinha, no período escolhido acima:</div>
+                <textarea id="textarea-termos-coleta" rows="4" style="width: 100%; box-sizing: border-box; background: #3a3b3c; border: 1px solid #3e4042; border-radius: 4px; color: #fff; font-size: 11px; padding: 5px; resize: vertical; font-family: inherit;">${esc(obterTermosColeta().join('\n'))}</textarea>
+                <button id="btn-fila-coleta" style="${btnEstilo} width: 100%; background: #7c3aed; margin-top: 4px;">▶ Coletar todos os termos</button>
+                <label style="display: flex; align-items: center; gap: 4px; font-size: 10px; color: #b0b3b8; margin-top: 4px; cursor: pointer;">
+                    <input type="checkbox" id="chk-forcar-recoleta" ${GM_getValue('fb_mp_forcar_recoleta_v1', false) ? 'checked' : ''}>
+                    Forçar recoletar tudo (ignora o cache de dias já coletados)
+                </label>
+                <div style="font-size: 10px; color: #b0b3b8; margin-top: 4px; white-space: pre-line;">${esc(obterTermosColeta().map(t => {
+                    const u = ultimaColetaDoTermo(t);
+                    return u ? `${t}: última coleta ${formatarDataHoraCurta(u.ultimaColeta)} · cobre ${formatarDataCurta(u.coberturaInicio)}–${formatarDataCurta(u.coberturaFim)} (${u.dias} dias)`
+                        : `${t}: nunca coletado`;
+                }).join('\n'))}</div>
                 <label style="display: flex; align-items: center; gap: 4px; font-size: 10px; color: #b0b3b8; margin-top: 4px; cursor: pointer;">
                     <input type="checkbox" id="chk-coleta-automatica" ${GM_getValue('fb_mp_coleta_automatica_v1', false) ? 'checked' : ''}>
                     Coletar também ao abrir a busca de vendidos manualmente (pela URL)
                 </label>
             </div>
             <button id="btn-coletar-vendidos" style="${btnEstilo} width: 100%;">🕷️ Coletar vendidos da busca</button>
-            <div id="coleta-progresso" style="font-size: 10px; color: #b0b3b8; margin: 4px 0;">Roda na busca aberta, rola sozinho e para no divisor de distância. Na busca de vendidos (fora de estoque) todo card conta; fora dela, só card com selo Vendido/Pendente/Reservado.</div>
+            <div id="coleta-progresso" style="font-size: 10px; color: #b0b3b8; margin: 4px 0; white-space: pre-line;">Roda na busca aberta, rola sozinho e para no divisor de distância. Na busca de vendidos (fora de estoque) todo card conta; fora dela, só card com selo Vendido/Pendente/Reservado.</div>
             <div style="display: flex; gap: 4px; margin-bottom: 6px;">
                 <select id="sel-periodo-vendidos" style="flex: 1; background: #3a3b3c; border: 1px solid #3e4042; border-radius: 4px; color: #fff; font-size: 11px; padding: 5px;">
                     <option value="7" ${periodoVendidosDias === 7 ? 'selected' : ''}>Últimos 7 dias</option>
@@ -1450,8 +1825,20 @@
         document.getElementById('btn-coletar-vendidos').onclick = alternarColetaVendidos;
         document.getElementById('btn-abrir-busca-vendidos').onclick = () => {
             const dias = parseInt(document.getElementById('sel-dias-busca-vendidos').value, 10);
-            const termo = document.getElementById('input-termo-vendidos').value;
-            const urlAlvo = montarUrlBuscaVendidos(dias, termo);
+            const termo = document.getElementById('input-termo-vendidos').value.trim() || 'Eletrônicos';
+            // Cache de coleta: janela coberta e recente pula; senão só o delta.
+            const forcar = document.getElementById('chk-forcar-recoleta').checked;
+            const plano = planejarColetaTermo(termo, dias, forcar);
+            if (plano.pular) {
+                const el = document.getElementById('coleta-progresso');
+                if (el) el.textContent = `⏭ ${termo} pulado: ${plano.motivo}. Marque "forçar recoletar tudo" pra repetir.`;
+                return;
+            }
+            if (plano.delta) {
+                const el = document.getElementById('coleta-progresso');
+                if (el) el.textContent = `↻ ${termo}: coletando só o ${plano.motivo}.`;
+            }
+            const urlAlvo = montarUrlBuscaVendidos(plano.diasBusca, termo);
             // Já está na mesma busca de vendidos: coleta na hora, sem recarregar.
             if (mesmaBuscaVendidos(urlAlvo, window.location.href) && paginaEhBuscaMarketplace()) {
                 if (!coletaVendidos.rodando) alternarColetaVendidos();
@@ -1464,6 +1851,17 @@
         };
         document.getElementById('chk-coleta-automatica').onchange = (e) => {
             GM_setValue('fb_mp_coleta_automatica_v1', !!e.target.checked);
+        };
+        const textareaTermos = document.getElementById('textarea-termos-coleta');
+        textareaTermos.onchange = () => {
+            const termos = analisarTermosColeta(textareaTermos.value);
+            if (termos.length) GM_setValue(CHAVE_TERMOS_COLETA, termos);
+        };
+        const chkForcar = document.getElementById('chk-forcar-recoleta');
+        chkForcar.onchange = () => GM_setValue('fb_mp_forcar_recoleta_v1', !!chkForcar.checked);
+        document.getElementById('btn-fila-coleta').onclick = () => {
+            const dias = parseInt(document.getElementById('sel-dias-busca-vendidos').value, 10);
+            iniciarOuPararFilaColeta(textareaTermos.value, dias, chkForcar.checked);
         };
         atualizarProgressoColeta();
         document.getElementById('sel-periodo-vendidos').onchange = (e) => { periodoVendidosDias = parseInt(e.target.value, 10); renderizarConteudoJanela(); };
@@ -3506,6 +3904,8 @@
         // Intenção do botão "Abrir busca e coletar": cobre navegação SPA do
         // Facebook, em que o script não recarrega ao trocar de página.
         verificarIntencaoColeta();
+        // Fila de termos: inicia a coleta do termo atual ao cair na busca dele.
+        verificarFilaColeta();
     }
 
     let tickAgendado = false;
@@ -3530,11 +3930,12 @@
     // Intenção registrada pelo botão "Abrir busca e coletar vendidos":
     // consome e inicia a coleta rolando, sem depender do checkbox abaixo.
     verificarIntencaoColeta();
+    verificarFilaColeta();
 
     // Coleta automática (desligada por padrão): ao cair na busca de vendidos
     // manualmente (URL colada/favorito), inicia uma vez por URL nesta sessão.
-    // Parar continua manual.
-    if (GM_getValue('fb_mp_coleta_automatica_v1', false) && paginaEhBuscaVendidos() && paginaEhBuscaMarketplace()) {
+    // Parar continua manual. Com fila de termos ativa, quem manda é a fila.
+    if (!obterFilaColeta() && GM_getValue('fb_mp_coleta_automatica_v1', false) && paginaEhBuscaVendidos() && paginaEhBuscaMarketplace()) {
         const chaveSessao = 'fb_mp_coleta_auto_' + window.location.href;
         if (!sessionStorage.getItem(chaveSessao)) {
             sessionStorage.setItem(chaveSessao, '1');
