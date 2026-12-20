@@ -2,7 +2,7 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      53.5
+// @version      0.53.5
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor e avaliação de compra (base de revenda − defeitos) no item aberto.
@@ -1276,7 +1276,7 @@
 
         janela.innerHTML = `
             <div id="janela-topo-drag" style="padding: 10px; background: #1c1e21; border-bottom: 1px solid #3e4042; cursor: move; display: flex; justify-content: space-between; align-items: center; user-select: none; flex-shrink: 0;">
-                <span style="font-size: 13px; font-weight: bold; color: #e4e6eb;">📌 Marketplace Helper</span>
+                <span style="font-size: 13px; font-weight: bold; color: #e4e6eb;">📌 Marketplace Helper <span id="helper-versao" title="Versão instalada do Marketplace Helper" style="font-size: 10px; font-weight: normal; color: #8a8d91;">v${(typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) ? GM_info.script.version : '?'}</span></span>
                 <span style="display: flex; gap: 4px; align-items: center;">
                     <button id="btn-exportar-banco" title="Baixa um JSON com tudo que o Marketplace Helper salva (filtros, pesquisas, listas, notas, ocultos...)" style="background: #2d88ff; border: none; color: #fff; font-size: 10px; font-weight: bold; padding: 3px 8px; border-radius: 4px; cursor: pointer;">⬇ Exportar banco completo</button>
                     <button id="btn-minimizar-janela" style="background: none; border: none; color: #b0b3b8; font-size: 14px; cursor: pointer;">⎯</button>
