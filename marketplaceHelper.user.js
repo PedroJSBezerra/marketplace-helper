@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.54.2
+// @version      0.55.0
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo.
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo e busca de vendidos (availability=out of stock).
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -1103,11 +1103,32 @@
         return p === '/marketplace' || p === '/marketplace/' ||
             p.startsWith('/marketplace/search') ||
             p.startsWith('/marketplace/category/') ||
-            p.startsWith('/marketplace/browse');
+            p.startsWith('/marketplace/browse') ||
+            /^\/marketplace\/[^/]+\/(search|category|browse)/.test(p);
     }
     function dentroDoPainelHelper(no) {
         const janela = document.getElementById('janela-flutuante-mp');
         return !!(janela && no && janela.contains(no.nodeType === 1 ? no : no.parentNode));
+    }
+    // Busca de vendidos do Facebook: availability=out of stock (descoberta do Pedro,
+    // 20/12/2026). A página inteira é de fora de estoque, então card sem selo
+    // explícito ali também conta como vendido; selo presente manda.
+    const CATEGORIA_ELETRONICOS = '479353692612078';
+    function montarUrlBuscaVendidos(dias, termo) {
+        const q = (termo || '').trim() || 'Eletrônicos';
+        const params = new URLSearchParams({
+            availability: 'out of stock',
+            daysSinceListed: String(dias === 7 ? 7 : 30),
+            query: q,
+            category_id: CATEGORIA_ELETRONICOS,
+            exact: 'false'
+        });
+        return 'https://www.facebook.com/marketplace/fortaleza/search?' + params.toString();
+    }
+    function paginaEhBuscaVendidos() {
+        try {
+            return new URLSearchParams(window.location.search).get('availability') === 'out of stock';
+        } catch (e) { return false; }
     }
     function enfileirarCards(raiz) {
         if (!raiz || raiz.nodeType !== 1) return;
@@ -1151,7 +1172,11 @@
             // textContent, não innerText: innerText força layout a cada card.
             const linhas = (card.textContent || '').split('\n').map(l => l.trim()).filter(Boolean);
             const selo = linhas.find(l => /^(vendido|pendente|reservado)$/i.test(l));
-            if (!selo) continue;
+            // Na busca de vendidos (availability=out of stock) a página toda é fora
+            // de estoque: sem selo também é vendido. Fora dela, só com selo.
+            const status = selo ? selo.toLowerCase()
+                : (coletaVendidos.buscaVendidos ? 'vendido' : null);
+            if (!status) continue;
             const url = cleanAdUrl(card.href);
             if (!url || coletaVendidos.urlsNestaColeta.has(url)) continue;
             coletaVendidos.urlsNestaColeta.add(url);
@@ -1162,7 +1187,7 @@
                 !l.toLowerCase().includes('grátis') && !l.includes(',') && l.length > 2) || 'Sem título';
             const img = card.querySelector('img');
             const novo = registrarColetadoEmMemoria(url, {
-                titulo, preco, cidade, status: selo.toLowerCase(), imagem: img ? img.src : '',
+                titulo, preco, cidade, status, imagem: img ? img.src : '',
                 query: obterQueryAtualDaUrl()
             });
             coletaVendidos.vistos++;
@@ -1246,6 +1271,7 @@
         coletaVendidos.inicio = Date.now();
         coletaVendidos.divisor = null;
         coletaVendidos.motivoParada = '';
+        coletaVendidos.buscaVendidos = paginaEhBuscaVendidos();
         // Cards já na tela entram na fila uma vez; depois só nós adicionados.
         enfileirarCards(document.body);
         coletaVendidos.observer = new MutationObserver((mutacoes) => {
@@ -1300,8 +1326,23 @@
         const resumo = resumoVendidos(itens);
         const btnEstilo = 'background: #2d88ff; color: #fff; border: none; padding: 6px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer;';
         conteudo.innerHTML = `
+            <div style="background: #1c1e21; border: 1px solid #3e4042; border-radius: 4px; padding: 6px; margin-bottom: 6px;">
+                <div style="font-size: 11px; color: #e4e6eb; margin-bottom: 4px;"><b>🔎 Busca de vendidos</b> <span style="color:#b0b3b8;">(Fortaleza · Eletrônicos · fora de estoque)</span></div>
+                <div style="display: flex; gap: 4px; margin-bottom: 4px;">
+                    <input id="input-termo-vendidos" type="text" placeholder="Termo (vazio = Eletrônicos)" style="flex: 2; background: #3a3b3c; border: 1px solid #3e4042; border-radius: 4px; color: #fff; font-size: 11px; padding: 5px;">
+                    <select id="sel-dias-busca-vendidos" style="flex: 1; background: #3a3b3c; border: 1px solid #3e4042; border-radius: 4px; color: #fff; font-size: 11px; padding: 5px;">
+                        <option value="7">7 dias</option>
+                        <option value="30" selected>30 dias</option>
+                    </select>
+                </div>
+                <button id="btn-abrir-busca-vendidos" style="${btnEstilo} width: 100%; background: #31a24c;">🔎 Abrir busca de vendidos</button>
+                <label style="display: flex; align-items: center; gap: 4px; font-size: 10px; color: #b0b3b8; margin-top: 4px; cursor: pointer;">
+                    <input type="checkbox" id="chk-coleta-automatica" ${GM_getValue('fb_mp_coleta_automatica_v1', false) ? 'checked' : ''}>
+                    Coletar automaticamente ao abrir a busca de vendidos
+                </label>
+            </div>
             <button id="btn-coletar-vendidos" style="${btnEstilo} width: 100%;">🕷️ Coletar vendidos da busca</button>
-            <div id="coleta-progresso" style="font-size: 10px; color: #b0b3b8; margin: 4px 0;">Roda na busca aberta, rola sozinho e para no divisor de distância. Só entra card com selo Vendido/Pendente/Reservado.</div>
+            <div id="coleta-progresso" style="font-size: 10px; color: #b0b3b8; margin: 4px 0;">Roda na busca aberta, rola sozinho e para no divisor de distância. Na busca de vendidos (fora de estoque) todo card conta; fora dela, só card com selo Vendido/Pendente/Reservado.</div>
             <div style="display: flex; gap: 4px; margin-bottom: 6px;">
                 <select id="sel-periodo-vendidos" style="flex: 1; background: #3a3b3c; border: 1px solid #3e4042; border-radius: 4px; color: #fff; font-size: 11px; padding: 5px;">
                     <option value="7" ${periodoVendidosDias === 7 ? 'selected' : ''}>Últimos 7 dias</option>
@@ -1321,6 +1362,14 @@
             <div id="lista-vendidos-banco" style="display: flex; flex-direction: column; gap: 6px;"></div>
         `;
         document.getElementById('btn-coletar-vendidos').onclick = alternarColetaVendidos;
+        document.getElementById('btn-abrir-busca-vendidos').onclick = () => {
+            const dias = parseInt(document.getElementById('sel-dias-busca-vendidos').value, 10);
+            const termo = document.getElementById('input-termo-vendidos').value;
+            window.location.href = montarUrlBuscaVendidos(dias, termo);
+        };
+        document.getElementById('chk-coleta-automatica').onchange = (e) => {
+            GM_setValue('fb_mp_coleta_automatica_v1', !!e.target.checked);
+        };
         atualizarProgressoColeta();
         document.getElementById('sel-periodo-vendidos').onchange = (e) => { periodoVendidosDias = parseInt(e.target.value, 10); renderizarConteudoJanela(); };
         document.getElementById('btn-exportar-vendidos-tsv').onclick = () => {
@@ -3379,6 +3428,16 @@
 
     setInterval(tick, 3000);
     tick();
+
+    // Coleta automática (desligada por padrão): ao cair na busca de vendidos,
+    // inicia uma vez por URL nesta sessão do navegador. Parar continua manual.
+    if (GM_getValue('fb_mp_coleta_automatica_v1', false) && paginaEhBuscaVendidos() && paginaEhBuscaMarketplace()) {
+        const chaveSessao = 'fb_mp_coleta_auto_' + window.location.href;
+        if (!sessionStorage.getItem(chaveSessao)) {
+            sessionStorage.setItem(chaveSessao, '1');
+            setTimeout(() => { if (!coletaVendidos.rodando) alternarColetaVendidos(); }, 2500);
+        }
+    }
 
     if (typeof GM_registerMenuCommand === 'function') {
         GM_registerMenuCommand('⬇ Exportar banco de dados completo', exportarBancoCompleto);
