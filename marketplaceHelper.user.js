@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.1
+// @version      0.57.2
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação e período de vendidos em 30 dias por padrão.
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão e ocultação da seção de resultados distantes fora da área selecionada.
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -45,6 +45,7 @@
     const CHAVE_TERMOS_COLETA = 'fb_mp_termos_coleta_vendidos_v1';
     const CHAVE_FILA_COLETA = 'fb_mp_fila_coleta_vendidos_v1';
     const CHAVE_CACHE_COLETA = 'fb_mp_cache_coleta_vendidos_v1';
+    const CHAVE_OCULTAR_DISTANTES = 'fb_mp_ocultar_distantes_v1';
     const MAX_IMAGENS_CACHE = 600;
 
     function obterOcultos() { return GM_getValue(CHAVE_OCULTOS, {}); }
@@ -55,6 +56,7 @@
     function obterSubAbaFiltros() { return GM_getValue(CHAVE_SUB_ABA_FILTROS, 'palavras'); }
     function obterSubAbaListas() { return GM_getValue(CHAVE_SUB_ABA_LISTAS, 'interesse'); }
     function obterFiltroAtivo() { return GM_getValue(CHAVE_FILTRO_ATIVO, true); }
+    function obterOcultarDistantes() { return GM_getValue(CHAVE_OCULTAR_DISTANTES, true); }
     function obterFiltrosNomeados() { return GM_getValue(CHAVE_FILTROS_NOMEADOS, {}); }
     function obterPesquisasSalvas() { return GM_getValue(CHAVE_PESQUISAS_SALVAS, {}); }
 
@@ -2982,8 +2984,18 @@
                     <button id="btn-filtro-exp-txt" style="${estBtn} flex: 1;" title="Baixa os termos atuais, um por linha">📤 Exportar atual (.txt)</button>
                     <button id="btn-filtro-exp-todos" style="${estBtn} flex: 1;" title="Baixa todos os filtros salvos">📦 Todos (.json)</button>
                 </div>
+                <label style="font-size: 11px; display: flex; align-items: center; gap: 6px; cursor: pointer;" title="Oculta o cabeçalho 'Resultados um pouco mais distantes do que você selecionou' e todos os anúncios abaixo dele">
+                    <input type="checkbox" id="chk-ocultar-distantes" ${obterOcultarDistantes() ? 'checked' : ''}>
+                    Ocultar resultados distantes (fora da área)
+                </label>
                 <span id="status-filtro-termos" style="font-size: 11px; color: #b0b3b8;">${ativo ? 'Pronto' : 'Filtro desativado'}</span>
             `;
+
+            const chkDistantes = document.getElementById('chk-ocultar-distantes');
+            if (chkDistantes) chkDistantes.onchange = () => {
+                GM_setValue(CHAVE_OCULTAR_DISTANTES, !!chkDistantes.checked);
+                processarAnuncios();
+            };
 
             const input = document.getElementById('input-termos-exclusao');
             ['keydown', 'keyup', 'keypress'].forEach(ev => input.addEventListener(ev, e => e.stopPropagation()));
@@ -4032,6 +4044,63 @@
     // =====================================================================
     // PROCESSAMENTO PRINCIPAL DOS CARDS NA GRADE
     // =====================================================================
+
+    // =====================================================================
+    // RESULTADOS DISTANTES: ocultar a seção "um pouco mais distantes do
+    // que você selecionou" e tudo abaixo dela (outros estados / longe).
+    // Roda dentro do ciclo já existente (observer com debounce + tick 3s),
+    // sem observer novo e sem custo relevante: uma busca de cabeçalho por
+    // ciclo e compareDocumentPosition por card.
+    // =====================================================================
+    const PADROES_CABECALHO_DISTANTE = [
+        /resultados?[^.]{0,40}mais distantes/,
+        /resultados?[^.]{0,40}distantes do que voce selecionou/,
+        /um pouco mais distantes do que voce selecionou/,
+        /results?[^.]{0,40}(a little )?(further|farther) away/,
+        /listings?[^.]{0,40}(further|farther) away/
+    ];
+    let cabecalhoDistanteOculto = null;
+
+    function restaurarCabecalhoDistante() {
+        if (cabecalhoDistanteOculto && document.contains(cabecalhoDistanteOculto)) {
+            cabecalhoDistanteOculto.style.removeProperty('display');
+            cabecalhoDistanteOculto.removeAttribute('data-tm-distante-oculto');
+        }
+        cabecalhoDistanteOculto = null;
+    }
+
+    // Devolve o elemento do cabeçalho distante (já oculto) ou null.
+    // Cards depois dele na ordem do documento são os distantes.
+    function atualizarSecaoDistante() {
+        if (!obterOcultarDistantes()) { restaurarCabecalhoDistante(); return null; }
+        let achado = null;
+        const candidatos = document.querySelectorAll('h1, h2, h3, [role="heading"]');
+        for (const el of candidatos) {
+            if (el.closest('#janela-flutuante-mp')) continue;
+            const texto = normalizeText((el.textContent || '').trim());
+            if (!texto || texto.length > 120) continue;
+            if (PADROES_CABECALHO_DISTANTE.some(re => re.test(texto))) { achado = el; break; }
+        }
+        if (!achado) { restaurarCabecalhoDistante(); return null; }
+        if (cabecalhoDistanteOculto !== achado) {
+            restaurarCabecalhoDistante();
+            // Sobe até o invólucro que só contém o título (sem cards dentro),
+            // pra não deixar faixa vazia nem esconder resultado local.
+            let alvo = achado;
+            let pai = achado.parentElement;
+            while (pai && pai !== document.body &&
+                   normalizeText((pai.textContent || '').trim()) === normalizeText((achado.textContent || '').trim()) &&
+                   !pai.querySelector('a[href*="/marketplace/item/"]')) {
+                alvo = pai;
+                pai = pai.parentElement;
+            }
+            alvo.setAttribute('data-tm-distante-oculto', 'true');
+            alvo.style.setProperty('display', 'none', 'important');
+            cabecalhoDistanteOculto = alvo;
+        }
+        return achado;
+    }
+
     function processarAnuncios() {
         if (!estaNoMarketplace()) return;
 
@@ -4047,6 +4116,9 @@
         const excludeTermsUser = !filtroAtivo ? [] : (inputTermos ? parseExcludeTerms(inputTermos.value) : parseExcludeTerms(obterTermosSalvos()));
         const excludeTerms = [...new Set([...excludeTermsUser, ...termosPatrocinadoNat])];
         let ocultosPorTermoCount = 0;
+        const cabecalhoDistante = atualizarSecaoDistante();
+        let distantesOcultadosCount = 0;
+        const cardsDistantesContados = new Set();
 
         document.querySelectorAll('a[href*="/marketplace/item/"]').forEach(link => {
             if (link.closest('#janela-flutuante-mp')) return;
@@ -4059,6 +4131,13 @@
             const textoCardNormalized = extrairTextoCompletoCard(cardPai);
             const possuiTermoProibido = excludeTerms.some(term => textoCardNormalized.includes(term));
 
+            const ehDistante = !!cabecalhoDistante &&
+                !!(cabecalhoDistante.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING);
+            if (ehDistante && !cardsDistantesContados.has(cardPai)) {
+                cardsDistantesContados.add(cardPai);
+                distantesOcultadosCount++;
+            }
+
             let deveOcultar = false;
 
             if (modoGradeEspecifico === 'interesse') {
@@ -4070,6 +4149,8 @@
                 deveOcultar = estaNaListaOcultos || possuiTermoProibido || escondePorNaoSerInteresse;
                 if (possuiTermoProibido && !estaNaListaOcultos) ocultosPorTermoCount++;
             }
+
+            if (ehDistante) deveOcultar = true;
 
             if (deveOcultar) {
                 colapsarCard(cardPai);
@@ -4153,7 +4234,10 @@
         });
 
         if (statusTermos) {
-            statusTermos.innerText = filtroAtivo ? `${ocultosPorTermoCount} item(ns) ocultado(s) por termo/patrocínio` : 'Filtro desativado';
+            const base = filtroAtivo ? `${ocultosPorTermoCount} item(ns) ocultado(s) por termo/patrocínio` : 'Filtro desativado';
+            statusTermos.innerText = distantesOcultadosCount > 0
+                ? `${base} · ${distantesOcultadosCount} distante(s) ocultado(s)`
+                : base;
         }
     }
 
