@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.4
+// @version      0.57.5
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important).
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) e feedback em toast visual que some sozinho, sem alert bloqueante.
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -47,6 +47,30 @@
     const CHAVE_CACHE_COLETA = 'fb_mp_cache_coleta_vendidos_v1';
     const CHAVE_OCULTAR_DISTANTES = 'fb_mp_ocultar_distantes_v1';
     const MAX_IMAGENS_CACHE = 600;
+
+    // Toast de feedback: entra, fica ~2,5s e some sozinho (sem alert bloqueante)
+    function mostrarToast(mensagem) {
+        try {
+            let caixa = document.getElementById('tm-helper-toasts');
+            if (!caixa) {
+                caixa = document.createElement('div');
+                caixa.id = 'tm-helper-toasts';
+                caixa.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483647;display:flex;flex-direction:column;gap:8px;pointer-events:none;max-width:min(360px,90vw);';
+                document.body.appendChild(caixa);
+            }
+            const el = document.createElement('div');
+            el.textContent = String(mensagem);
+            el.style.cssText = 'background:rgba(24,18,38,.96);color:#f3efff;border:1px solid #7c3aed;border-left:4px solid #7c3aed;border-radius:10px;padding:10px 14px;font:13px/1.45 system-ui,sans-serif;white-space:pre-line;box-shadow:0 8px 24px rgba(0,0,0,.45);opacity:0;transform:translateY(8px);transition:opacity .25s ease,transform .25s ease;';
+            caixa.appendChild(el);
+            requestAnimationFrame(() => { el.style.opacity = '1'; el.style.transform = 'translateY(0)'; });
+            const duracao = String(mensagem).length > 90 ? 4500 : 2500;
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(8px)';
+                setTimeout(() => el.remove(), 300);
+            }, duracao);
+        } catch (e) { /* feedback nunca pode quebrar o Helper */ }
+    }
 
     function obterOcultos() { return GM_getValue(CHAVE_OCULTOS, {}); }
     function obterNotas() { return GM_getValue(CHAVE_NOTAS, {}); }
@@ -2353,7 +2377,7 @@
         document.getElementById('sel-periodo-vendidos').onchange = (e) => { periodoVendidosDias = parseInt(e.target.value, 10); renderizarConteudoJanela(); };
         document.getElementById('btn-exportar-vendidos-tsv').onclick = () => {
             const n = exportarVendidosTsv(periodoVendidosDias);
-            alert(`TSV de vendidos pronto: ${n} itens. Abre direto no Excel/Planilhas.`);
+            mostrarToast(`TSV de vendidos pronto: ${n} itens. Abre direto no Excel/Planilhas.`);
         };
         document.getElementById('btn-copiar-vendidos-ia').onclick = (e) => {
             const { texto, total } = textoVendidosParaIA(periodoVendidosDias);
@@ -2370,9 +2394,9 @@
             arq.text().then(txt => {
                 try {
                     const n = importarBancoJson(JSON.parse(txt));
-                    alert(`Importação mesclada sem duplicar: ${n} registros processados.`);
+                    mostrarToast(`Importação mesclada sem duplicar: ${n} registros processados.`);
                     renderizarConteudoJanela(); processarAnuncios();
-                } catch (e) { alert('Arquivo inválido: ' + e.message); }
+                } catch (e) { mostrarToast('Arquivo inválido: ' + e.message); }
             });
         };
         const lista = document.getElementById('lista-vendidos-banco');
@@ -2775,7 +2799,7 @@
     function atualizarSubListaAberto() {
         const urlAberto = extrairUrlAberto();
         if (!urlAberto) {
-            alert('Nenhum anúncio aberto no momento para atualizar.');
+            mostrarToast('Nenhum anúncio aberto no momento para atualizar.');
             return;
         }
         atualizarLoteLista([urlAberto], 'btn-update-sub-aberto', CHAVE_ULTIMO_LOG_ABERTO);
@@ -2886,7 +2910,7 @@
         document.body.appendChild(a);
         a.click();
         setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-        alert(`Exportação geral pronta:\n${salvos.total} anúncios salvos (${salvos.com_observacao.length} com observação)\n${ocultos.total} anúncios ocultos (${ocultos.com_observacao.length} com observação)\n${Object.keys(bancoUnificado.itens).length} registros no banco unificado`);
+        mostrarToast(`Exportação geral pronta:\n${salvos.total} anúncios salvos (${salvos.com_observacao.length} com observação)\n${ocultos.total} anúncios ocultos (${ocultos.com_observacao.length} com observação)\n${Object.keys(bancoUnificado.itens).length} registros no banco unificado`);
     }
 
     // =====================================================================
@@ -3286,7 +3310,7 @@
             };
 
             document.getElementById('btn-filtro-renomear').onclick = () => {
-                if (!nomeAtual) return alert('Selecione um filtro salvo.');
+                if (!nomeAtual) return mostrarToast('Selecione um filtro salvo.');
                 const novo = (prompt('Novo nome:', nomeAtual) || '').trim();
                 if (!novo || novo === nomeAtual) return;
                 if (filtros[novo] !== undefined && !confirm(`Já existe "${novo}". Sobrescrever?`)) return;
@@ -3299,7 +3323,7 @@
             };
 
             document.getElementById('btn-filtro-excluir').onclick = () => {
-                if (!nomeAtual) return alert('Selecione um filtro salvo.');
+                if (!nomeAtual) return mostrarToast('Selecione um filtro salvo.');
                 if (!confirm(`Excluir o filtro "${nomeAtual}"? (Os termos na caixa são mantidos.)`)) return;
                 const f = obterFiltrosNomeados();
                 delete f[nomeAtual];
@@ -3310,13 +3334,13 @@
 
             document.getElementById('btn-filtro-exp-txt').onclick = () => {
                 const t = termosAtuais();
-                if (!t.length) return alert('Nenhum termo para exportar.');
+                if (!t.length) return mostrarToast('Nenhum termo para exportar.');
                 baixarArquivo(`${nomeArquivo(nomeAtual)}.txt`, t.join('\n') + '\n', 'text/plain');
             };
 
             document.getElementById('btn-filtro-exp-todos').onclick = () => {
                 const f = obterFiltrosNomeados();
-                if (!Object.keys(f).length) return alert('Nenhum filtro salvo.');
+                if (!Object.keys(f).length) return mostrarToast('Nenhum filtro salvo.');
                 const saida = {};
                 Object.keys(f).forEach(n => { saida[n] = f[n].split(/[\n,]+/).map(t => t.trim()).filter(Boolean); });
                 baixarArquivo('filtros-marketplace.json', JSON.stringify(saida, null, 2), 'application/json');
@@ -4260,7 +4284,7 @@
             btnSalvarAberto.onclick = () => {
                 salvarNota(urlAberto, textarea ? textarea.value : '', itemAtual);
                 processarAnuncios();
-                alert('Anotação e título salvos com sucesso!');
+                mostrarToast('Anotação e título salvos com sucesso!');
             };
         }
 
@@ -4665,7 +4689,7 @@
         GM_registerMenuCommand('🧹 Limpar cache de miniaturas', () => {
             GM_setValue(CHAVE_IMAGENS, {});
             cacheImg = {};
-            alert('Cache de miniaturas limpo.');
+            mostrarToast('Cache de miniaturas limpo.');
         });
     }
 })();
