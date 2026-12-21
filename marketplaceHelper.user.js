@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.3
+// @version      0.57.4
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel).
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important).
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -4281,9 +4281,18 @@
     // =====================================================================
     // RESULTADOS DISTANTES: ocultar a seção "um pouco mais distantes do
     // que você selecionou" e tudo abaixo dela (outros estados / longe).
-    // Roda dentro do ciclo já existente (observer com debounce + tick 3s),
-    // sem observer novo e sem custo relevante: uma busca de cabeçalho por
-    // ciclo e compareDocumentPosition por card.
+    //
+    // Correção v0.57.4 (pisca-e-volta): no DOM real o cabeçalho é um
+    // <span> de texto, não h1-h4/[role=heading]; a busca principal
+    // falhava, o fallback por texto só rodava 1x/10s e, nos ciclos em
+    // throttle, "não achei" era tratado como "seção sumiu" e tudo era
+    // restaurado — até o próximo fallback ocultar de novo.
+    // Agora: (1) ausência momentânea NUNCA restaura; só restaura com
+    // checkbox desligado ou troca de busca/URL; (2) ocultação por
+    // atributo próprio + regra CSS !important injetada, então o
+    // Facebook remover style inline no re-render não reexibe nada;
+    // (3) cabeçalho já conhecido é reaproveitado sem varrer a página,
+    // e se o nó for trocado/reciclado a rebusca é imediata.
     // =====================================================================
     const PADROES_CABECALHO_DISTANTE = [
         /resultados?[^.]{0,40}mais distantes/,
@@ -4292,52 +4301,113 @@
         /results?[^.]{0,40}(a little )?(further|farther) away/,
         /listings?[^.]{0,40}(further|farther) away/
     ];
-    let cabecalhoDistanteOculto = null;
+    let secaoDistanteAtiva = false;      // estado: seção detectada nesta busca
+    let cabecalhoDistanteEl = null;      // elemento do texto do cabeçalho
+    let involucroDistanteOculto = null;  // ancestral ocultado (só o título)
+    let urlSecaoDistante = null;         // busca/URL em que a seção foi vista
 
-    function restaurarCabecalhoDistante() {
-        if (cabecalhoDistanteOculto && document.contains(cabecalhoDistanteOculto)) {
-            cabecalhoDistanteOculto.style.removeProperty('display');
-            cabecalhoDistanteOculto.removeAttribute('data-tm-distante-oculto');
-        }
-        cabecalhoDistanteOculto = null;
+    function garantirCssDistantes() {
+        if (document.getElementById('tm-helper-distantes-css')) return;
+        const style = document.createElement('style');
+        style.id = 'tm-helper-distantes-css';
+        style.textContent =
+            '[data-tm-distante-oculto="true"],[data-tm-distante-card="true"]{' +
+            'display:none !important;width:0 !important;height:0 !important;' +
+            'min-width:0 !important;min-height:0 !important;max-width:0 !important;' +
+            'max-height:0 !important;margin:0 !important;padding:0 !important;' +
+            'flex-basis:0 !important;overflow:hidden !important;visibility:hidden !important}';
+        (document.head || document.documentElement).appendChild(style);
     }
 
-    // Devolve o elemento do cabeçalho distante (já oculto) ou null.
-    // Cards depois dele na ordem do documento são os distantes.
-    function atualizarSecaoDistante() {
-        return executarModulo('distantes', 'ocultar distantes', atualizarSecaoDistanteInterna, { fallback: null });
+    function restaurarSecaoDistante() {
+        document.querySelectorAll('[data-tm-distante-oculto],[data-tm-distante-card]')
+            .forEach(el => {
+                el.removeAttribute('data-tm-distante-oculto');
+                el.removeAttribute('data-tm-distante-card');
+                if (el.style) el.style.removeProperty('display');
+            });
+        secaoDistanteAtiva = false;
+        cabecalhoDistanteEl = null;
+        involucroDistanteOculto = null;
+        urlSecaoDistante = null;
     }
-    function atualizarSecaoDistanteInterna() {
-        if (!obterOcultarDistantes()) { restaurarCabecalhoDistante(); return null; }
-        let achado = null;
-        const candidatos = document.querySelectorAll('h1, h2, h3, h4, [role="heading"]');
-        for (const el of candidatos) {
+
+    function buscarCabecalhoDistante(permitirFallback) {
+        for (const el of document.querySelectorAll('h1, h2, h3, h4, [role="heading"]')) {
             if (el.closest('#janela-flutuante-mp')) continue;
             const texto = normalizeText((el.textContent || '').trim());
             if (!texto || texto.length > 120) continue;
-            if (PADROES_CABECALHO_DISTANTE.some(re => re.test(texto))) { achado = el; break; }
-        }
-        if (achado) registrarAncora('distante', 'cabeçalho h1-h4/role=heading', 'ok');
-        if (!achado && Date.now() - (atualizarSecaoDistanteInterna.ultimoFallback || 0) > 10000) {
-            // Fallback semântico por texto, no máximo 1x a cada 10s pra não
-            // varrer span/div da página inteira a cada ciclo.
-            atualizarSecaoDistanteInterna.ultimoFallback = Date.now();
-            for (const el of document.querySelectorAll('span, div')) {
-                if (el.children.length > 0 || el.closest('#janela-flutuante-mp')) continue;
-                const texto = normalizeText((el.textContent || '').trim());
-                if (!texto || texto.length > 120) continue;
-                if (PADROES_CABECALHO_DISTANTE.some(re => re.test(texto))) { achado = el; break; }
+            if (PADROES_CABECALHO_DISTANTE.some(re => re.test(texto))) {
+                registrarAncora('distante', 'cabeçalho h1-h4/role=heading', 'ok');
+                return el;
             }
-            if (achado) registrarAncora('distante', 'texto âncora em span/div (fallback)', 'fallback');
         }
+        if (!permitirFallback) return null;
+        // Fallback semântico por texto (o caso real: span de texto).
+        for (const el of document.querySelectorAll('span, div')) {
+            if (el.children.length > 0 || el.closest('#janela-flutuante-mp')) continue;
+            const texto = normalizeText((el.textContent || '').trim());
+            if (!texto || texto.length > 120) continue;
+            if (PADROES_CABECALHO_DISTANTE.some(re => re.test(texto))) {
+                registrarAncora('distante', 'texto âncora em span/div (fallback)', 'fallback');
+                return el;
+            }
+        }
+        return null;
+    }
+
+    // Devolve o elemento do cabeçalho distante ou null. Cards depois
+    // dele na ordem do documento são os distantes. Enquanto a seção
+    // estiver ativa nesta busca, ausência momentânea mantém o estado
+    // (e os cards já marcados continuam ocultos pelo CSS).
+    function atualizarSecaoDistante() {
+        return executarModulo('distantes', 'ocultar distantes', atualizarSecaoDistanteInterna, { fallback: cabecalhoDistanteEl });
+    }
+    function atualizarSecaoDistanteInterna() {
+        const urlAtual = window.location.pathname + window.location.search;
+        if (!obterOcultarDistantes()) {
+            if (secaoDistanteAtiva) restaurarSecaoDistante();
+            return null;
+        }
+        if (secaoDistanteAtiva && urlSecaoDistante !== urlAtual) {
+            // Trocou de busca: estado antigo não vale pra página nova.
+            restaurarSecaoDistante();
+        }
+        garantirCssDistantes();
+
+        let achado = null;
+        if (secaoDistanteAtiva && cabecalhoDistanteEl && document.contains(cabecalhoDistanteEl)) {
+            achado = cabecalhoDistanteEl; // conhecido e vivo: sem varrer a página
+        } else {
+            // Sem seção ativa, fallback com throttle curto (1s) pra não
+            // varrer span/div a cada ciclo; com seção ativa e nó trocado/
+            // reciclado pelo Facebook, rebusca imediata sem throttle.
+            const agora = Date.now();
+            const podeFallback = secaoDistanteAtiva ||
+                agora - (atualizarSecaoDistanteInterna.ultimoFallback || 0) > 1000;
+            if (podeFallback) atualizarSecaoDistanteInterna.ultimoFallback = agora;
+            achado = buscarCabecalhoDistante(podeFallback);
+        }
+
         if (!achado) {
+            if (secaoDistanteAtiva) {
+                // Nó sumiu/reciclado e a rebusca ainda não achou: NÃO
+                // restaurar. Cards marcados seguem ocultos pelo CSS e o
+                // próximo ciclo tenta de novo.
+                registrarAncora('distante', 'seção ativa, cabeçalho momentaneamente ausente (mantendo oculto)', 'fallback');
+                // null de propósito: compareDocumentPosition com nó fora
+                // do documento marca tudo como "depois" e esconderia até
+                // os locais. Quem mantém os distantes ocultos neste
+                // intervalo é a marca data-tm-distante-card + CSS.
+                return null;
+            }
             registrarAncora('distante', 'seção distante não presente', 'ausente');
-            restaurarCabecalhoDistante(); return null;
+            return null;
         }
-        if (cabecalhoDistanteOculto !== achado) {
-            restaurarCabecalhoDistante();
-            // Sobe até o invólucro que só contém o título (sem cards dentro),
-            // pra não deixar faixa vazia nem esconder resultado local.
+
+        if (!secaoDistanteAtiva || cabecalhoDistanteEl !== achado) {
+            // Sobe até o invólucro que só contém o título (sem cards
+            // dentro), pra não deixar faixa vazia nem esconder local.
             let alvo = achado;
             let pai = achado.parentElement;
             while (pai && pai !== document.body &&
@@ -4346,11 +4416,24 @@
                 alvo = pai;
                 pai = pai.parentElement;
             }
-            alvo.setAttribute('data-tm-distante-oculto', 'true');
-            alvo.style.setProperty('display', 'none', 'important');
-            cabecalhoDistanteOculto = alvo;
+            if (involucroDistanteOculto && involucroDistanteOculto !== alvo &&
+                document.contains(involucroDistanteOculto)) {
+                involucroDistanteOculto.removeAttribute('data-tm-distante-oculto');
+                involucroDistanteOculto.style.removeProperty('display');
+            }
+            involucroDistanteOculto = alvo;
+            cabecalhoDistanteEl = achado;
+            secaoDistanteAtiva = true;
+            urlSecaoDistante = urlAtual;
         }
-        return achado;
+        // Reaplica a marca se o re-render do Facebook a removeu.
+        if (involucroDistanteOculto.getAttribute('data-tm-distante-oculto') !== 'true') {
+            involucroDistanteOculto.setAttribute('data-tm-distante-oculto', 'true');
+        }
+        if (involucroDistanteOculto.style.display !== 'none') {
+            involucroDistanteOculto.style.setProperty('display', 'none', 'important');
+        }
+        return cabecalhoDistanteEl;
     }
 
     function processarAnuncios() {
@@ -4386,8 +4469,11 @@
             const textoCardNormalized = extrairTextoCompletoCard(cardPai);
             const possuiTermoProibido = excludeTerms.some(term => textoCardNormalized.includes(term));
 
-            const ehDistante = !!cabecalhoDistante &&
-                !!(cabecalhoDistante.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING);
+            const ehDistante = (!!cabecalhoDistante && document.contains(cabecalhoDistante) &&
+                !!(cabecalhoDistante.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING)) ||
+                // Seção ativa mas cabeçalho momentaneamente ausente:
+                // card já marcado distante continua distante.
+                (secaoDistanteAtiva && cardPai.getAttribute('data-tm-distante-card') === 'true');
             if (ehDistante && !cardsDistantesContados.has(cardPai)) {
                 cardsDistantesContados.add(cardPai);
                 distantesOcultadosCount++;
@@ -4405,7 +4491,14 @@
                 if (possuiTermoProibido && !estaNaListaOcultos) ocultosPorTermoCount++;
             }
 
-            if (ehDistante) deveOcultar = true;
+            if (ehDistante) {
+                deveOcultar = true;
+                if (cardPai.getAttribute('data-tm-distante-card') !== 'true') {
+                    cardPai.setAttribute('data-tm-distante-card', 'true');
+                }
+            } else if (cardPai.getAttribute('data-tm-distante-card') === 'true') {
+                cardPai.removeAttribute('data-tm-distante-card');
+            }
 
             if (deveOcultar) {
                 colapsarCard(cardPai);
@@ -4540,7 +4633,13 @@
         const janela = document.getElementById('janela-flutuante-mp');
         if (janela && mutacoes.every(m => janela.contains(m.target))) return;
         agendarTick();
-    }).observe(document.body, { childList: true, subtree: true });
+    }).observe(document.body, {
+        childList: true, subtree: true,
+        // Se o re-render arrancar nossas marcas de ocultação, reaplica
+        // no ciclo seguinte (debounce de 250ms) em vez de esperar o tick.
+        attributes: true, attributeOldValue: true,
+        attributeFilter: ['data-tm-distante-oculto', 'data-tm-distante-card', 'data-tm-oculto']
+    });
 
     setInterval(tick, 3000);
     tick();
