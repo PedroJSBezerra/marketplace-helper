@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.2
+// @version      0.57.3
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão e ocultação da seção de resultados distantes fora da área selecionada.
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel).
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -123,6 +123,169 @@
             .filter(t => t.length > 0);
     }
 
+    // =====================================================================
+    // ROBUSTEZ (v0.57.3): seletores com fallback em cadeia, isolamento por
+    // módulo e diagnóstico de saúde. Se o Facebook mudar um seletor, o
+    // Helper degrada um módulo/âncora por vez em vez de quebrar inteiro,
+    // e o painel mostra qual âncora caiu pra qual estratégia.
+    // =====================================================================
+    const SAUDE_HELPER = { ancoras: {}, modulos: {}, assinatura: '' };
+
+    // estado: 'ok' (estratégia principal) | 'fallback' (alternativa funcionou)
+    //         'falhou' (nenhuma funcionou) | 'ausente' (não se aplica aqui)
+    function registrarAncora(nome, estrategia, estado) {
+        const atual = SAUDE_HELPER.ancoras[nome];
+        if (atual && atual.estrategia === estrategia && atual.estado === estado) return;
+        SAUDE_HELPER.ancoras[nome] = { estrategia, estado, quando: Date.now() };
+        atualizarIndicadorSaude();
+    }
+
+    function moduloSaude(nome, rotulo) {
+        if (!SAUDE_HELPER.modulos[nome]) {
+            SAUDE_HELPER.modulos[nome] = { rotulo, errosSeguidos: 0, totalErros: 0, desligado: false, ultimoErro: '' };
+        }
+        return SAUDE_HELPER.modulos[nome];
+    }
+
+    // Executa um módulo isolado: erro não derruba os outros nem o painel.
+    // Erro repetido (3 seguidos) desliga só aquele módulo nesta sessão.
+    function executarModulo(nome, rotulo, fn, opcoes = {}) {
+        const m = moduloSaude(nome, rotulo);
+        if (m.desligado) return opcoes.fallback;
+        const registrarErro = (e) => {
+            m.errosSeguidos++; m.totalErros++;
+            m.ultimoErro = String((e && e.message) || e || 'erro').slice(0, 120);
+            if (m.totalErros <= 3) console.warn(`[Marketplace Helper] módulo ${rotulo}:`, e);
+            const limite = opcoes.limiteErros == null ? 3 : opcoes.limiteErros;
+            if (m.errosSeguidos >= limite && !m.desligado) {
+                m.desligado = true;
+                console.warn(`[Marketplace Helper] módulo ${rotulo} desligado nesta sessão após erros repetidos.`);
+                if (opcoes.aoDesligar) { try { opcoes.aoDesligar(); } catch (_) {} }
+            }
+            atualizarIndicadorSaude();
+            return opcoes.fallback;
+        };
+        try {
+            const r = fn();
+            if (r && typeof r.then === 'function') {
+                return r.then(v => { m.errosSeguidos = 0; atualizarIndicadorSaude(); return v; }, registrarErro);
+            }
+            if (m.errosSeguidos) { m.errosSeguidos = 0; atualizarIndicadorSaude(); }
+            return r;
+        } catch (e) {
+            return registrarErro(e);
+        }
+    }
+
+    function saudeDegradada() {
+        const ancoraRuim = Object.values(SAUDE_HELPER.ancoras)
+            .some(a => a.estado === 'falhou' || a.estado === 'fallback');
+        const moduloRuim = Object.values(SAUDE_HELPER.modulos)
+            .some(m => m.desligado || m.errosSeguidos > 0);
+        return ancoraRuim || moduloRuim;
+    }
+
+    // Indicador discreto no topo do painel; clique abre o detalhe pra print.
+    // Só redesenha quando a assinatura muda (nada de custo por ciclo).
+    function atualizarIndicadorSaude() {
+        const btn = document.getElementById('btn-saude-helper');
+        if (!btn) return;
+        const degradado = saudeDegradada();
+        const linhas = [];
+        const rotulosAncora = {
+            cards: 'Cards da grade', precoCard: 'Preço do card', tituloCard: 'Título do card',
+            imagemCard: 'Imagem do card', distante: 'Cabeçalho distante',
+            painelAberto: 'Painel do anúncio', precoAberto: 'Preço do anúncio aberto',
+            botoesAcao: 'Botões de ação', vendedor: 'Link do vendedor'
+        };
+        for (const [nome, a] of Object.entries(SAUDE_HELPER.ancoras)) {
+            const icone = a.estado === 'ok' ? '🟢' : a.estado === 'fallback' ? '🟡' : a.estado === 'falhou' ? '🔴' : '⚪';
+            linhas.push(`${icone} ${rotulosAncora[nome] || nome}: ${a.estrategia}`);
+        }
+        for (const m of Object.values(SAUDE_HELPER.modulos)) {
+            if (m.desligado) linhas.push(`🔴 Módulo ${m.rotulo}: desligado nesta sessão (${m.ultimoErro})`);
+            else if (m.errosSeguidos > 0) linhas.push(`🟡 Módulo ${m.rotulo}: ${m.errosSeguidos} erro(s) seguido(s) (${m.ultimoErro})`);
+        }
+        const assinatura = (degradado ? 'D' : 'O') + '|' + linhas.join('|');
+        if (assinatura === SAUDE_HELPER.assinatura) return;
+        SAUDE_HELPER.assinatura = assinatura;
+        btn.textContent = degradado ? '🟡 degradado' : '🟢 seletores OK';
+        btn.title = degradado
+            ? 'Alguma âncora caiu pra estratégia alternativa ou um módulo falhou. Clique pra ver qual.'
+            : 'Todas as âncoras do Facebook respondendo na estratégia principal. Clique pra detalhar.';
+        const detalhe = document.getElementById('helper-saude-detalhes');
+        if (detalhe) {
+            detalhe.innerHTML = linhas.length
+                ? linhas.map(l => `<div>${esc(l)}</div>`).join('')
+                : '<div>🟢 Nenhuma âncora verificada ainda nesta página.</div>';
+        }
+    }
+
+    // ---- Cadeias de fallback das âncoras críticas ----
+    // Links de anúncio: href semântico é a âncora mais estável do Facebook.
+    function linksAnuncio(raiz) {
+        const escopo = raiz || document;
+        let links = Array.from(escopo.querySelectorAll('a[href*="/marketplace/item/"]'));
+        if (links.length) { registrarAncora('cards', 'href /marketplace/item/', 'ok'); return links; }
+        links = Array.from(escopo.querySelectorAll('a[href*="marketplace"][href*="item"]'))
+            .filter(a => extrairAdId(a.getAttribute('href') || ''));
+        if (links.length) { registrarAncora('cards', 'href marketplace+item (fallback)', 'fallback'); return links; }
+        links = Array.from(escopo.querySelectorAll('a[href]'))
+            .filter(a => /\/marketplace\/item\/\d+/.test(a.getAttribute('href') || ''));
+        if (links.length) { registrarAncora('cards', 'href com id de item (fallback)', 'fallback'); return links; }
+        registrarAncora('cards', 'nenhum link de anúncio na página', 'ausente');
+        return links;
+    }
+
+    function imagemDoCard(link, card) {
+        let img = link ? link.querySelector('img') : null;
+        if (img) { registrarAncora('imagemCard', 'img dentro do link', 'ok'); return img; }
+        img = card ? card.querySelector('img') : null;
+        if (img) { registrarAncora('imagemCard', 'img dentro do card (fallback)', 'fallback'); return img; }
+        registrarAncora('imagemCard', 'card sem imagem', 'falhou');
+        return null;
+    }
+
+    // Preço do card: regex no texto (atual) -> span exato -> aria-label.
+    function extrairPrecoCard(card, textoCard) {
+        const porTexto = extrairPrecoRegex(textoCard || '');
+        if (porTexto) { registrarAncora('precoCard', 'R$ no texto do card', 'ok'); return porTexto; }
+        if (card) {
+            for (const el of card.querySelectorAll('span[dir="auto"], span, div')) {
+                const t = (el.textContent || '').replace(/ /g, ' ').trim();
+                if (/^R\$\s?[\d.,]+$/.test(t)) {
+                    registrarAncora('precoCard', 'span exato de preço (fallback)', 'fallback');
+                    return formatarETratarPreco(t);
+                }
+            }
+            const rotulo = card.querySelector('[aria-label*="R$"]');
+            if (rotulo) {
+                const p = extrairPrecoRegex(rotulo.getAttribute('aria-label') || '');
+                if (p) { registrarAncora('precoCard', 'aria-label com preço (fallback)', 'fallback'); return p; }
+            }
+        }
+        registrarAncora('precoCard', 'preço não encontrado no card', 'falhou');
+        return '';
+    }
+
+    // Botões de ação do anúncio aberto: aria-label -> texto visível.
+    const RE_BOTAO_ACAO = /enviar mensagem|send message|salvar|save|compartilhar|share|fazer oferta|make offer/i;
+    function detectarBotoesAcao(raiz) {
+        if (!raiz || !raiz.querySelectorAll) return 0;
+        let n = 0;
+        raiz.querySelectorAll('[role="button"], button, a[aria-label]').forEach(el => {
+            if (RE_BOTAO_ACAO.test(el.getAttribute('aria-label') || '')) n++;
+        });
+        if (n) { registrarAncora('botoesAcao', 'aria-label de ação', 'ok'); return n; }
+        raiz.querySelectorAll('[role="button"], button').forEach(el => {
+            const t = (el.textContent || '').trim();
+            if (t.length <= 30 && RE_BOTAO_ACAO.test(t)) n++;
+        });
+        if (n) registrarAncora('botoesAcao', 'texto do botão (fallback)', 'fallback');
+        else registrarAncora('botoesAcao', 'nenhum botão de ação reconhecido', 'ausente');
+        return n;
+    }
+
     function obtainingData(obj) {
         return Object.keys(obj).map(key => ({ url: key, item: obj[key] }));
     }
@@ -132,8 +295,13 @@
     // =====================================================================
     function extrairDadosVendedorAoVivo() {
         try {
-            const linkPerfil = document.querySelector('a[href*="/marketplace/profile/"]');
-            if (!linkPerfil) return null;
+            let linkPerfil = document.querySelector('a[href*="/marketplace/profile/"]');
+            if (linkPerfil) registrarAncora('vendedor', 'href /marketplace/profile/', 'ok');
+            if (!linkPerfil) {
+                linkPerfil = document.querySelector('a[href*="/profile.php?id="], a[href*="/people/"]');
+                if (linkPerfil) registrarAncora('vendedor', 'href de perfil genérico (fallback)', 'fallback');
+            }
+            if (!linkPerfil) { registrarAncora('vendedor', 'link do vendedor não encontrado', 'ausente'); return null; }
 
             const hrefBruto = linkPerfil.getAttribute('href') || '';
             const urlPerfil = hrefBruto.startsWith('http') ? hrefBruto : `https://www.facebook.com${hrefBruto}`;
@@ -226,7 +394,15 @@
     }
 
     function extrairTituloRegex(link, img, textoCard) {
-        if (img && img.alt && img.alt.trim() !== '') return img.alt.trim();
+        if (img && img.alt && img.alt.trim() !== '') {
+            registrarAncora('tituloCard', 'alt da imagem', 'ok');
+            return img.alt.trim();
+        }
+        const rotulo = link && (link.getAttribute('aria-label') || link.getAttribute('title') || '').trim();
+        if (rotulo && rotulo.length > 2 && !/R\$/.test(rotulo)) {
+            registrarAncora('tituloCard', 'aria-label do link (fallback)', 'fallback');
+            return rotulo;
+        }
 
         if (textoCard) {
             const linhas = textoCard.split('\n')
@@ -237,8 +413,12 @@
                     !l.toLowerCase().includes('grátis') &&
                     !l.toLowerCase().includes('patrocinado') &&
                     !extrairLocalizacaoRegex(l));
-            if (linhas.length > 0) return linhas[0];
+            if (linhas.length > 0) {
+                registrarAncora('tituloCard', 'primeira linha útil do card', 'ok');
+                return linhas[0];
+            }
         }
+        registrarAncora('tituloCard', 'título não encontrado no card', 'falhou');
         return 'Anúncio Marketplace';
     }
 
@@ -279,15 +459,16 @@
     // o painel do item tem preço, "Enviar mensagem" e dados do vendedor.
     function selecionarRaizAnuncio(doc) {
         const candidatos = [];
-        doc.querySelectorAll('div[role="dialog"]').forEach(d => candidatos.push(d));
-        const main = doc.querySelector('[role="main"]');
-        if (main) candidatos.push(main);
+        doc.querySelectorAll('div[role="dialog"], [aria-modal="true"]').forEach(d => candidatos.push(d));
+        const main = doc.querySelector('[role="main"], main');
+        if (main && !candidatos.includes(main)) candidatos.push(main);
         let melhor = null, melhorPontos = -1;
         for (const c of candidatos) {
             const texto = c.textContent || '';
             let pontos = 0;
             if (/R\$\s?[\d.,]+/.test(texto)) pontos += 3;
             if (/enviar mensagem|send message/i.test(texto)) pontos += 3;
+            if (doc === document && detectarBotoesAcao(c) > 0) pontos += 2;
             if (/informações do vendedor|detalhes do vendedor|seller information/i.test(texto)) pontos += 3;
             if (/anunciado há|listed/i.test(texto)) pontos += 2;
             for (const h1 of c.querySelectorAll('h1')) {
@@ -295,7 +476,13 @@
             }
             if (pontos > melhorPontos) { melhorPontos = pontos; melhor = c; }
         }
-        return melhor || main || doc.body || doc;
+        const raiz = melhor || main || doc.body || doc;
+        if (doc === document && extrairUrlAberto()) {
+            if (melhor && melhor !== main) registrarAncora('painelAberto', 'dialog pontuado (preço/mensagem/vendedor)', 'ok');
+            else if (main) registrarAncora('painelAberto', 'role=main', 'ok');
+            else registrarAncora('painelAberto', 'só o body da página', 'falhou');
+        }
+        return raiz;
     }
 
     function extrairDadosPorH1(raiz) {
@@ -405,7 +592,29 @@
 
     function extrairPrecoAssertivoDoc(doc, htmlBruto, aoVivo = false, adId = null) {
         const pXPath = extrairPrecoPorXPathEspecifico(doc);
-        if (pXPath) return pXPath;
+        if (pXPath) {
+            if (aoVivo) registrarAncora('precoAberto', 'XPath/classe conhecida', 'ok');
+            return pXPath;
+        }
+        if (aoVivo) {
+            // Semântico: span exato de preço ou aria-label dentro do painel.
+            const raizSem = selecionarRaizAnuncio(doc);
+            for (const el of raizSem.querySelectorAll('span[dir="auto"], span')) {
+                const t = (el.textContent || '').replace(/\u00a0/g, ' ').trim();
+                if (/^R\$\s?[\d.,]+$/.test(t) && !el.closest('a[href*="/marketplace/item/"]')) {
+                    registrarAncora('precoAberto', 'span exato de preço (fallback)', 'fallback');
+                    return formatarETratarPreco(t);
+                }
+            }
+            const rotuloPreco = raizSem.querySelector('[aria-label*="R$"]');
+            if (rotuloPreco) {
+                const p = extrairPrecoRegex(rotuloPreco.getAttribute('aria-label') || '');
+                if (p) {
+                    registrarAncora('precoAberto', 'aria-label com preço (fallback)', 'fallback');
+                    return p;
+                }
+            }
+        }
 
         const raiz = selecionarRaizAnuncio(doc);
         if (aoVivo) {
@@ -1814,7 +2023,7 @@
         if (dentroDoPainelHelper(raiz)) return;
         if (raiz.matches && raiz.matches('a[href*="/marketplace/item/"]')) coletaVendidos.fila.push(raiz);
         if (raiz.querySelectorAll) {
-            raiz.querySelectorAll('a[href*="/marketplace/item/"]').forEach(c => {
+            linksAnuncio(raiz).forEach(c => {
                 if (!dentroDoPainelHelper(c)) coletaVendidos.fila.push(c);
             });
         }
@@ -1835,6 +2044,11 @@
         }, COLETA_LIMITES.debounceMs);
     }
     function processarFilaColeta() {
+        return executarModulo('coleta', 'coleta de vendidos', processarFilaColetaInterna, {
+            aoDesligar: () => { try { pararColetaVendidos('módulo de coleta desligado por erros repetidos'); } catch (_) {} }
+        });
+    }
+    function processarFilaColetaInterna() {
         if (!coletaVendidos.rodando) return;
         const inicioFatia = performance.now();
         let nestaFatia = 0;
@@ -1864,11 +2078,11 @@
             if (!url || coletaVendidos.urlsNestaColeta.has(url)) continue;
             coletaVendidos.urlsNestaColeta.add(url);
             const idxPreco = linhas.findIndex(l => l.includes('R$') || l.toLowerCase().includes('grátis'));
-            const preco = idxPreco >= 0 ? formatarETratarPreco(linhas[idxPreco]) : '';
+            const preco = idxPreco >= 0 ? formatarETratarPreco(linhas[idxPreco]) : extrairPrecoCard(card, linhas.join('\n'));
             // v0.56.0: cidade só no padrão "Cidade, UF"; título pode ter
             // vírgula; card colado numa linha só é descolado no fallback.
             const { titulo, cidade } = analisarLinhasCard(linhas);
-            const img = card.querySelector('img');
+            const img = imagemDoCard(card, card);
             const novo = registrarColetadoEmMemoria(url, {
                 titulo, preco, cidade, status, imagem: img ? img.src : '',
                 query: obterQueryAtualDaUrl()
@@ -2093,7 +2307,7 @@
             <div id="lista-vendidos-banco" style="display: flex; flex-direction: column; gap: 6px;"></div>
         `;
         document.getElementById('btn-coletar-vendidos').onclick = alternarColetaVendidos;
-        document.getElementById('btn-verificar-nao-identificados').onclick = alternarVerificacaoNaoIdentificados;
+        document.getElementById('btn-verificar-nao-identificados').onclick = () => executarModulo('verificacao', 'verificação de não identificados', alternarVerificacaoNaoIdentificados);
         atualizarProgressoVerificacao();
         document.getElementById('btn-abrir-busca-vendidos').onclick = () => {
             const dias = parseInt(document.getElementById('sel-dias-busca-vendidos').value, 10);
@@ -2727,10 +2941,12 @@
             <div id="janela-topo-drag" style="padding: 10px; background: linear-gradient(135deg, #3b0764 0%, #1c1e21 75%); border-bottom: 2px solid #7c3aed; cursor: move; display: flex; justify-content: space-between; align-items: center; user-select: none; flex-shrink: 0;">
                 <span style="font-size: 13px; font-weight: bold; color: #e4e6eb;">🟣 Marketplace Helper <span id="helper-versao" title="Versão instalada do Marketplace Helper" style="font-size: 10px; font-weight: normal; color: #c4b5fd;">v${(typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) ? GM_info.script.version : '?'}</span></span>
                 <span style="display: flex; gap: 4px; align-items: center;">
+                    <button id="btn-saude-helper" title="Saúde dos seletores: clique pra ver quais âncoras do Facebook estão respondendo" style="background: #3a3b3c; border: 1px solid #4c1d95; color: #e4e6eb; font-size: 10px; font-weight: bold; padding: 3px 8px; border-radius: 6px; cursor: pointer;">🟢 seletores OK</button>
                     <button id="btn-exportar-banco" title="Exportar banco completo: baixa um JSON com tudo que o Marketplace Helper salva (filtros, pesquisas, listas, notas, ocultos...)" style="background: #3a3b3c; border: 1px solid #4c1d95; color: #e4e6eb; font-size: 10px; font-weight: bold; padding: 3px 8px; border-radius: 6px; cursor: pointer;">⬇ Banco</button>
                     <button id="btn-minimizar-janela" style="background: none; border: none; color: #b0b3b8; font-size: 14px; cursor: pointer;">⎯</button>
                 </span>
             </div>
+            <div id="helper-saude-detalhes" style="display: none; background: #1c1e21; border-bottom: 1px solid #3e4042; padding: 6px 10px; font-size: 10px; color: #b0b3b8; line-height: 1.5; flex-shrink: 0;"></div>
             <div id="janela-tabs-principais" style="display: flex; background: #18191a; border-bottom: 1px solid #3e4042; flex-shrink: 0;">
                 <button id="tab-main-filtros" style="${estiloTabPrincipal}">Filtros</button>
                 <button id="tab-main-listas" style="${estiloTabPrincipal}">Listas</button>
@@ -2747,7 +2963,7 @@
         let isDragging = false, offsetX = 0, offsetY = 0;
 
         cabecalhoDrag.addEventListener('mousedown', (e) => {
-            if (e.target.id === 'btn-minimizar-janela' || e.target.id === 'btn-exportar-banco') return;
+            if (e.target.id === 'btn-minimizar-janela' || e.target.id === 'btn-exportar-banco' || e.target.id === 'btn-saude-helper') return;
             isDragging = true;
             offsetX = e.clientX - janela.offsetLeft;
             offsetY = e.clientY - janela.offsetTop;
@@ -2789,6 +3005,14 @@
         }).observe(janela);
 
         document.getElementById('btn-exportar-banco').onclick = exportarBancoCompleto;
+        document.getElementById('btn-saude-helper').onclick = () => {
+            const detalhe = document.getElementById('helper-saude-detalhes');
+            if (!detalhe) return;
+            detalhe.style.display = detalhe.style.display === 'none' ? 'block' : 'none';
+            SAUDE_HELPER.assinatura = ''; // força redesenho do detalhe
+            atualizarIndicadorSaude();
+        };
+        atualizarIndicadorSaude();
 
         let minimizado = false;
         document.getElementById('btn-minimizar-janela').onclick = () => {
@@ -2800,6 +3024,8 @@
             if (minimizado) {
                 janela.setAttribute('data-minimizado', 'true');
                 conteudo.style.display = 'none';
+                const detalheSaude = document.getElementById('helper-saude-detalhes');
+                if (detalheSaude) detalheSaude.style.display = 'none';
                 tabsMain.style.display = 'none';
                 subTabs.style.display = 'none';
                 janela.style.height = 'auto';
@@ -2931,12 +3157,16 @@
         const chaveAtual = `${abaPrincipal}_${subAba}`;
         const scroll = chaveAtual === ultimaChaveRenderizada ? conteudo.scrollTop : 0;
 
-        if (abaPrincipal === 'filtros') {
-            renderizarSubAbaFiltros(subAba, conteudo);
-        } else if (abaPrincipal === 'listas') {
-            renderizarSubAbaListas(subAba, conteudo);
-        } else {
-            renderizarAbaAberto(conteudo);
+        const moduloRender = abaPrincipal === 'filtros' ? ['filtrosUi', 'aba Filtros']
+            : abaPrincipal === 'listas' ? ['listas', 'aba Listas']
+            : ['itemAberto', 'aba Item Aberto'];
+        executarModulo(moduloRender[0], moduloRender[1], () => {
+            if (abaPrincipal === 'filtros') renderizarSubAbaFiltros(subAba, conteudo);
+            else if (abaPrincipal === 'listas') renderizarSubAbaListas(subAba, conteudo);
+            else renderizarAbaAberto(conteudo);
+        }, { fallback: undefined });
+        if (moduloSaude(moduloRender[0], moduloRender[1]).desligado && !conteudo.innerHTML) {
+            conteudo.innerHTML = '<p style="color:#f5c542;font-size:11px;">⚠️ Esta aba foi desligada nesta sessão após erros repetidos. As outras abas e os filtros da grade seguem funcionando. Recarregue a página pra tentar de novo.</p>';
         }
 
         ultimaChaveRenderizada = chaveAtual;
@@ -3700,6 +3930,9 @@
     }
 
     function renderizarPainelAvaliacao(urlAberto, itemAtual) {
+        return executarModulo('avaliacao', 'avaliação de compra', () => renderizarPainelAvaliacaoInterna(urlAberto, itemAtual));
+    }
+    function renderizarPainelAvaliacaoInterna(urlAberto, itemAtual) {
         const painel = document.getElementById('painel-avaliacao-compra');
         if (!painel) return;
 
@@ -4072,16 +4305,35 @@
     // Devolve o elemento do cabeçalho distante (já oculto) ou null.
     // Cards depois dele na ordem do documento são os distantes.
     function atualizarSecaoDistante() {
+        return executarModulo('distantes', 'ocultar distantes', atualizarSecaoDistanteInterna, { fallback: null });
+    }
+    function atualizarSecaoDistanteInterna() {
         if (!obterOcultarDistantes()) { restaurarCabecalhoDistante(); return null; }
         let achado = null;
-        const candidatos = document.querySelectorAll('h1, h2, h3, [role="heading"]');
+        const candidatos = document.querySelectorAll('h1, h2, h3, h4, [role="heading"]');
         for (const el of candidatos) {
             if (el.closest('#janela-flutuante-mp')) continue;
             const texto = normalizeText((el.textContent || '').trim());
             if (!texto || texto.length > 120) continue;
             if (PADROES_CABECALHO_DISTANTE.some(re => re.test(texto))) { achado = el; break; }
         }
-        if (!achado) { restaurarCabecalhoDistante(); return null; }
+        if (achado) registrarAncora('distante', 'cabeçalho h1-h4/role=heading', 'ok');
+        if (!achado && Date.now() - (atualizarSecaoDistanteInterna.ultimoFallback || 0) > 10000) {
+            // Fallback semântico por texto, no máximo 1x a cada 10s pra não
+            // varrer span/div da página inteira a cada ciclo.
+            atualizarSecaoDistanteInterna.ultimoFallback = Date.now();
+            for (const el of document.querySelectorAll('span, div')) {
+                if (el.children.length > 0 || el.closest('#janela-flutuante-mp')) continue;
+                const texto = normalizeText((el.textContent || '').trim());
+                if (!texto || texto.length > 120) continue;
+                if (PADROES_CABECALHO_DISTANTE.some(re => re.test(texto))) { achado = el; break; }
+            }
+            if (achado) registrarAncora('distante', 'texto âncora em span/div (fallback)', 'fallback');
+        }
+        if (!achado) {
+            registrarAncora('distante', 'seção distante não presente', 'ausente');
+            restaurarCabecalhoDistante(); return null;
+        }
         if (cabecalhoDistanteOculto !== achado) {
             restaurarCabecalhoDistante();
             // Sobe até o invólucro que só contém o título (sem cards dentro),
@@ -4102,6 +4354,9 @@
     }
 
     function processarAnuncios() {
+        return executarModulo('filtros', 'filtros/ocultar da grade', processarAnunciosInterna);
+    }
+    function processarAnunciosInterna() {
         if (!estaNoMarketplace()) return;
 
         const ocultos = obterOcultos();
@@ -4120,7 +4375,7 @@
         let distantesOcultadosCount = 0;
         const cardsDistantesContados = new Set();
 
-        document.querySelectorAll('a[href*="/marketplace/item/"]').forEach(link => {
+        linksAnuncio(document).forEach(link => {
             if (link.closest('#janela-flutuante-mp')) return;
             const urlCompleta = cleanAdUrl(link.href);
             const cardPai = obterContainerColuna(link);
@@ -4160,7 +4415,7 @@
 
             if (cardPai.getAttribute('data-tm-oculto') === 'true') return;
 
-            const img = link.querySelector('img');
+            const img = imagemDoCard(link, cardPai);
             if (!img) return;
             const imgContainer = img.parentElement;
             if (!imgContainer) return;
@@ -4171,7 +4426,7 @@
                 const t = cardPai.innerText || '';
                 return {
                     titulo: extrairTituloRegex(link, img, t),
-                    preco: extrairPrecoRegex(t),
+                    preco: extrairPrecoCard(cardPai, t),
                     localizacao: extrairLocalizacaoRegex(t),
                     imagem: img.src,
                     query: obterQueryAtualDaUrl(),
@@ -4253,7 +4508,7 @@
             return;
         }
 
-        criarJanelaFlutuante();
+        executarModulo('painel', 'painel flutuante', criarJanelaFlutuante, { limiteErros: Infinity });
         const janela = document.getElementById('janela-flutuante-mp');
         if (janela && janela.style.display === 'none') janela.style.display = 'flex';
 
@@ -4267,9 +4522,8 @@
         processarAnuncios();
         // Intenção do botão "Abrir busca e coletar": cobre navegação SPA do
         // Facebook, em que o script não recarrega ao trocar de página.
-        verificarIntencaoColeta();
-        // Fila de termos: inicia a coleta do termo atual ao cair na busca dele.
-        verificarFilaColeta();
+        executarModulo('coleta', 'coleta de vendidos', () => { verificarIntencaoColeta(); verificarFilaColeta(); });
+        atualizarIndicadorSaude();
     }
 
     let tickAgendado = false;
