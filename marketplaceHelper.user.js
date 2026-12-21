@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.6
+// @version      0.57.7
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal.
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável, com token guardado só no Tampermonkey (nunca no código nem na exportação).
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -15,6 +15,7 @@
 // @connect      facebook.com
 // @connect      fbcdn.net
 // @connect      fbsbx.com
+// @connect      boardview-pj-mobile.vercel.app
 // ==/UserScript==
 
 (function () {
@@ -46,6 +47,13 @@
     const CHAVE_FILA_COLETA = 'fb_mp_fila_coleta_vendidos_v1';
     const CHAVE_CACHE_COLETA = 'fb_mp_cache_coleta_vendidos_v1';
     const CHAVE_OCULTAR_DISTANTES = 'fb_mp_ocultar_distantes_v1';
+    // Sincronização dos salvos (v0.57.7): config só no GM, token nunca no código.
+    const CHAVE_SYNC_ENDPOINT = 'fb_mp_sync_salvos_endpoint_v1';
+    const CHAVE_SYNC_TOKEN = 'fb_mp_sync_salvos_token_v1';
+    const CHAVE_SYNC_AUTO = 'fb_mp_sync_salvos_auto_v1';
+    const CHAVE_SYNC_ULTIMO_HASH = 'fb_mp_sync_salvos_ultimo_hash_v1';
+    const CHAVE_SYNC_ULTIMO_ENVIO = 'fb_mp_sync_salvos_ultimo_envio_v1';
+    const SYNC_ENDPOINT_PADRAO = 'https://boardview-pj-mobile.vercel.app/api/helper-sync';
     const MAX_IMAGENS_CACHE = 600;
 
     // =====================================================================
@@ -1411,7 +1419,13 @@
         if (b && b.itens) return b;
         return { versao: 1, itens: {} };
     }
-    function salvarBanco(banco) { GM_setValue(CHAVE_BANCO, banco); }
+    function salvarBanco(banco) {
+        GM_setValue(CHAVE_BANCO, banco);
+        // v0.57.7: funil central das mudanças do banco (salvar/ocultar/coletar/
+        // verificar/importar passam por aqui via sincronizarBanco/flush) ->
+        // agenda a sincronização dos salvos com debounce. Nunca quebra o Helper.
+        try { agendarSyncSalvos('banco'); } catch (e) { /* sync é acessório */ }
+    }
     function statusDoItemLista(item) {
         if (!item) return 'ativo';
         if (item.vendido === true || (item.historico && item.historico.some(h => h.includes('VENDIDO')))) return 'vendido';
@@ -1813,6 +1827,8 @@
         notificar(v.resumo, stats.motivoParada ? 'info' : 'sucesso', { chave: 'verificacao' });
         renderizarConteudoJanela();
         atualizarProgressoVerificacao();
+        // v0.57.7: estado final da verificação vai pro app da barra lateral.
+        try { agendarSyncSalvos('verificacao'); } catch (e) { /* sync é acessório */ }
     }
 
     // ---- Coletor de vendidos da busca (scrapper integrado) ----
@@ -2436,6 +2452,8 @@
         }
         atualizarProgressoColeta();
         renderizarConteudoJanela();
+        // v0.57.7: estado final da coleta vai pro app da barra lateral.
+        try { agendarSyncSalvos('coleta'); } catch (e) { /* sync é acessório */ }
     }
     let periodoVendidosDias = 30; // padrão alinhado à busca de vendidos (30 dias); 7 só se ele trocar
     function renderizarSubAbaVendidos(conteudo) {
@@ -2986,10 +3004,17 @@
 
     // =====================================================================
     // EXPORTACAO GERAL ORGANIZADA (v53.2)
-    // Baixa um JSON com TODAS as chaves GM salvas, sem exceção.
+    // Baixa um JSON com TODAS as chaves GM salvas (única exceção desde a
+    // v0.57.7: as chaves da sincronização, pra o token nunca vazar).
     // =====================================================================
     const VERSAO_SCRIPT = (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '0.54.0';
-    function exportarBancoCompleto() {
+    // v0.57.7: montagem do pacote separada do download, pra sincronização
+    // reaproveitar exatamente o mesmo formato. incluirBackup=false pula a
+    // leitura de todas as chaves GM (backup bruto/imagens) — é o caminho do
+    // sync enxuto; o padrão (exportação) segue idêntico ao de antes, com uma
+    // única exceção de segurança: as chaves da sincronização (token!) nunca
+    // entram no pacote exportado.
+    function montarPacoteExportacao(incluirBackup = true) {
         const chavesConhecidas = [
             CHAVE_OCULTOS, CHAVE_NOTAS, CHAVE_TERMOS, CHAVE_POS_JANELA,
             CHAVE_APENAS_INTERESSE, CHAVE_IMAGENS, CHAVE_ABA_PRINCIPAL,
@@ -3000,14 +3025,25 @@
             CHAVE_FILTROS_NOMEADOS, CHAVE_FILTRO_NOME_ATUAL, CHAVE_BANCO,
             'fb_mp_avaliacao_compra_config_v1', 'fb_mp_avaliacao_compra_itens_v1'
         ];
-        let chaves = chavesConhecidas.slice();
-        try {
-            if (typeof GM_listValues === 'function') {
-                GM_listValues().forEach(k => { if (!chaves.includes(k)) chaves.push(k); });
-            }
-        } catch (e) { /* segue só com as conhecidas */ }
+        const chavesPrivadasSync = [CHAVE_SYNC_ENDPOINT, CHAVE_SYNC_TOKEN, CHAVE_SYNC_AUTO,
+            CHAVE_SYNC_ULTIMO_HASH, CHAVE_SYNC_ULTIMO_ENVIO];
+        let chaves;
+        if (incluirBackup) {
+            chaves = chavesConhecidas.slice();
+            try {
+                if (typeof GM_listValues === 'function') {
+                    GM_listValues().forEach(k => {
+                        if (!chaves.includes(k) && !chavesPrivadasSync.includes(k)) chaves.push(k);
+                    });
+                }
+            } catch (e) { /* segue só com as conhecidas */ }
+        } else {
+            // Sync enxuto: só o que filtros_e_pesquisas lê; sem varrer o GM inteiro.
+            chaves = [CHAVE_FILTROS_NOMEADOS, CHAVE_FILTRO_NOME_ATUAL, CHAVE_TERMOS, CHAVE_PESQUISAS_SALVAS];
+        }
         const dados = {};
         chaves.forEach(k => {
+            if (chavesPrivadasSync.includes(k)) return; // token nunca sai daqui
             const v = GM_getValue(k, undefined);
             if (v !== undefined) dados[k] = v;
         });
@@ -3078,9 +3114,13 @@
                 termos_exclusao: dados[CHAVE_TERMOS] || '',
                 pesquisas_salvas: dados[CHAVE_PESQUISAS_SALVAS] || {}
             },
-            dados_brutos_backup: dados
+            dados_brutos_backup: incluirBackup ? dados : undefined
         };
-        const dataNome = agora.toISOString().slice(0, 10);
+        return pacote;
+    }
+    function exportarBancoCompleto() {
+        const pacote = montarPacoteExportacao();
+        const dataNome = new Date().toISOString().slice(0, 10);
         const blob = new Blob([JSON.stringify(pacote, null, 2)], { type: 'application/json;charset=utf-8' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
@@ -3088,8 +3128,282 @@
         document.body.appendChild(a);
         a.click();
         setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-        mostrarToast(`Exportação geral pronta:\n${salvos.total} anúncios salvos (${salvos.com_observacao.length} com observação)\n${ocultos.total} anúncios ocultos (${ocultos.com_observacao.length} com observação)\n${Object.keys(bancoUnificado.itens).length} registros no banco unificado`);
+        mostrarToast(`Exportação geral pronta:\n${pacote._meta.total_anuncios_salvos} anúncios salvos (${pacote._meta.salvos_com_observacao} com observação)\n${pacote._meta.total_anuncios_ocultos} anúncios ocultos (${pacote._meta.ocultos_com_observacao} com observação)\n${pacote._meta.total_banco_unificado} registros no banco unificado`);
+        // v0.57.7: exportou = bom momento pra deixar o app da barra lateral em dia.
+        try { agendarSyncSalvos('exportacao'); } catch (e) { /* sync é acessório */ }
     }
+
+
+    // =====================================================================
+    // SINCRONIZAÇÃO AUTOMÁTICA DOS SALVOS (v0.57.7)
+    // Envia o pacote enxuto {_meta, banco_unificado, anuncios_salvos,
+    // anuncios_ocultos} via POST pro endpoint intermediário que alimenta o
+    // app da barra lateral (salvos/ocultos/vendidos), que lê de lá por GET.
+    // Endpoint/token/auto/hash moram SÓ no armazenamento do Tampermonkey —
+    // token nunca no código e nunca na exportação geral. Sem token, o
+    // módulo é inerte: nenhum envio, nenhum ruído; o botão ☁️ abre a
+    // configuração no primeiro clique. Feedback só pela barra de
+    // notificações, chave 'sync-salvos' (progresso vira concluído/erro).
+    // Gatilhos: salvarBanco() (funil do banco) + fim de coleta/verificação
+    // + exportação, tudo com debounce de 20s e intervalo mínimo de 60s
+    // entre envios; rede de segurança: checagem a cada 5 min (pega os
+    // caminhos que gravam notas/ocultos direto no GM sem passar pelo
+    // banco) e uma checagem 30s após abrir a página. Só envia se o hash
+    // do pacote mudou desde o último envio confirmado.
+    // =====================================================================
+    const SYNC_DEBOUNCE_MS = 20000;
+    const SYNC_INTERVALO_MIN_MS = 60000;
+    const SYNC_CHECAGEM_PERIODICA_MS = 5 * 60 * 1000;
+    const SYNC_RETRY_APOS_FALHA_MS = 15 * 60 * 1000;
+    let syncTimer = null;
+    let syncEnviando = false;
+    let syncSuprimirAgendamento = false;
+    let syncUltimaFalhaEm = 0;
+    let syncConfigCache = null;
+
+    function obterConfigSync() {
+        if (!syncConfigCache) {
+            syncConfigCache = {
+                endpoint: GM_getValue(CHAVE_SYNC_ENDPOINT, SYNC_ENDPOINT_PADRAO) || SYNC_ENDPOINT_PADRAO,
+                token: GM_getValue(CHAVE_SYNC_TOKEN, '') || '',
+                // Automático ligado por padrão; sem token não envia nada.
+                auto: GM_getValue(CHAVE_SYNC_AUTO, true) !== false,
+                ultimoHash: GM_getValue(CHAVE_SYNC_ULTIMO_HASH, '') || '',
+                ultimoEnvioEm: GM_getValue(CHAVE_SYNC_ULTIMO_ENVIO, 0) || 0
+            };
+        }
+        return syncConfigCache;
+    }
+    function salvarConfigSync(parcial) {
+        const cfg = obterConfigSync();
+        Object.assign(cfg, parcial);
+        GM_setValue(CHAVE_SYNC_ENDPOINT, cfg.endpoint);
+        GM_setValue(CHAVE_SYNC_TOKEN, cfg.token);
+        GM_setValue(CHAVE_SYNC_AUTO, cfg.auto);
+        GM_setValue(CHAVE_SYNC_ULTIMO_HASH, cfg.ultimoHash);
+        GM_setValue(CHAVE_SYNC_ULTIMO_ENVIO, cfg.ultimoEnvioEm);
+        return cfg;
+    }
+    // FNV-1a 32 bits + tamanho: basta pra detectar mudança do pacote.
+    // O pacote pode ter MBs; o hash roda sobre a string já montada pro
+    // envio (uma passada linear, sem montar nada a mais).
+    function hashSync(texto) {
+        let h = 0x811c9dc5;
+        for (let i = 0; i < texto.length; i++) {
+            h ^= texto.charCodeAt(i);
+            h = Math.imul(h, 0x01000193);
+        }
+        return texto.length + ':' + (h >>> 0).toString(16);
+    }
+    function montarPacoteSync() {
+        // Montar chama sincronizarBanco() -> salvarBanco() -> agendarSyncSalvos():
+        // suprime pra checagem não reagendar a si mesma em loop.
+        syncSuprimirAgendamento = true;
+        try {
+            const completo = montarPacoteExportacao(false);
+            // Enxuga pro que o app Salvos realmente lê, sem mudar o resultado
+            // lá: salvos/ocultos só com "todos" (por_categoria/com_observacao
+            // são duplicação do formato de exportação) e banco só com itens
+            // não-ativos (viram "coletado" no app) ou que enriquecem um
+            // salvo/oculto. Banco ativo fora das listas o app ignora — e é
+            // ele que estouraria o limite de corpo da Vercel (~4,5 MB).
+            const urlsListas = new Set();
+            [completo.anuncios_salvos, completo.anuncios_ocultos].forEach(l => {
+                ((l && l.todos) || []).forEach(i => { if (i && i.url) urlsListas.add(i.url); });
+            });
+            const itensBanco = {};
+            const itens = (completo.banco_unificado && completo.banco_unificado.itens) || {};
+            Object.entries(itens).forEach(([url, r]) => {
+                if (urlsListas.has(url) || (r && r.status && r.status !== 'ativo')) itensBanco[url] = r;
+            });
+            const enxugar = (l) => ({ total: (l && l.total) || 0, todos: (l && l.todos) || [] });
+            return {
+                _meta: completo._meta,
+                banco_unificado: { itens: itensBanco },
+                anuncios_salvos: enxugar(completo.anuncios_salvos),
+                anuncios_ocultos: enxugar(completo.anuncios_ocultos)
+            };
+        } finally {
+            syncSuprimirAgendamento = false;
+        }
+    }
+    function agendarSyncSalvos(motivo) {
+        try {
+            if (syncSuprimirAgendamento) return;
+            const cfg = obterConfigSync();
+            if (!cfg.token || !cfg.auto) return;
+            let espera = SYNC_DEBOUNCE_MS;
+            if (cfg.ultimoEnvioEm) {
+                const desdeUltimo = Date.now() - cfg.ultimoEnvioEm;
+                if (desdeUltimo < SYNC_INTERVALO_MIN_MS) {
+                    espera = Math.max(espera, SYNC_INTERVALO_MIN_MS - desdeUltimo);
+                }
+            }
+            if (syncUltimaFalhaEm) {
+                const desdeFalha = Date.now() - syncUltimaFalhaEm;
+                if (desdeFalha < SYNC_RETRY_APOS_FALHA_MS) {
+                    espera = Math.max(espera, SYNC_RETRY_APOS_FALHA_MS - desdeFalha);
+                }
+            }
+            clearTimeout(syncTimer);
+            syncTimer = setTimeout(() => enviarSyncSalvos('auto'), espera);
+        } catch (e) { /* sync nunca quebra o Helper */ }
+    }
+    // origem: 'manual' (botão/menu) | 'configuracao' | 'auto' | 'periodico'.
+    // Manual/configuração furam o intervalo mínimo e avisam quando pulam;
+    // automático/periódico pulam em silêncio e respeitam o retry pós-falha.
+    function enviarSyncSalvos(origem) {
+        try {
+            const cfg = obterConfigSync();
+            const manual = origem === 'manual' || origem === 'configuracao';
+            if (!cfg.token) {
+                if (manual) {
+                    notificar('☁️ Sincronização sem token configurado — nada enviado. Configure pelo botão ☁️ ou pelo menu do Tampermonkey.', 'info', { chave: 'sync-salvos' });
+                }
+                return;
+            }
+            if (syncEnviando) {
+                if (manual) notificar('☁️ Sincronização já em andamento…', 'progresso', { chave: 'sync-salvos' });
+                return;
+            }
+            if (!manual && syncUltimaFalhaEm && Date.now() - syncUltimaFalhaEm < SYNC_RETRY_APOS_FALHA_MS) return;
+            const pacote = montarPacoteSync();
+            const corpo = JSON.stringify(pacote);
+            // exportado_em muda a cada montagem: fora do hash, senão nunca pula.
+            const hash = hashSync(corpo.replace(/"exportado_em":"[^"]*"/, '"exportado_em":""'));
+            if (hash === cfg.ultimoHash) {
+                if (manual) {
+                    notificar(`☁️ Salvos já sincronizados, sem mudança desde ${cfg.ultimoEnvioEm ? horaNotif(cfg.ultimoEnvioEm) : 'o último envio'}: ${pacote.anuncios_salvos.total} salvos · ${pacote.anuncios_ocultos.total} ocultos.`, 'info', { chave: 'sync-salvos' });
+                }
+                return;
+            }
+            syncEnviando = true;
+            const totalSalvos = pacote.anuncios_salvos.total;
+            const totalOcultos = pacote.anuncios_ocultos.total;
+            notificar(`☁️ Sincronizando salvos… ${totalSalvos} salvos · ${totalOcultos} ocultos`, 'progresso', { chave: 'sync-salvos' });
+            GM_xmlhttpRequest({
+                method: 'POST',
+                url: cfg.endpoint,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + cfg.token
+                },
+                data: corpo,
+                timeout: 30000,
+                onload: (resp) => {
+                    syncEnviando = false;
+                    try {
+                        if (resp.status >= 200 && resp.status < 300) {
+                            syncUltimaFalhaEm = 0;
+                            salvarConfigSync({ ultimoHash: hash, ultimoEnvioEm: Date.now() });
+                            notificar(`☁️ Salvos sincronizados às ${horaNotif(Date.now())}: ${totalSalvos} salvos · ${totalOcultos} ocultos.`, 'sucesso', { chave: 'sync-salvos' });
+                        } else if (resp.status === 401 || resp.status === 403) {
+                            syncUltimaFalhaEm = Date.now();
+                            notificar(`☁️ Token de sincronização recusado (HTTP ${resp.status}) — confira o token na configuração. Nada foi sincronizado.`, 'erro', { chave: 'sync-salvos' });
+                        } else {
+                            syncUltimaFalhaEm = Date.now();
+                            notificar(`☁️ Falha na sincronização: HTTP ${resp.status}${resp.statusText ? ' ' + resp.statusText : ''}. Tenta de novo sozinho mais tarde.`, 'erro', { chave: 'sync-salvos' });
+                        }
+                    } catch (e) { /* feedback nunca quebra o Helper */ }
+                },
+                onerror: (resp) => {
+                    syncEnviando = false;
+                    syncUltimaFalhaEm = Date.now();
+                    try {
+                        notificar(`☁️ Falha de rede na sincronização${resp && resp.error ? ': ' + resp.error : ''}. Tenta de novo sozinho mais tarde.`, 'erro', { chave: 'sync-salvos' });
+                    } catch (e) { /* feedback nunca quebra o Helper */ }
+                },
+                ontimeout: () => {
+                    syncEnviando = false;
+                    syncUltimaFalhaEm = Date.now();
+                    try {
+                        notificar('☁️ Sincronização sem resposta em 30s (timeout). Tenta de novo sozinho mais tarde.', 'erro', { chave: 'sync-salvos' });
+                    } catch (e) { /* feedback nunca quebra o Helper */ }
+                }
+            });
+        } catch (e) {
+            syncEnviando = false;
+            try {
+                notificar('☁️ Erro ao preparar a sincronização: ' + (e && e.message ? e.message : e), 'erro', { chave: 'sync-salvos' });
+            } catch (_) { /* feedback nunca quebra o Helper */ }
+        }
+    }
+    function sincronizarSalvosAgora(origem) {
+        try {
+            const cfg = obterConfigSync();
+            // Primeiro clique no botão sem token: abre a configuração e,
+            // se ele salvar um token, já envia na sequência.
+            if (!cfg.token && origem === 'botao') {
+                if (configurarSyncSalvos()) enviarSyncSalvos('configuracao');
+                return;
+            }
+            enviarSyncSalvos('manual');
+        } catch (e) { /* sync nunca quebra o Helper */ }
+    }
+    // Retorna true se ficou um token configurado. prompt() só aqui, na
+    // configuração — o resto do feedback é a barra de notificações.
+    function configurarSyncSalvos() {
+        try {
+            const cfg = obterConfigSync();
+            const endpoint = prompt('☁️ Endpoint de sincronização dos salvos (POST):', cfg.endpoint || SYNC_ENDPOINT_PADRAO);
+            if (endpoint === null) {
+                notificar('☁️ Configuração de sincronização cancelada — nada mudou.', 'info', { chave: 'sync-salvos' });
+                return false;
+            }
+            const endpointLimpo = endpoint.trim();
+            if (!/^https:\/\//i.test(endpointLimpo)) {
+                notificar('☁️ Endpoint recusado: precisa começar com https:// (token não viaja sem criptografia). Nada mudou.', 'erro', { chave: 'sync-salvos' });
+                return false;
+            }
+            const digitado = prompt(
+                '☁️ Token de sincronização (fica guardado só no Tampermonkey):\n' +
+                '• cole o token pra salvar/trocar\n' +
+                '• deixe vazio pra manter o atual' + (cfg.token ? ' (já existe um)' : ' (nenhum configurado ainda)') + '\n' +
+                '• digite - pra apagar o token e desligar o envio', '');
+            if (digitado === null) {
+                notificar('☁️ Configuração de sincronização cancelada — nada mudou.', 'info', { chave: 'sync-salvos' });
+                return false;
+            }
+            let token = cfg.token;
+            const t = digitado.trim();
+            if (t === '-') token = '';
+            else if (t) token = t;
+            // Configuração nova zera o hash: próximo envio é garantido,
+            // mesmo que o conteúdo não tenha mudado.
+            salvarConfigSync({ endpoint: endpointLimpo, token: token, ultimoHash: '' });
+            notificar(token
+                ? '☁️ Sincronização configurada — token guardado só no Tampermonkey.'
+                : '☁️ Token apagado — sincronização desligada até configurar de novo.',
+                token ? 'sucesso' : 'info', { chave: 'sync-salvos' });
+            return !!token;
+        } catch (e) {
+            return false;
+        }
+    }
+    function alternarSyncAutomatico() {
+        try {
+            const cfg = obterConfigSync();
+            salvarConfigSync({ auto: !cfg.auto });
+            notificar(cfg.auto
+                ? '☁️ Sincronização automática ligada: envia ~20s depois da última mudança, só se o conteúdo mudou.'
+                : '☁️ Sincronização automática desligada: só envia pelo botão ☁️ ou pelo menu do Tampermonkey.',
+                'info', { chave: 'sync-salvos' });
+            if (cfg.auto) agendarSyncSalvos('ligou-auto');
+        } catch (e) { /* sync nunca quebra o Helper */ }
+    }
+    // Rede de segurança + partida: checagem periódica de 5 min e uma 30s
+    // após abrir a página (pega mudança de outra sessão/envio que falhou).
+    // Sem token ou com automático desligado, não monta pacote nenhum.
+    try {
+        const checarSyncPeriodico = () => {
+            try {
+                const cfg = obterConfigSync();
+                if (cfg.token && cfg.auto) enviarSyncSalvos('periodico');
+            } catch (e) { /* sync nunca quebra o Helper */ }
+        };
+        setInterval(checarSyncPeriodico, SYNC_CHECAGEM_PERIODICA_MS);
+        setTimeout(checarSyncPeriodico, 30000);
+    } catch (e) { /* sync nunca quebra o Helper */ }
 
     // =====================================================================
     // JANELA FLUTUANTE
@@ -3144,6 +3458,7 @@
                 <span style="font-size: 13px; font-weight: bold; color: #e4e6eb;">🟣 Marketplace Helper <span id="helper-versao" title="Versão instalada do Marketplace Helper" style="font-size: 10px; font-weight: normal; color: #c4b5fd;">v${(typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) ? GM_info.script.version : '?'}</span></span>
                 <span style="display: flex; gap: 4px; align-items: center;">
                     <button id="btn-saude-helper" title="Saúde dos seletores: clique pra ver quais âncoras do Facebook estão respondendo" style="background: #3a3b3c; border: 1px solid #4c1d95; color: #e4e6eb; font-size: 10px; font-weight: bold; padding: 3px 8px; border-radius: 6px; cursor: pointer;">🟢 seletores OK</button>
+                    <button id="btn-sync-salvos" title="☁️ Sincronizar salvos/ocultos/vendidos com o app da barra lateral: clique pra enviar agora (sem token configurado, abre a configuração)" style="background: #3a3b3c; border: 1px solid #4c1d95; color: #e4e6eb; font-size: 10px; font-weight: bold; padding: 3px 8px; border-radius: 6px; cursor: pointer;">☁️</button>
                     <button id="btn-exportar-banco" title="Exportar banco completo: baixa um JSON com tudo que o Marketplace Helper salva (filtros, pesquisas, listas, notas, ocultos...)" style="background: #3a3b3c; border: 1px solid #4c1d95; color: #e4e6eb; font-size: 10px; font-weight: bold; padding: 3px 8px; border-radius: 6px; cursor: pointer;">⬇ Banco</button>
                     <button id="btn-minimizar-janela" style="background: none; border: none; color: #b0b3b8; font-size: 14px; cursor: pointer;">⎯</button>
                 </span>
@@ -3172,7 +3487,7 @@
         let isDragging = false, offsetX = 0, offsetY = 0;
 
         cabecalhoDrag.addEventListener('mousedown', (e) => {
-            if (e.target.id === 'btn-minimizar-janela' || e.target.id === 'btn-exportar-banco' || e.target.id === 'btn-saude-helper') return;
+            if (e.target.id === 'btn-minimizar-janela' || e.target.id === 'btn-exportar-banco' || e.target.id === 'btn-saude-helper' || e.target.id === 'btn-sync-salvos') return;
             isDragging = true;
             offsetX = e.clientX - janela.offsetLeft;
             offsetY = e.clientY - janela.offsetTop;
@@ -3214,6 +3529,7 @@
         }).observe(janela);
 
         document.getElementById('btn-exportar-banco').onclick = exportarBancoCompleto;
+        document.getElementById('btn-sync-salvos').onclick = () => sincronizarSalvosAgora('botao');
         document.getElementById('btn-saude-helper').onclick = () => {
             const detalhe = document.getElementById('helper-saude-detalhes');
             if (!detalhe) return;
@@ -4896,6 +5212,11 @@
 
     if (typeof GM_registerMenuCommand === 'function') {
         GM_registerMenuCommand('⬇ Exportar banco de dados completo', exportarBancoCompleto);
+        GM_registerMenuCommand('☁️ Sincronizar salvos agora', () => sincronizarSalvosAgora('menu'));
+        GM_registerMenuCommand('☁️ Configurar sincronização (token)', () => {
+            if (configurarSyncSalvos()) enviarSyncSalvos('configuracao');
+        });
+        GM_registerMenuCommand('☁️ Ligar/desligar sincronização automática', alternarSyncAutomatico);
         GM_registerMenuCommand('🧹 Limpar cache de miniaturas', () => {
             GM_setValue(CHAVE_IMAGENS, {});
             cacheImg = {};
