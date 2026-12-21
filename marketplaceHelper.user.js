@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.5
+// @version      0.57.6
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) e feedback em toast visual que some sozinho, sem alert bloqueante.
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal.
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -48,28 +48,131 @@
     const CHAVE_OCULTAR_DISTANTES = 'fb_mp_ocultar_distantes_v1';
     const MAX_IMAGENS_CACHE = 600;
 
-    // Toast de feedback: entra, fica ~2,5s e some sozinho (sem alert bloqueante)
-    function mostrarToast(mensagem) {
+    // =====================================================================
+    // ÁREA GERAL DE NOTIFICAÇÕES (v0.57.6): barra fixa no topo do painel,
+    // tipo barra de notificações do Android — lugar único do feedback de
+    // tudo que ele faz no Helper (salvar, ocultar, excluir, importar,
+    // exportar, coleta, verificação, atualização, erro de módulo).
+    // A barra mostra a última ação/estado; clique expande o histórico da
+    // sessão (últimas 20) com botão de limpar. Substitui o toast de canto
+    // da v0.57.5: sem duplicar ruído, sem bloquear clique, sem roubar foco.
+    // Estado em andamento usa "chave" fixa: a mesma entrada é atualizada
+    // com o progresso e vira concluído no fim, sem empilhar dezenas.
+    // =====================================================================
+    const NOTIFICACOES = [];
+    const NOTIF_MAX = 20;
+    const NOTIF_TIPOS = {
+        sucesso:   { icone: '✅', cor: '#31a24c' },
+        info:      { icone: '🔔', cor: '#a78bfa' },
+        erro:      { icone: '⚠️', cor: '#e53935' },
+        progresso: { icone: '⏳', cor: '#e6a100' }
+    };
+    let notifHistoricoAberto = false;
+
+    function horaNotif(ts) {
+        const d = new Date(ts);
+        const p = (n) => String(n).padStart(2, '0');
+        return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+    }
+
+    // Registra (ou atualiza, se a chave já existe) uma notificação.
+    // tipo: sucesso | info | erro | progresso. opcoes.chave agrupa estados
+    // em andamento (coleta, verificação, atualização em lote).
+    function notificar(mensagem, tipo = 'info', opcoes = {}) {
         try {
-            let caixa = document.getElementById('tm-helper-toasts');
-            if (!caixa) {
-                caixa = document.createElement('div');
-                caixa.id = 'tm-helper-toasts';
-                caixa.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483647;display:flex;flex-direction:column;gap:8px;pointer-events:none;max-width:min(360px,90vw);';
-                document.body.appendChild(caixa);
+            const texto = String(mensagem == null ? '' : mensagem).trim();
+            if (!texto) return;
+            const chave = opcoes.chave || null;
+            let entrada = chave ? NOTIFICACOES.find(n => n.chave === chave) : null;
+            if (entrada) {
+                entrada.texto = texto;
+                entrada.tipo = NOTIF_TIPOS[tipo] ? tipo : 'info';
+                entrada.quando = Date.now();
+                // Sobe pro topo: é a ação atual dele.
+                NOTIFICACOES.splice(NOTIFICACOES.indexOf(entrada), 1);
+                NOTIFICACOES.unshift(entrada);
+            } else {
+                NOTIFICACOES.unshift({
+                    texto,
+                    tipo: NOTIF_TIPOS[tipo] ? tipo : 'info',
+                    chave,
+                    quando: Date.now()
+                });
+                if (NOTIFICACOES.length > NOTIF_MAX) NOTIFICACOES.length = NOTIF_MAX;
             }
-            const el = document.createElement('div');
-            el.textContent = String(mensagem);
-            el.style.cssText = 'background:rgba(24,18,38,.96);color:#f3efff;border:1px solid #7c3aed;border-left:4px solid #7c3aed;border-radius:10px;padding:10px 14px;font:13px/1.45 system-ui,sans-serif;white-space:pre-line;box-shadow:0 8px 24px rgba(0,0,0,.45);opacity:0;transform:translateY(8px);transition:opacity .25s ease,transform .25s ease;';
-            caixa.appendChild(el);
-            requestAnimationFrame(() => { el.style.opacity = '1'; el.style.transform = 'translateY(0)'; });
-            const duracao = String(mensagem).length > 90 ? 4500 : 2500;
-            setTimeout(() => {
-                el.style.opacity = '0';
-                el.style.transform = 'translateY(8px)';
-                setTimeout(() => el.remove(), 300);
-            }, duracao);
-        } catch (e) { /* feedback nunca pode quebrar o Helper */ }
+            renderizarNotificacoes();
+        } catch (e) { /* notificação nunca pode quebrar o Helper */ }
+    }
+
+    function renderizarNotificacoes() {
+        const barra = document.getElementById('helper-notif-barra');
+        if (!barra) return; // painel ainda não criado: fica na fila da sessão
+        const ultima = NOTIFICACOES[0];
+        const iconeEl = document.getElementById('helper-notif-icone');
+        const textoEl = document.getElementById('helper-notif-texto');
+        const horaEl = document.getElementById('helper-notif-hora');
+        const setaEl = document.getElementById('helper-notif-seta');
+        if (ultima) {
+            const t = NOTIF_TIPOS[ultima.tipo] || NOTIF_TIPOS.info;
+            if (iconeEl) iconeEl.textContent = t.icone;
+            if (textoEl) {
+                // Barra é uma linha: primeira linha da mensagem, resto no histórico.
+                textoEl.textContent = ultima.texto.split('\n')[0];
+                textoEl.title = ultima.texto;
+            }
+            if (horaEl) horaEl.textContent = horaNotif(ultima.quando);
+            barra.style.borderLeftColor = t.cor;
+        } else {
+            if (iconeEl) iconeEl.textContent = '🔔';
+            if (textoEl) { textoEl.textContent = 'Nenhuma notificação nesta sessão'; textoEl.title = ''; }
+            if (horaEl) horaEl.textContent = '';
+            barra.style.borderLeftColor = '#7c3aed';
+        }
+        if (setaEl) setaEl.textContent = notifHistoricoAberto ? '▴' : '▾';
+        const hist = document.getElementById('helper-notif-historico');
+        if (!hist) return;
+        hist.style.display = notifHistoricoAberto ? 'block' : 'none';
+        if (!notifHistoricoAberto) return;
+        hist.textContent = '';
+        if (!NOTIFICACOES.length) {
+            const vazio = document.createElement('div');
+            vazio.textContent = 'Nada por aqui ainda — salvar, ocultar, importar, coletar… tudo aparece nesta área.';
+            vazio.style.cssText = 'color:#b0b3b8;';
+            hist.appendChild(vazio);
+            return;
+        }
+        NOTIFICACOES.forEach(n => {
+            const t = NOTIF_TIPOS[n.tipo] || NOTIF_TIPOS.info;
+            const linha = document.createElement('div');
+            linha.style.cssText = 'display:flex;gap:6px;align-items:flex-start;padding:3px 0;border-bottom:1px solid #2c2d2e;';
+            const ic = document.createElement('span'); ic.textContent = t.icone;
+            const tx = document.createElement('span');
+            tx.textContent = n.texto;
+            tx.style.cssText = 'flex:1;white-space:pre-line;word-break:break-word;';
+            const hr = document.createElement('span');
+            hr.textContent = horaNotif(n.quando);
+            hr.style.cssText = 'color:#8a8d91;font-size:9px;white-space:nowrap;padding-top:1px;';
+            linha.appendChild(ic); linha.appendChild(tx); linha.appendChild(hr);
+            hist.appendChild(linha);
+        });
+        const limpar = document.createElement('button');
+        limpar.textContent = '🧹 Limpar notificações';
+        limpar.style.cssText = 'margin-top:6px;background:#3a3b3c;border:1px solid #4c1d95;color:#e4e6eb;font-size:10px;font-weight:bold;padding:3px 8px;border-radius:6px;cursor:pointer;';
+        limpar.onclick = (e) => {
+            e.stopPropagation();
+            NOTIFICACOES.length = 0;
+            renderizarNotificacoes();
+        };
+        hist.appendChild(limpar);
+    }
+
+    // Compatibilidade: os feedbacks que eram toast (v0.57.5) agora caem na
+    // barra de notificações. Tipo inferido quando quem chama não informa.
+    function mostrarToast(mensagem, tipo) {
+        const texto = String(mensagem || '');
+        const inferido = tipo || (/inválid|erro|falh/i.test(texto) ? 'erro'
+            : /^(selecione|nenhum|nenhuma)/i.test(texto.trim()) ? 'info' : 'sucesso');
+        notificar(texto, inferido);
     }
 
     function obterOcultos() { return GM_getValue(CHAVE_OCULTOS, {}); }
@@ -184,6 +287,7 @@
             if (m.errosSeguidos >= limite && !m.desligado) {
                 m.desligado = true;
                 console.warn(`[Marketplace Helper] módulo ${rotulo} desligado nesta sessão após erros repetidos.`);
+                notificar(`Módulo ${rotulo} desligado nesta sessão após erros repetidos (${m.ultimoErro}). O resto do Helper continua.`, 'erro');
                 if (opcoes.aoDesligar) { try { opcoes.aoDesligar(); } catch (_) {} }
             }
             atualizarIndicadorSaude();
@@ -292,22 +396,54 @@
         return '';
     }
 
-    // Botões de ação do anúncio aberto: aria-label -> texto visível.
+    // Botões de ação do anúncio aberto. No DOM real (print do Pedro):
+    // "Enviar mensagem" é botão largo com ícone + texto, Salvar é ícone
+    // de marcador, Compartilhar é seta e há "..." — os de ícone podem
+    // não ter aria-label nem texto. Reconhecimento em camadas:
+    // 1) aria-label/title do botão ou de filho (svg/img);
+    // 2) texto visível curto ("Enviar mensagem", "Fazer oferta"...);
+    // 3) fileira de ações: achou o botão de mensagem, os botões-ícone
+    //    irmãos na mesma fileira (marcador/seta/"...") contam como ação
+    //    — sem botão de mensagem por perto, ícone sozinho NÃO conta
+    //    (evita falso positivo com qualquer botão de ícone da página).
     const RE_BOTAO_ACAO = /enviar mensagem|send message|salvar|save|compartilhar|share|fazer oferta|make offer/i;
+    const RE_BOTAO_MENSAGEM = /enviar mensagem|send message/i;
+    function rotuloBotao(el) {
+        const partes = [el.getAttribute('aria-label'), el.getAttribute('title')];
+        el.querySelectorAll('[aria-label], img[alt], svg[aria-label]').forEach(f => {
+            partes.push(f.getAttribute('aria-label'), f.getAttribute('alt'), f.getAttribute('title'));
+        });
+        return partes.filter(Boolean).join(' ');
+    }
     function detectarBotoesAcao(raiz) {
         if (!raiz || !raiz.querySelectorAll) return 0;
-        let n = 0;
-        raiz.querySelectorAll('[role="button"], button, a[aria-label]').forEach(el => {
-            if (RE_BOTAO_ACAO.test(el.getAttribute('aria-label') || '')) n++;
-        });
-        if (n) { registrarAncora('botoesAcao', 'aria-label de ação', 'ok'); return n; }
-        raiz.querySelectorAll('[role="button"], button').forEach(el => {
-            const t = (el.textContent || '').trim();
-            if (t.length <= 30 && RE_BOTAO_ACAO.test(t)) n++;
-        });
-        if (n) registrarAncora('botoesAcao', 'texto do botão (fallback)', 'fallback');
-        else registrarAncora('botoesAcao', 'nenhum botão de ação reconhecido', 'ausente');
-        return n;
+        const botoes = Array.from(raiz.querySelectorAll('[role="button"], button, a[aria-label]'))
+            .filter(el => !el.closest('#janela-flutuante-mp'));
+        let porRotulo = 0, porTexto = 0, btnMensagem = null;
+        for (const el of botoes) {
+            const rotulo = rotuloBotao(el);
+            const texto = (el.textContent || '').replace(/\s+/g, ' ').trim();
+            if (RE_BOTAO_ACAO.test(rotulo)) porRotulo++;
+            else if (texto.length <= 30 && RE_BOTAO_ACAO.test(texto)) porTexto++;
+            if (!btnMensagem && (RE_BOTAO_MENSAGEM.test(rotulo) ||
+                (texto.length <= 30 && RE_BOTAO_MENSAGEM.test(texto)))) btnMensagem = el;
+        }
+        if (porRotulo) { registrarAncora('botoesAcao', 'aria-label de ação', 'ok'); return porRotulo + porTexto; }
+        if (porTexto) { registrarAncora('botoesAcao', 'texto do botão (Enviar mensagem etc.)', 'ok'); return porTexto; }
+        if (btnMensagem) {
+            // Fileira de ações: sobe até o ancestral que reúne o botão de
+            // mensagem e os ícones vizinhos, sem sair do painel do item.
+            let fileira = btnMensagem.parentElement, icones = 0;
+            for (let nivel = 0; nivel < 4 && fileira && fileira !== raiz; nivel++, fileira = fileira.parentElement) {
+                const vizinhos = Array.from(fileira.querySelectorAll('[role="button"], button'))
+                    .filter(el => el !== btnMensagem && !el.contains(btnMensagem) && !btnMensagem.contains(el));
+                if (vizinhos.length >= 1 && vizinhos.length <= 5) { icones = vizinhos.length; break; }
+            }
+            registrarAncora('botoesAcao', `fileira de ações junto ao Enviar mensagem (+${icones} ícone(s))`, 'ok');
+            return 1 + icones;
+        }
+        registrarAncora('botoesAcao', 'nenhum botão de ação reconhecido', 'ausente');
+        return 0;
     }
 
     function obtainingData(obj) {
@@ -492,7 +628,7 @@
             let pontos = 0;
             if (/R\$\s?[\d.,]+/.test(texto)) pontos += 3;
             if (/enviar mensagem|send message/i.test(texto)) pontos += 3;
-            if (doc === document && detectarBotoesAcao(c) > 0) pontos += 2;
+            if (/fazer oferta|make offer|compartilhar|share/i.test(texto)) pontos += 1;
             if (/informações do vendedor|detalhes do vendedor|seller information/i.test(texto)) pontos += 3;
             if (/anunciado há|listed/i.test(texto)) pontos += 2;
             for (const h1 of c.querySelectorAll('h1')) {
@@ -501,6 +637,7 @@
             if (pontos > melhorPontos) { melhorPontos = pontos; melhor = c; }
         }
         const raiz = melhor || main || doc.body || doc;
+        if (doc === document && extrairUrlAberto()) detectarBotoesAcao(raiz);
         if (doc === document && extrairUrlAberto()) {
             if (melhor && melhor !== main) registrarAncora('painelAberto', 'dialog pontuado (preço/mensagem/vendedor)', 'ok');
             else if (main) registrarAncora('painelAberto', 'role=main', 'ok');
@@ -1604,13 +1741,18 @@
     }
     async function alternarVerificacaoNaoIdentificados() {
         const v = verificacaoNaoIdentificados;
-        if (v.rodando) { v.parar = true; return; }
+        if (v.rodando) {
+            v.parar = true;
+            notificar('Parando a verificação de não identificados…', 'progresso', { chave: 'verificacao' });
+            return;
+        }
         const chkForcar = document.getElementById('chk-reverificar-nao-identificados');
         const forcar = !!(chkForcar && chkForcar.checked);
         const alvos = naoIdentificadosVendidos(periodoVendidosDias, forcar)
             .slice(0, VERIFICACAO_LIMITES.tetoSessao);
         if (!alvos.length) {
             v.resumo = 'Nenhum não identificado pendente no período — tudo já verificado ou classificado.';
+            notificar(v.resumo, 'info', { chave: 'verificacao' });
             atualizarProgressoVerificacao();
             return;
         }
@@ -1619,6 +1761,7 @@
         Object.assign(v, { rodando: true, parar: false, total: alvos.length, feitos: 0,
             resgatados: 0, naoCelulares: 0, semModelo: 0, semDescricao: 0, erros: 0, resumo: '' });
         atualizarProgressoVerificacao();
+        notificar(`Verificando não identificados… 0/${alvos.length}`, 'progresso', { chave: 'verificacao' });
         let desdeUltimaGravacao = 0;
         const stats = await processarFilaVerificacao(alvos, {
             buscar: (r) => buscarDescricaoItem(r.url),
@@ -1655,6 +1798,8 @@
                     salvarBanco(banco); desdeUltimaGravacao = 0;
                 }
                 atualizarProgressoVerificacao();
+                notificar(`Verificando não identificados… ${v.feitos}/${v.total} · ${v.resgatados} com modelo`,
+                    'progresso', { chave: 'verificacao' });
             }
         });
         salvarBanco(banco);
@@ -1665,6 +1810,7 @@
             `${stats.naoCelulares} não-celulares · ${stats.semModelo} seguem sem modelo · ` +
             `${stats.semDescricao} sem descrição utilizável nessa via · ${stats.erros} erros. ` +
             `Restam ${restantes} não identificados no período.`;
+        notificar(v.resumo, stats.motivoParada ? 'info' : 'sucesso', { chave: 'verificacao' });
         renderizarConteudoJanela();
         atualizarProgressoVerificacao();
     }
@@ -1928,6 +2074,7 @@
             if (coletaVendidos.rodando) { pararColetaVendidos('parada manual'); return; }
             salvarFilaColeta(null);
             coletaVendidos.filaResumo = 'Fila de termos parada.';
+            notificar('Fila de termos parada.', 'info', { chave: 'coleta' });
             atualizarProgressoColeta();
             renderizarConteudoJanela();
             return;
@@ -1936,6 +2083,7 @@
         if (!termos.length) {
             const el = document.getElementById('coleta-progresso');
             if (el) el.textContent = '⚠️ Informe ao menos um termo pra fila (um por linha).';
+            notificar('Informe ao menos um termo pra fila de coleta (um por linha).', 'erro');
             return;
         }
         GM_setValue(CHAVE_TERMOS_COLETA, termos);
@@ -1950,11 +2098,13 @@
             salvarFilaColeta(null);
             coletaVendidos.filaResumo = 'Fila: todos os termos já estão cobertos pelo cache de coleta — nada a recoletar. ' +
                 'Marque "forçar recoletar tudo" se quiser repetir.\n' + fila.avisos.join('\n');
+            notificar('Fila de coleta: todos os termos já cobertos pelo cache — nada a recoletar.', 'info', { chave: 'coleta' });
             atualizarProgressoColeta();
             renderizarConteudoJanela();
             return;
         }
         salvarFilaColeta(fila);
+        notificar(`Fila de coleta iniciada: ${fila.termos.length} termo(s), ${fila.dias} dias.`, 'progresso', { chave: 'coleta' });
         const urlAlvo = montarUrlBuscaVendidos(fila.diasBuscaAtual, fila.termos[fila.indice]);
         if (mesmaBuscaVendidos(urlAlvo, window.location.href) && paginaEhBuscaMarketplace()) {
             atualizarProgressoColeta();
@@ -2169,6 +2319,10 @@
             else if (coletaVendidos.filaResumo) texto += `\n${coletaVendidos.filaResumo}`;
             if (el.textContent !== texto) el.textContent = texto;
         }
+        if (coletaVendidos.rodando) {
+            notificar(`Coletando vendidos… ${coletaVendidos.vistos} (${coletaVendidos.novos} novos, ${coletaVendidos.atualizados} atualizados) · ${coletaVendidos.examinados} cards`,
+                'progresso', { chave: 'coleta' });
+        }
         const btn = document.getElementById('btn-coletar-vendidos');
         if (btn) {
             const rotulo = coletaVendidos.rodando
@@ -2203,6 +2357,7 @@
         coletaVendidos.divisor = null;
         coletaVendidos.motivoParada = '';
         coletaVendidos.buscaVendidos = paginaEhBuscaVendidos();
+        notificar('Coleta de vendidos iniciada…', 'progresso', { chave: 'coleta' });
         // Cards já na tela entram na fila uma vez; depois só nós adicionados.
         enfileirarCards(document.body);
         coletaVendidos.observer = new MutationObserver((mutacoes) => {
@@ -2267,6 +2422,18 @@
         registrarCacheSeCompleta(coletaVendidos.motivoParada);
         // Fila de termos: avança pro próximo termo ou encerra/interrompe.
         aoPararColetaFila(coletaVendidos.motivoParada);
+        if (obterFilaColeta()) {
+            notificar(`Termo coletado: ${coletaVendidos.vistos} vendidos. Pausa antes do próximo termo da fila…`,
+                'progresso', { chave: 'coleta' });
+        } else if (coletaVendidos.filaResumo) {
+            notificar(coletaVendidos.filaResumo.split('\n')[0],
+                /interrompida|parada/.test(coletaVendidos.filaResumo) ? 'info' : 'sucesso',
+                { chave: 'coleta' });
+        } else {
+            notificar(`Coleta encerrada (${coletaVendidos.motivoParada || 'fim'}): ${coletaVendidos.vistos} vendidos (${coletaVendidos.novos} novos, ${coletaVendidos.atualizados} atualizados).`,
+                coletaVendidos.motivoParada === 'parada manual' ? 'info' : 'sucesso',
+                { chave: 'coleta' });
+        }
         atualizarProgressoColeta();
         renderizarConteudoJanela();
     }
@@ -2342,6 +2509,7 @@
             if (plano.pular) {
                 const el = document.getElementById('coleta-progresso');
                 if (el) el.textContent = `⏭ ${termo} pulado: ${plano.motivo}. Marque "forçar recoletar tudo" pra repetir.`;
+                notificar(`Coleta de "${termo}" pulada: ${plano.motivo}.`, 'info', { chave: 'coleta' });
                 return;
             }
             if (plano.delta) {
@@ -2382,6 +2550,7 @@
         document.getElementById('btn-copiar-vendidos-ia').onclick = (e) => {
             const { texto, total } = textoVendidosParaIA(periodoVendidosDias);
             copiarTextoHelper(texto, () => {
+                notificar(`${total} vendidos copiados pra IA contar.`, 'sucesso');
                 e.target.textContent = `✅ ${total} vendidos copiados`;
                 setTimeout(() => { e.target.textContent = '🤖 Copiar pra IA contar'; }, 2500);
             });
@@ -2690,6 +2859,7 @@
 
         // Define o estado inicial fixo do botão, evitando re-renderizações desnecessárias que causam piscar
         definirTextoBotao(`⏳ Progreso: 0/${urls.length}`, '#e6a100', true);
+        notificar(`Atualizando ${urls.length} anúncio(s)… 0/${urls.length}`, 'progresso', { chave: 'atualizacao-lote' });
 
         function processarProximoLote() {
             if (encerrado) return;
@@ -2716,6 +2886,8 @@
                         if (btn) {
                             btn.innerText = `⏳ Progresso: ${Math.min(concluidos, urls.length)}/${urls.length}`;
                         }
+                        notificar(`Atualizando anúncios… ${Math.min(concluidos, urls.length)}/${urls.length}`,
+                            'progresso', { chave: 'atualizacao-lote' });
                     }
 
                     if (erro) {
@@ -2736,6 +2908,10 @@
                     if (falhasSeguidas >= 5) {
                         encerrado = true;
                         definirTextoBotao(bloqueado ? '⚠️ Limite de requisições atingido.' : '⚠️ Falhas de rede.', '#c62828', false);
+                        notificar(bloqueado
+                            ? 'Atualização interrompida: limite de requisições do Facebook atingido.'
+                            : 'Atualização interrompida: falhas de rede seguidas.',
+                            'erro', { chave: 'atualizacao-lote' });
                         progressoLote.ativo = false;
                         renderizarConteudoJanela();
                         return;
@@ -2764,6 +2940,8 @@
                 incertos: incertos
             };
             GM_setValue(chaveLog, logInfo);
+            notificar(`Atualização concluída: ${urls.length} anúncio(s) · ${novosVendidos} vendido(s) · ${novosExcluidos} excluído(s) · ${alteradosPreco} preço(s) alterado(s)${incertos ? ` · ${incertos} incerto(s)` : ''}.`,
+                'sucesso', { chave: 'atualizacao-lote' });
             renderizarConteudoJanela();
 
             const cooldownBotaoMs = (Math.floor(Math.random() * 31) + 30) * 1000;
@@ -2971,6 +3149,13 @@
                 </span>
             </div>
             <div id="helper-saude-detalhes" style="display: none; background: #1c1e21; border-bottom: 1px solid #3e4042; padding: 6px 10px; font-size: 10px; color: #b0b3b8; line-height: 1.5; flex-shrink: 0;"></div>
+            <div id="helper-notif-barra" title="Notificações do Helper: clique pra ver o histórico da sessão" style="display: flex; align-items: center; gap: 6px; background: #1c1e21; border-bottom: 1px solid #3e4042; border-left: 4px solid #7c3aed; padding: 5px 10px; font-size: 11px; color: #e4e6eb; cursor: pointer; user-select: none; flex-shrink: 0;">
+                <span id="helper-notif-icone">🔔</span>
+                <span id="helper-notif-texto" style="flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Nenhuma notificação nesta sessão</span>
+                <span id="helper-notif-hora" style="color: #8a8d91; font-size: 9px; white-space: nowrap;"></span>
+                <span id="helper-notif-seta" style="color: #b0b3b8; font-size: 10px;">▾</span>
+            </div>
+            <div id="helper-notif-historico" style="display: none; background: #18191a; border-bottom: 1px solid #3e4042; padding: 6px 10px; font-size: 10px; color: #e4e6eb; line-height: 1.45; max-height: 180px; overflow-y: auto; flex-shrink: 0;"></div>
             <div id="janela-tabs-principais" style="display: flex; background: #18191a; border-bottom: 1px solid #3e4042; flex-shrink: 0;">
                 <button id="tab-main-filtros" style="${estiloTabPrincipal}">Filtros</button>
                 <button id="tab-main-listas" style="${estiloTabPrincipal}">Listas</button>
@@ -3037,6 +3222,11 @@
             atualizarIndicadorSaude();
         };
         atualizarIndicadorSaude();
+        document.getElementById('helper-notif-barra').onclick = () => {
+            notifHistoricoAberto = !notifHistoricoAberto;
+            renderizarNotificacoes();
+        };
+        renderizarNotificacoes();
 
         let minimizado = false;
         document.getElementById('btn-minimizar-janela').onclick = () => {
@@ -3050,6 +3240,8 @@
                 conteudo.style.display = 'none';
                 const detalheSaude = document.getElementById('helper-saude-detalhes');
                 if (detalheSaude) detalheSaude.style.display = 'none';
+                notifHistoricoAberto = false;
+                renderizarNotificacoes();
                 tabsMain.style.display = 'none';
                 subTabs.style.display = 'none';
                 janela.style.height = 'auto';
@@ -3293,6 +3485,7 @@
                 GM_setValue(CHAVE_FILTROS_NOMEADOS, f);
                 GM_setValue(CHAVE_TERMOS, input.value);
                 GM_setValue(CHAVE_FILTRO_NOME_ATUAL, nome);
+                notificar(`Filtro "${nome}" salvo.`, 'sucesso');
                 renderizarConteudoJanela();
             };
 
@@ -3319,6 +3512,7 @@
                 delete f[nomeAtual];
                 GM_setValue(CHAVE_FILTROS_NOMEADOS, f);
                 GM_setValue(CHAVE_FILTRO_NOME_ATUAL, novo);
+                notificar(`Filtro renomeado: "${nomeAtual}" → "${novo}".`, 'sucesso');
                 renderizarConteudoJanela();
             };
 
@@ -3329,6 +3523,7 @@
                 delete f[nomeAtual];
                 GM_setValue(CHAVE_FILTROS_NOMEADOS, f);
                 GM_setValue(CHAVE_FILTRO_NOME_ATUAL, '');
+                notificar(`Filtro "${nomeAtual}" excluído.`, 'info');
                 renderizarConteudoJanela();
             };
 
@@ -3336,6 +3531,7 @@
                 const t = termosAtuais();
                 if (!t.length) return mostrarToast('Nenhum termo para exportar.');
                 baixarArquivo(`${nomeArquivo(nomeAtual)}.txt`, t.join('\n') + '\n', 'text/plain');
+                notificar(`Termos exportados: ${t.length} termo(s) em ${nomeArquivo(nomeAtual)}.txt`, 'sucesso');
             };
 
             document.getElementById('btn-filtro-exp-todos').onclick = () => {
@@ -3344,6 +3540,7 @@
                 const saida = {};
                 Object.keys(f).forEach(n => { saida[n] = f[n].split(/[\n,]+/).map(t => t.trim()).filter(Boolean); });
                 baixarArquivo('filtros-marketplace.json', JSON.stringify(saida, null, 2), 'application/json');
+                notificar(`Filtros exportados: ${Object.keys(saida).length} filtro(s) em filtros-marketplace.json`, 'sucesso');
             };
 
         } else if (subAba === 'url') {
@@ -3450,6 +3647,7 @@
                     const salvos = obterPesquisasSalvas();
                     salvos[nome.trim()] = obj;
                     GM_setValue(CHAVE_PESQUISAS_SALVAS, salvos);
+                    notificar(`Pesquisa "${nome.trim()}" salva.`, 'sucesso');
                     renderizarConteudoJanela();
                 }
             };
@@ -3490,6 +3688,7 @@
                         const salvos = obterPesquisasSalvas();
                         delete salvos[nome];
                         GM_setValue(CHAVE_PESQUISAS_SALVAS, salvos);
+                        notificar(`Pesquisa salva "${nome}" excluída.`, 'info');
                         renderizarConteudoJanela();
                     }
                 };
@@ -3619,6 +3818,7 @@
                 const dict = isOculto ? obterOcultos() : obterNotas();
                 itens.forEach(({ url }) => delete dict[url]);
                 GM_setValue(isOculto ? CHAVE_OCULTOS : CHAVE_NOTAS, dict);
+                notificar(`Excluídos ${itens.length} itens de "${nomeGrupo}".`, 'info');
                 renderizarConteudoJanela();
                 processarAnuncios();
             }
@@ -3825,6 +4025,7 @@
                         query: item.query, vendedor: item.vendedor
                     });
                 }
+                notificar(`Anúncio ocultado: ${(item && item.titulo) || 'sem título'}`, 'sucesso');
                 renderizarConteudoJanela();
                 processarAnuncios();
             };
@@ -3832,7 +4033,10 @@
 
         conteudo.querySelectorAll('.btn-restaurar-item').forEach(btn => {
             btn.onclick = (e) => {
-                removerOculto(e.currentTarget.getAttribute('data-url'));
+                const urlRestaurar = e.currentTarget.getAttribute('data-url');
+                const tituloRestaurar = (obterOcultos()[urlRestaurar] || {}).titulo;
+                removerOculto(urlRestaurar);
+                notificar(`Anúncio restaurado pra lista de interesse: ${tituloRestaurar || 'sem título'}`, 'sucesso');
                 renderizarConteudoJanela();
                 processarAnuncios();
             };
@@ -3842,8 +4046,10 @@
             btn.onclick = (e) => {
                 const url = e.currentTarget.getAttribute('data-url');
                 const targetIsOculto = e.currentTarget.getAttribute('data-isoculto') === '1';
+                const tituloExcluir = ((targetIsOculto ? obterOcultos() : obterNotas())[url] || {}).titulo;
                 if (targetIsOculto) excluirOcultoPermanentemente(url);
                 else excluirNotaPermanentemente(url);
+                notificar(`Registro excluído: ${tituloExcluir || 'sem título'}`, 'info');
                 renderizarConteudoJanela();
                 processarAnuncios();
             };
@@ -4292,6 +4498,7 @@
         if (btnOcultarAberto) {
             btnOcultarAberto.onclick = () => {
                 salvarOculto(urlAberto, itemAtual);
+                notificar(`Anúncio ocultado: ${itemAtual.titulo || 'sem título'}`, 'sucesso');
                 processarAnuncios();
                 renderizarConteudoJanela();
             };
@@ -4367,13 +4574,14 @@
             }
         }
         if (!permitirFallback) return null;
-        // Fallback semântico por texto (o caso real: span de texto).
+        // Caminho normal confirmado no DOM real (XPath do Pedro): o
+        // cabeçalho é um <span> de texto, não h1-h4 — não é degradação.
         for (const el of document.querySelectorAll('span, div')) {
             if (el.children.length > 0 || el.closest('#janela-flutuante-mp')) continue;
             const texto = normalizeText((el.textContent || '').trim());
             if (!texto || texto.length > 120) continue;
             if (PADROES_CABECALHO_DISTANTE.some(re => re.test(texto))) {
-                registrarAncora('distante', 'texto âncora em span/div (fallback)', 'fallback');
+                registrarAncora('distante', 'texto âncora em span/div (caminho normal)', 'ok');
                 return el;
             }
         }
@@ -4418,7 +4626,7 @@
                 // Nó sumiu/reciclado e a rebusca ainda não achou: NÃO
                 // restaurar. Cards marcados seguem ocultos pelo CSS e o
                 // próximo ciclo tenta de novo.
-                registrarAncora('distante', 'seção ativa, cabeçalho momentaneamente ausente (mantendo oculto)', 'fallback');
+                registrarAncora('distante', 'seção ativa, cabeçalho momentaneamente ausente (mantendo oculto)', 'ok');
                 // null de propósito: compareDocumentPosition com nó fora
                 // do documento marca tudo como "depois" e esconderia até
                 // os locais. Quem mantém os distantes ocultos neste
@@ -4582,7 +4790,9 @@
                 const btnOlho = novoOverlay.querySelector('.btn-ocultar-olho');
                 btnOlho.addEventListener('click', (e) => {
                     travar(e);
-                    salvarOculto(urlCompleta, coletarDados());
+                    const dadosOculto = coletarDados();
+                    salvarOculto(urlCompleta, dadosOculto);
+                    notificar(`Anúncio ocultado: ${dadosOculto.titulo || 'sem título'}`, 'sucesso');
                     colapsarCard(cardPai);
                 });
                 btnOlho.addEventListener('mousedown', travar);
