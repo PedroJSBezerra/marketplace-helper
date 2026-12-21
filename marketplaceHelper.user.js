@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.7
+// @version      0.57.8
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável, com token guardado só no Tampermonkey (nunca no código nem na exportação).
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação).
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -3345,29 +3345,46 @@
     function configurarSyncSalvos() {
         try {
             const cfg = obterConfigSync();
-            const endpoint = prompt('☁️ Endpoint de sincronização dos salvos (POST):', cfg.endpoint || SYNC_ENDPOINT_PADRAO);
-            if (endpoint === null) {
-                notificar('☁️ Configuração de sincronização cancelada — nada mudou.', 'info', { chave: 'sync-salvos' });
-                return false;
-            }
-            const endpointLimpo = endpoint.trim();
-            if (!/^https:\/\//i.test(endpointLimpo)) {
-                notificar('☁️ Endpoint recusado: precisa começar com https:// (token não viaja sem criptografia). Nada mudou.', 'erro', { chave: 'sync-salvos' });
-                return false;
-            }
+            // Um prompt só, aceitando os dois formatos (v0.57.8): só o
+            // token (usa o endpoint padrão) ou a URL completa com
+            // ?token= (extrai token e endpoint dela).
             const digitado = prompt(
-                '☁️ Token de sincronização (fica guardado só no Tampermonkey):\n' +
-                '• cole o token pra salvar/trocar\n' +
-                '• deixe vazio pra manter o atual' + (cfg.token ? ' (já existe um)' : ' (nenhum configurado ainda)') + '\n' +
+                '☁️ Sincronização dos salvos — cole UMA das opções:\n' +
+                '• só o token (o endereço padrão é usado sozinho)\n' +
+                '• ou a URL completa de sincronização, com ?token= no fim\n' +
+                '• deixe vazio pra manter o atual' + (cfg.token ? ' (já existe um token)' : ' (nenhum configurado ainda)') + '\n' +
                 '• digite - pra apagar o token e desligar o envio', '');
             if (digitado === null) {
                 notificar('☁️ Configuração de sincronização cancelada — nada mudou.', 'info', { chave: 'sync-salvos' });
                 return false;
             }
+            let endpointLimpo = cfg.endpoint || SYNC_ENDPOINT_PADRAO;
             let token = cfg.token;
             const t = digitado.trim();
-            if (t === '-') token = '';
-            else if (t) token = t;
+            if (t === '-') {
+                token = '';
+            } else if (/^https:\/\//i.test(t)) {
+                let url;
+                try { url = new URL(t); } catch (e) { url = null; }
+                if (!url) {
+                    notificar('☁️ URL de sincronização inválida — confira o que foi colado. Nada mudou.', 'erro', { chave: 'sync-salvos' });
+                    return false;
+                }
+                const tokenDaUrl = (url.searchParams.get('token') || '').trim();
+                endpointLimpo = url.origin + url.pathname;
+                if (tokenDaUrl) token = tokenDaUrl;
+                else if (!token) {
+                    notificar('☁️ A URL colada não tem ?token= e nenhum token está configurado — cole a URL completa ou só o token. Nada mudou.', 'erro', { chave: 'sync-salvos' });
+                    return false;
+                }
+            } else if (t) {
+                if (/\s/.test(t) || t.length < 8) {
+                    notificar('☁️ Isso não parece token nem URL de sincronização — cole só o token ou a URL completa com ?token=. Nada mudou.', 'erro', { chave: 'sync-salvos' });
+                    return false;
+                }
+                token = t;
+                endpointLimpo = SYNC_ENDPOINT_PADRAO;
+            }
             // Configuração nova zera o hash: próximo envio é garantido,
             // mesmo que o conteúdo não tenha mudado.
             salvarConfigSync({ endpoint: endpointLimpo, token: token, ultimoHash: '' });
