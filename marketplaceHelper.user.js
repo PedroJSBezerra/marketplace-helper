@@ -2,7 +2,7 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.9
+// @version      0.57.10
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação).
@@ -1095,8 +1095,17 @@
         GM_setValue(CHAVE_NOTAS, notas);
     }
 
+    // v0.57.10: veredito atual do painel de avaliação (item aberto).
+    // Observação salva vazia nesse item é preenchida com o veredito
+    // ("vale/pago R$X se resto ok (base ... − ...)") pra leitura rápida
+    // na navegação/listas, em vez de apagar a nota.
+    let AVALIACAO_ATUAL = { url: '', texto: '' };
+
     function salvarNota(url, texto, dados) {
         dados = dados || {};
+        if (!texto.trim() && AVALIACAO_ATUAL.url === url && AVALIACAO_ATUAL.texto) {
+            texto = AVALIACAO_ATUAL.texto;
+        }
         const notas = obterNotas();
         const ocultos = obterOcultos();
         const precoTratado = formatarETratarPreco(dados.preco || (notas[url] ? notas[url].preco : ''));
@@ -4682,6 +4691,10 @@
             const caixa = painel.querySelector('#aval-resultado');
             if (!caixa) return;
             const c = calcular();
+            AVALIACAO_ATUAL = {
+                url: urlAberto,
+                texto: (c.alertas.length > 0 || c.teto !== null) ? textoAvaliacao() : ''
+            };
             if (c.alertas.length > 0) {
                 caixa.innerHTML = c.alertas.map(d =>
                     `<div style="color: #ff6b6b; font-weight: bold;">⛔ ${esc(d.alerta)}</div>`
@@ -4853,9 +4866,15 @@
         const btnSalvarAberto = document.getElementById('btn-salvar-aberto');
         if (btnSalvarAberto) {
             btnSalvarAberto.onclick = () => {
+                const vazio = !textarea || !textarea.value.trim();
                 salvarNota(urlAberto, textarea ? textarea.value : '', itemAtual);
+                if (vazio && textarea && AVALIACAO_ATUAL.url === urlAberto && AVALIACAO_ATUAL.texto) {
+                    textarea.value = AVALIACAO_ATUAL.texto;
+                    mostrarToast('Observação vazia preenchida com o veredito da avaliação.');
+                } else {
+                    mostrarToast('Anotação e título salvos com sucesso!');
+                }
                 processarAnuncios();
-                mostrarToast('Anotação e título salvos com sucesso!');
             };
         }
 
