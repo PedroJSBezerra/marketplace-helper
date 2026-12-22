@@ -2,7 +2,7 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.12
+// @version      0.57.13
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação).
@@ -5176,8 +5176,8 @@
                     <div style="display: flex; justify-content: flex-end; width: 100%;">
                         <button class="btn-ocultar-olho" title="Ocultar Anúncio" style="background: rgba(0,0,0,0.6); color: #fff; border: 1px solid rgba(255,255,255,0.3); border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; pointer-events: auto;">✕</button>
                     </div>
-                    <div style="pointer-events: auto; width: 100%;">
-                        <input type="text" class="input-comentario-hud" value="${esc(textoComentarioAtual || '')}" placeholder="Anotar interesse..." style="width: 100%; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(4px); border: none; border-bottom: 2px solid #7c3aed; color: #ffffff; font-size: 12px; padding: 4px 6px; outline: none; box-sizing: border-box; border-radius: 3px;">
+                    <div style="pointer-events: auto; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; min-height: 0;">
+                        <textarea class="input-comentario-hud" rows="1" placeholder="Anotar interesse..." style="width: 100%; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(4px); border: none; border-bottom: 2px solid #7c3aed; color: #ffffff; font-size: 12px; line-height: 1.35; padding: 4px 6px; outline: none; box-sizing: border-box; border-radius: 3px; resize: none; overflow-y: auto; max-height: 100%; font-family: inherit;">${esc(textoComentarioAtual || '')}</textarea>
                     </div>
                 `;
 
@@ -5193,6 +5193,17 @@
                 btnOlho.addEventListener('mousedown', travar);
 
                 const inputNota = novoOverlay.querySelector('.input-comentario-hud');
+                // v0.57.13: camada transparente ancorada embaixo da imagem,
+                // cresce pra cima conforme as linhas da anotação, limitada
+                // à altura da imagem do card (rolagem interna se passar).
+                const ajustarAlturaNota = () => {
+                    inputNota.style.height = 'auto';
+                    const limite = Math.max(24, imgContainer.clientHeight - 48);
+                    inputNota.style.height = Math.min(inputNota.scrollHeight, limite) + 'px';
+                };
+                novoOverlay._ajustarAlturaNota = ajustarAlturaNota;
+                requestAnimationFrame(ajustarAlturaNota);
+                inputNota.addEventListener('input', ajustarAlturaNota);
                 inputNota.addEventListener('click', travar);
                 inputNota.addEventListener('mousedown', (e) => e.stopPropagation());
                 ['keydown', 'keyup', 'keypress'].forEach(ev => inputNota.addEventListener(ev, e => e.stopPropagation()));
@@ -5206,6 +5217,7 @@
                 const inputHud = overlay.querySelector('.input-comentario-hud');
                 if (inputHud && document.activeElement !== inputHud && inputHud.value !== (textoComentarioAtual || '')) {
                     inputHud.value = textoComentarioAtual || '';
+                    if (overlay._ajustarAlturaNota) overlay._ajustarAlturaNota();
                 }
             }
         });
