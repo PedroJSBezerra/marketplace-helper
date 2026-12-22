@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.13
+// @version      0.57.14
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação).
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números).
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -91,6 +91,14 @@
             const texto = String(mensagem == null ? '' : mensagem).trim();
             if (!texto) return;
             const chave = opcoes.chave || null;
+            // v0.57.14: mesma mensagem repetida em seguida não empilha
+            // duplicata no histórico — só atualiza a hora da existente.
+            if (!chave && NOTIFICACOES[0] && NOTIFICACOES[0].texto === texto) {
+                NOTIFICACOES[0].quando = Date.now();
+                if (tipo !== 'progresso') notifHistoricoAberto = false;
+                renderizarNotificacoes();
+                return;
+            }
             let entrada = chave ? NOTIFICACOES.find(n => n.chave === chave) : null;
             if (entrada) {
                 entrada.texto = texto;
@@ -108,6 +116,10 @@
                 });
                 if (NOTIFICACOES.length > NOTIF_MAX) NOTIFICACOES.length = NOTIF_MAX;
             }
+            // Divulgação progressiva: notificação final volta a barra pra
+            // uma linha (a mais recente); progresso não fecha o histórico
+            // se ele estiver lendo. Histórico é consulta momentânea.
+            if (tipo !== 'progresso') notifHistoricoAberto = false;
             renderizarNotificacoes();
         } catch (e) { /* notificação nunca pode quebrar o Helper */ }
     }
@@ -137,6 +149,7 @@
             barra.style.borderLeftColor = '#7c3aed';
         }
         if (setaEl) setaEl.textContent = notifHistoricoAberto ? '▴' : '▾';
+        barra.setAttribute('aria-expanded', notifHistoricoAberto ? 'true' : 'false');
         const hist = document.getElementById('helper-notif-historico');
         if (!hist) return;
         hist.style.display = notifHistoricoAberto ? 'block' : 'none';
@@ -172,6 +185,21 @@
             renderizarNotificacoes();
         };
         hist.appendChild(limpar);
+    }
+
+    // v0.57.14 — divulgação progressiva: diagnóstico de saúde e histórico
+    // de notificações são consulta momentânea, não estado permanente do
+    // painel. Fechados por padrão; navegar entre abas/sub-abas fecha os
+    // dois, pra informação não ficar espalhada ocupando o topo.
+    function fecharPaineisExpansiveis() {
+        const detalhe = document.getElementById('helper-saude-detalhes');
+        if (detalhe) detalhe.style.display = 'none';
+        const btnSaude = document.getElementById('btn-saude-helper');
+        if (btnSaude) btnSaude.setAttribute('aria-expanded', 'false');
+        if (notifHistoricoAberto) {
+            notifHistoricoAberto = false;
+            renderizarNotificacoes();
+        }
     }
 
     // Compatibilidade: os feedbacks que eram toast (v0.57.5) agora caem na
@@ -3499,7 +3527,7 @@
             box-sizing: border-box;
         `;
 
-        const estiloTabPrincipal = 'flex: 1; background: transparent; color: #b0b3b8; border: none; padding: 6px 4px; font-size: 11px; font-weight: bold; cursor: pointer; text-align: center; border-bottom: 2px solid transparent;';
+        const estiloTabPrincipal = 'flex: 1; background: transparent; color: #b0b3b8; border: none; padding: 7px 4px; font-size: 11px; font-weight: bold; cursor: pointer; text-align: center; border-bottom: 2px solid transparent;';
 
         janela.innerHTML = `
             <style>
@@ -3512,17 +3540,17 @@
                 #janela-flutuante-mp ::-webkit-scrollbar-thumb { background: #4c1d95; border-radius: 4px; }
                 #janela-flutuante-mp ::-webkit-scrollbar-track { background: transparent; }
             </style>
-            <div id="janela-topo-drag" style="padding: 10px; background: linear-gradient(135deg, #3b0764 0%, #1c1e21 75%); border-bottom: 2px solid #7c3aed; cursor: move; display: flex; justify-content: space-between; align-items: center; user-select: none; flex-shrink: 0;">
+            <div id="janela-topo-drag" style="padding: 8px 10px; background: linear-gradient(135deg, #3b0764 0%, #1c1e21 75%); border-bottom: 2px solid #7c3aed; cursor: move; display: flex; justify-content: space-between; align-items: center; user-select: none; flex-shrink: 0;">
                 <span style="font-size: 13px; font-weight: bold; color: #e4e6eb;">🟣 Marketplace Helper <span id="helper-versao" title="Versão instalada do Marketplace Helper" style="font-size: 10px; font-weight: normal; color: #c4b5fd;">v${(typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) ? GM_info.script.version : '?'}</span></span>
-                <span style="display: flex; gap: 4px; align-items: center;">
-                    <button id="btn-saude-helper" title="Saúde dos seletores: clique pra ver quais âncoras do Facebook estão respondendo" style="background: #3a3b3c; border: 1px solid #4c1d95; color: #e4e6eb; font-size: 10px; font-weight: bold; padding: 3px 8px; border-radius: 6px; cursor: pointer;">🟢 seletores OK</button>
+                <span style="display: flex; gap: 6px; align-items: center;">
+                    <button id="btn-saude-helper" aria-expanded="false" title="Saúde dos seletores: clique pra ver quais âncoras do Facebook estão respondendo" style="background: #3a3b3c; border: 1px solid #4c1d95; color: #e4e6eb; font-size: 10px; font-weight: bold; padding: 3px 8px; border-radius: 6px; cursor: pointer;">🟢 seletores OK</button>
                     <button id="btn-sync-salvos" title="☁️ Sincronizar salvos/ocultos/vendidos com o app da barra lateral: clique pra enviar agora (sem token configurado, abre a configuração)" style="background: #3a3b3c; border: 1px solid #4c1d95; color: #e4e6eb; font-size: 10px; font-weight: bold; padding: 3px 8px; border-radius: 6px; cursor: pointer;">☁️</button>
                     <button id="btn-exportar-banco" title="Exportar banco completo: baixa um JSON com tudo que o Marketplace Helper salva (filtros, pesquisas, listas, notas, ocultos...)" style="background: #3a3b3c; border: 1px solid #4c1d95; color: #e4e6eb; font-size: 10px; font-weight: bold; padding: 3px 8px; border-radius: 6px; cursor: pointer;">⬇ Banco</button>
                     <button id="btn-minimizar-janela" style="background: none; border: none; color: #b0b3b8; font-size: 14px; cursor: pointer;">⎯</button>
                 </span>
             </div>
             <div id="helper-saude-detalhes" style="display: none; background: #1c1e21; border-bottom: 1px solid #3e4042; padding: 6px 10px; font-size: 10px; color: #b0b3b8; line-height: 1.5; flex-shrink: 0;"></div>
-            <div id="helper-notif-barra" title="Notificações do Helper: clique pra ver o histórico da sessão" style="display: flex; align-items: center; gap: 6px; background: #1c1e21; border-bottom: 1px solid #3e4042; border-left: 4px solid #7c3aed; padding: 5px 10px; font-size: 11px; color: #e4e6eb; cursor: pointer; user-select: none; flex-shrink: 0;">
+            <div id="helper-notif-barra" aria-expanded="false" title="Notificações do Helper: clique pra ver o histórico da sessão" style="display: flex; align-items: center; gap: 6px; background: #1c1e21; border-bottom: 1px solid #3e4042; border-left: 4px solid #7c3aed; padding: 6px 10px; font-size: 11px; color: #e4e6eb; cursor: pointer; user-select: none; flex-shrink: 0;">
                 <span id="helper-notif-icone">🔔</span>
                 <span id="helper-notif-texto" style="flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Nenhuma notificação nesta sessão</span>
                 <span id="helper-notif-hora" style="color: #8a8d91; font-size: 9px; white-space: nowrap;"></span>
@@ -3534,8 +3562,8 @@
                 <button id="tab-main-listas" style="${estiloTabPrincipal}">Listas</button>
                 <button id="tab-main-item" style="${estiloTabPrincipal}">Item: Aberto</button>
             </div>
-            <div id="sub-tabs-container" style="display: flex; background: #1c1e21; border-bottom: 1px solid #3e4042; padding: 4px; gap: 4px; flex-shrink: 0;"></div>
-            <div id="janela-conteudo" style="flex: 1 1 auto; min-height: 0; padding: 10px; overflow-y: auto !important; overflow-x: hidden; display: flex; flex-direction: column; gap: 8px;">
+            <div id="sub-tabs-container" style="display: flex; background: #1c1e21; border-bottom: 1px solid #3e4042; padding: 6px; gap: 6px; flex-shrink: 0;"></div>
+            <div id="janela-conteudo" style="flex: 1 1 auto; min-height: 0; padding: 8px; overflow-y: auto !important; overflow-x: hidden; display: flex; flex-direction: column; gap: 8px;">
             </div>
         `;
 
@@ -3591,7 +3619,9 @@
         document.getElementById('btn-saude-helper').onclick = () => {
             const detalhe = document.getElementById('helper-saude-detalhes');
             if (!detalhe) return;
-            detalhe.style.display = detalhe.style.display === 'none' ? 'block' : 'none';
+            const abrir = detalhe.style.display === 'none';
+            detalhe.style.display = abrir ? 'block' : 'none';
+            document.getElementById('btn-saude-helper').setAttribute('aria-expanded', abrir ? 'true' : 'false');
             SAUDE_HELPER.assinatura = ''; // força redesenho do detalhe
             atualizarIndicadorSaude();
         };
@@ -3643,6 +3673,7 @@
     function alternarAbaPrincipal(aba) {
         const janela = document.getElementById('janela-flutuante-mp');
         if (!janela) return;
+        fecharPaineisExpansiveis();
         janela.setAttribute('data-aba-principal', aba);
         GM_setValue(CHAVE_ABA_PRINCIPAL, aba);
 
@@ -3706,6 +3737,7 @@
     }
 
     function alternarSubAba(abaPrincipal, subAba, renderizar = true) {
+        if (renderizar) fecharPaineisExpansiveis();
         if (abaPrincipal === 'filtros') {
             GM_setValue(CHAVE_SUB_ABA_FILTROS, subAba);
             ['palavras', 'url'].forEach(s => {
@@ -4089,20 +4121,13 @@
         const modoGradeEspecifico = GM_getValue(CHAVE_MODO_GRADE_ESPECIFICO, null);
         const exibindoEstaNaGrade = modoGradeEspecifico === (isOculto ? 'ocultos' : 'interesse');
 
+        // v0.57.14: fonte única de feedback — o resultado da atualização
+        // já aparece na barra de notificações; aqui fica só uma linha de
+        // status discreta com o último registro, sem caixa duplicando os
+        // mesmos números. Sem registro, nada (sem ruído).
         const htmlLog = log ? `
-            <div style="background: #1c1e21; border: 1px solid #3e4042; border-radius: 4px; padding: 6px; font-size: 10px; color: #b0b3b8; margin-bottom: 6px; line-height: 1.4;">
-                <div style="font-weight: bold; color: #e4e6eb; margin-bottom: 2px;">📊 Última atualização (${log.dataHora}):</div>
-                <div>• Total checados: <b>${log.total}</b></div>
-                <div>• Excluídos: <b>${log.excluidos}</b></div>
-                <div>• Vendidos: <b>${log.vendidos}</b></div>
-                <div>• Preço alterado: <b>${log.alteradosPreco}</b></div>
-                ${log.incertos ? `<div>• Sem confirmação: <b>${log.incertos}</b></div>` : ''}
-            </div>
-        ` : `
-            <div style="background: #1c1e21; border: 1px solid #3e4042; border-radius: 4px; padding: 6px; font-size: 10px; color: #b0b3b8; margin-bottom: 6px;">
-                📊 Última atualização: Nenhuma realizada ainda.
-            </div>
-        `;
+            <div title="Última atualização desta lista" style="font-size: 10px; color: #8a8d91; padding: 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">📊 ${log.dataHora} · ${log.total} checados · ${log.excluidos} excluído(s) · ${log.vendidos} vendido(s) · ${log.alteradosPreco} preço(s) alterado(s)${log.incertos ? ` · ${log.incertos} sem confirmação` : ''}</div>
+        ` : '';
 
         conteudo.innerHTML = `
             <div style="display: flex; gap: 4px; margin-bottom: 4px;">
@@ -4734,10 +4759,7 @@
         const log = GM_getValue(CHAVE_ULTIMO_LOG_ABERTO, null);
 
         const htmlLog = log ? `
-            <div style="background: #1c1e21; border: 1px solid #3e4042; border-radius: 4px; padding: 6px; font-size: 10px; color: #b0b3b8; margin-bottom: 6px; line-height: 1.4;">
-                <div style="font-weight: bold; color: #e4e6eb; margin-bottom: 2px;">📊 Última atualização (${log.dataHora}):</div>
-                <div>• Status: ${log.excluidos ? 'Excluído/Pausado' : (log.vendidos ? 'Vendido' : 'Ativo')} | Preço alterado: <b>${log.alteradosPreco}</b></div>
-            </div>
+            <div title="Última atualização do anúncio aberto" style="font-size: 10px; color: #8a8d91; padding: 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">📊 ${log.dataHora} · ${log.excluidos ? 'Excluído/Pausado' : (log.vendidos ? 'Vendido' : 'Ativo')} · preço alterado: ${log.alteradosPreco}</div>
         ` : '';
 
         if (!urlAberto) {
