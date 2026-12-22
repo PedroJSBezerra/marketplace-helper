@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.21
+// @version      0.57.22
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar).
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar) e histórico de vereditos estável (v0.57.22: o processador da grade não trata mais os links de referência dos vereditos salvos, dentro do painel de compra, como cards — era ele que colapsava os itens ~2s depois de abrir a lista; e o pré-preenchimento ao recarregar só usa modelo salvo/título/diálogo do anúncio aberto, descartando modelo velho sem correspondência em vez de abrir um aparelho padrão).
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -496,7 +496,7 @@
     function detectarBotoesAcao(raiz) {
         if (!raiz || !raiz.querySelectorAll) return 0;
         const botoes = Array.from(raiz.querySelectorAll('[role="button"], button, a[aria-label]'))
-            .filter(el => !el.closest('#janela-flutuante-mp'));
+            .filter(el => !el.closest('#janela-flutuante-mp, #painel-compra-mp'));
         let porRotulo = 0, porTexto = 0, btnMensagem = null;
         for (const el of botoes) {
             const rotulo = rotuloBotao(el);
@@ -2004,8 +2004,20 @@
             /^\/marketplace\/[^/]+\/(search|category|browse)/.test(p);
     }
     function dentroDoPainelHelper(no) {
+        // UI do Helper = janela principal + painel de compra. O painel
+        // de compra tem links de anúncio próprios (ref. dos vereditos
+        // salvos): sem incluí-lo aqui, o processador da grade tratava
+        // cada veredito como card e o colapsava no tick seguinte
+        // (v0.57.22: "abre e fecha em 2s" — a lista seguia aberta no
+        // estado, mas os itens ganhavam data-tm-oculto/display:none,
+        // porque o painel, apensado ao fim do body, fica depois do
+        // cabeçalho de resultados distantes na ordem do documento).
+        const alvo = no && (no.nodeType === 1 ? no : no.parentNode);
+        if (!alvo) return false;
         const janela = document.getElementById('janela-flutuante-mp');
-        return !!(janela && no && janela.contains(no.nodeType === 1 ? no : no.parentNode));
+        if (janela && janela.contains(alvo)) return true;
+        const painelCompra = document.getElementById('painel-compra-mp');
+        return !!(painelCompra && painelCompra.contains(alvo));
     }
     // Busca de vendidos do Facebook: availability=out of stock (descoberta do Pedro,
     // 20/12/2026). A página inteira é de fora de estoque, então card sem selo
@@ -4869,6 +4881,7 @@
         indiceAtivo: -1,
         historicoAberto: false,   // histórico de vereditos do modelo (v0.57.16)
         historicoModelo: '',      // modelo a que o estado acima se refere
+        buscaManual: false,       // ele digitou/selecionou: detecção não sobrescreve
         listenersLigados: false
     };
 
@@ -4935,28 +4948,52 @@
         COMPRA.nomes = {};
     }
 
-    // Modelo do anúncio aberto pelo classificador existente (título, e
-    // descrição só se o título não resolver) + detecção de iPhone da
-    // avaliação como reforço. Não reconhecido = '' (busca vazia).
+    // Dois nomes de modelo correspondem? (igual normalizado, ou um é
+    // prefixo do outro: "Redmi Note 12" ~ "Redmi Note 12 4G").
+    function modelosCorrespondemCompra(a, b) {
+        const na = normalizarBuscaCompra(a);
+        const nb = normalizarBuscaCompra(b);
+        if (!na || !nb) return false;
+        return na === nb || na.startsWith(nb + ' ') || nb.startsWith(na + ' ') ||
+            na.replace(/ /g, '') === nb.replace(/ /g, '');
+    }
+
+    // Modelo do anúncio aberto, SÓ de fontes confiáveis (v0.57.22):
+    // modelo salvo daquele anúncio, título salvo, H1 e descrição do
+    // DIÁLOGO do anúncio. Nunca da grade atrás (role=main) nem do
+    // texto inteiro da página: ao recarregar, o diálogo ainda não
+    // renderizou e a grade tem outros aparelhos (era daí que vinha o
+    // "iPhone 12 Pro por padrão" com o anúncio sendo um Redmi).
+    // Não reconhecido = '' (busca vazia pra escolha manual).
     function detectarModeloAnuncioAbertoCompra(url) {
         try {
             const notas = obterNotas();
             const ocultos = obterOcultos();
-            let titulo = (notas[url] && notas[url].titulo) || (ocultos[url] && ocultos[url].titulo) || '';
-            let raiz = null;
-            try {
-                raiz = selecionarRaizAnuncio(document);
-                const dadosH1 = extrairDadosPorH1(raiz);
-                if (dadosH1 && dadosH1.titulo) titulo = dadosH1.titulo;
-            } catch (e) { /* título salvo basta */ }
+            const salvo = notas[url] || ocultos[url] || null;
+            if (salvo && salvo.modeloSalvo) return salvo.modeloSalvo;
             const valido = (modelo) => modelo && !/não identificado|não-celular/i.test(modelo) ? modelo : '';
-            let modelo = valido(classificarMarcaModelo(titulo, '').modelo);
-            if (!modelo) modelo = detectarModeloAvaliacao(titulo) || '';
-            if (!modelo && raiz) {
-                const descricao = String(raiz.innerText || '').slice(0, 3000);
-                modelo = valido(classificarMarcaModelo(titulo, descricao).modelo);
-            }
-            return modelo || '';
+            const doTitulo = (titulo) => valido(classificarMarcaModelo(titulo || '', '').modelo) ||
+                detectarModeloAvaliacao(titulo || '') || '';
+            let modelo = doTitulo(salvo && salvo.titulo);
+            if (modelo) return modelo;
+            let raiz = null;
+            try { raiz = selecionarRaizAnuncio(document); } catch (e) { raiz = null; }
+            const ehDialogo = !!(raiz && raiz.matches &&
+                raiz.matches('div[role="dialog"], [aria-modal="true"]'));
+            if (!ehDialogo) return '';
+            let tituloDialogo = '';
+            try {
+                const dadosH1 = extrairDadosPorH1(raiz);
+                if (dadosH1 && dadosH1.titulo) tituloDialogo = dadosH1.titulo;
+            } catch (e) { /* sem H1 confiável */ }
+            modelo = doTitulo(tituloDialogo);
+            if (modelo) return modelo;
+            // Descrição do diálogo, cortada antes das seções de
+            // relacionados (que citam outros aparelhos).
+            const textoDialogo = String(raiz.innerText || raiz.textContent || '')
+                .split(/pesquisas relacionadas|related searches|anúncios relacionados|similar listings|você também pode gostar|mais anúncios/i)[0]
+                .slice(0, 1500);
+            return valido(classificarMarcaModelo(tituloDialogo, textoDialogo).modelo) || '';
         } catch (e) {
             return '';
         }
@@ -4964,18 +5001,37 @@
 
     // Pré-preenche com o anúncio aberto quando ele troca (ou na primeira
     // abertura). Reabrir no mesmo anúncio mantém a escolha manual.
+    // Modelo persistido de sessão anterior só é restaurado se
+    // corresponder ao anúncio atual (detecção confiável); sem
+    // correspondência, descarta e abre vazio. Se nada foi detectado
+    // ainda (diálogo renderizando), tenta de novo nos próximos ciclos
+    // até detectar ou ele escolher manualmente.
     function sincronizarCompraComItemAberto() {
         const url = extrairUrlAberto() || '';
-        if (url === COMPRA.ultimaUrlAuto) { COMPRA.urlItem = url; return; }
+        if (url === COMPRA.ultimaUrlAuto) {
+            COMPRA.urlItem = url;
+            if (url && !COMPRA.modeloDetectado && !COMPRA.buscaManual &&
+                !COMPRA.selecionado && !(COMPRA.buscaTexto || '').trim()) {
+                if (detectarModeloAnuncioAbertoCompra(url)) {
+                    COMPRA.ultimaUrlAuto = undefined; // refaz o pré-preenchimento
+                    sincronizarCompraComItemAberto();
+                }
+            }
+            return;
+        }
         COMPRA.ultimaUrlAuto = url;
         COMPRA.urlItem = url;
+        COMPRA.buscaManual = false;
         const estado = url ? obterEstadoAvaliacaoItem(url) : null;
         COMPRA.marcados = estado
             ? migrarMarcadosAvaliacao(estado.marcados || [])
             : new Set(DEFEITOS_AVALIACAO.filter(d => d.preSelecionado).map(d => d.id));
-        COMPRA.modeloDetectado = url
-            ? (detectarModeloAnuncioAbertoCompra(url) || (estado && estado.modelo) || '')
-            : '';
+        const detectado = url ? detectarModeloAnuncioAbertoCompra(url) : '';
+        COMPRA.modeloDetectado = (detectado && estado && estado.modelo &&
+            modelosCorrespondemCompra(estado.modelo, detectado) &&
+            String(estado.modelo).length > String(detectado).length)
+            ? estado.modelo
+            : detectado;
         resetarCalculadoraCompra();
         if (COMPRA.modeloDetectado) {
             const ap = COMPRA.dados ? encontrarAparelhoCompra(COMPRA.dados.aparelhos, COMPRA.modeloDetectado) : null;
@@ -5155,12 +5211,13 @@
                     e.preventDefault();
                     const ap = COMPRA.resultados[COMPRA.indiceAtivo] ||
                         encontrarAparelhoCompra(COMPRA.dados ? COMPRA.dados.aparelhos : [], inputBusca.value);
-                    if (ap) aplicarSelecaoCompra(ap);
+                    if (ap) { COMPRA.buscaManual = true; aplicarSelecaoCompra(ap); }
                 } else if (e.key === 'Escape') {
                     esconderResultadosCompra();
                 }
             }));
         inputBusca.addEventListener('input', () => {
+            COMPRA.buscaManual = true;
             COMPRA.buscaTexto = inputBusca.value;
             if (COMPRA.selecionado &&
                 normalizarBuscaCompra(inputBusca.value) !== normalizarBuscaCompra(nomeAparelhoCompra(COMPRA.selecionado))) {
@@ -5228,7 +5285,7 @@
             btn.addEventListener('mousedown', (e) => {
                 e.preventDefault();
                 const ap = COMPRA.resultados[parseInt(btn.dataset.indice, 10)];
-                if (ap) aplicarSelecaoCompra(ap);
+                if (ap) { COMPRA.buscaManual = true; aplicarSelecaoCompra(ap); }
             });
         });
     }
@@ -5328,8 +5385,13 @@
     function persistirEstadoCompra(modeloForcado) {
         if (!COMPRA.urlItem) return;
         const anterior = obterEstadoAvaliacaoItem(COMPRA.urlItem);
+        // Explorar outro modelo na calculadora não grava esse modelo
+        // como sendo o do anúncio (contaminação que fazia o painel
+        // reabrir com aparelho velho): só modelo detectado do anúncio,
+        // o anterior correspondente, ou o forçado pelo salvar explícito.
         const modelo = modeloForcado || COMPRA.modeloDetectado ||
-            (anterior && anterior.modelo) || modeloConfigCompra();
+            ((anterior && anterior.modelo && compraCorrespondeAoItem()) ? anterior.modelo : '') ||
+            (compraCorrespondeAoItem() ? modeloConfigCompra() : '');
         salvarEstadoAvaliacaoItem(COMPRA.urlItem, { modelo, marcados: Array.from(COMPRA.marcados) });
     }
 
@@ -5778,6 +5840,13 @@
     }
 
     function renderizarPainelCompra() {
+        // Campo de busca acompanha o estado (a 1ª sincronização pode
+        // rodar antes do painel existir); sem roubar foco de quem digita.
+        const inputBusca = document.getElementById('compra-busca');
+        if (inputBusca && document.activeElement !== inputBusca &&
+            inputBusca.value !== COMPRA.buscaTexto) {
+            inputBusca.value = COMPRA.buscaTexto;
+        }
         renderizarStatusCompra();
         renderizarCardCompra();
         renderizarHistoricoCompra();
@@ -6118,7 +6187,7 @@
 
     function buscarCabecalhoDistante(permitirFallback) {
         for (const el of document.querySelectorAll('h1, h2, h3, h4, [role="heading"]')) {
-            if (el.closest('#janela-flutuante-mp')) continue;
+            if (el.closest('#janela-flutuante-mp, #painel-compra-mp')) continue;
             const texto = normalizeText((el.textContent || '').trim());
             if (!texto || texto.length > 120) continue;
             if (PADROES_CABECALHO_DISTANTE.some(re => re.test(texto))) {
@@ -6130,7 +6199,7 @@
         // Caminho normal confirmado no DOM real (XPath do Pedro): o
         // cabeçalho é um <span> de texto, não h1-h4 — não é degradação.
         for (const el of document.querySelectorAll('span, div')) {
-            if (el.children.length > 0 || el.closest('#janela-flutuante-mp')) continue;
+            if (el.children.length > 0 || el.closest('#janela-flutuante-mp, #painel-compra-mp')) continue;
             const texto = normalizeText((el.textContent || '').trim());
             if (!texto || texto.length > 120) continue;
             if (PADROES_CABECALHO_DISTANTE.some(re => re.test(texto))) {
@@ -6244,7 +6313,9 @@
         const cardsDistantesContados = new Set();
 
         linksAnuncio(document).forEach(link => {
-            if (link.closest('#janela-flutuante-mp')) return;
+            // Nunca processar link da própria UI (janela + painel de
+            // compra): ref. de veredito salvo não é card da grade.
+            if (link.closest('#janela-flutuante-mp, #painel-compra-mp')) return;
             const urlCompleta = cleanAdUrl(link.href);
             const cardPai = obterContainerColuna(link);
             if (!cardPai) return;
