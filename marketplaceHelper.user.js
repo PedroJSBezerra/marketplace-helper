@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.20
+// @version      0.57.21
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível).
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar).
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -5485,6 +5485,33 @@
             `<div style="color: ${corTeto}; font-size: 13px; margin-top: 2px;">${textoTeto}</div>`;
     }
 
+
+    // v0.57.21: "Salvar na observação" substitui o texto VISÍVEL na
+    // hora do clique, além de gravar — campo Observações do Item
+    // Aberto e anotação do card na grade (se estiverem na tela).
+    // Não rouba foco: se ele estiver editando um dos campos, só o
+    // valor muda e o cursor é mantido (limitado ao novo tamanho).
+    function atualizarObservacaoVisivel(url, texto) {
+        const aplicar = (campo) => {
+            if (!campo || campo.value === texto) return;
+            const focado = document.activeElement === campo;
+            const ini = focado ? campo.selectionStart : null;
+            const fim = focado ? campo.selectionEnd : null;
+            campo.value = texto;
+            if (focado && ini !== null) {
+                try {
+                    campo.setSelectionRange(Math.min(ini, texto.length), Math.min(fim, texto.length));
+                } catch (e) { /* campo sem seleção: ignora */ }
+            }
+        };
+        aplicar(document.getElementById('input-anotacao-aberto'));
+        document.querySelectorAll('.hud-overlay-limpo').forEach(overlay => {
+            if (overlay.getAttribute('data-fbmh-url') !== url) return;
+            aplicar(overlay.querySelector('.input-comentario-hud'));
+            if (overlay._ajustarAlturaNota) overlay._ajustarAlturaNota();
+        });
+    }
+
     // Grava o veredito na observação do item aberto reusando salvarNota
     // (mesmo caminho do Salvar Interesse: nota, banco e sync seguem).
     function salvarNaObservacaoCompra() {
@@ -5529,6 +5556,9 @@
         } catch (e) { /* dados salvos bastam */ }
         persistirConfigCompra();
         persistirEstadoCompra(modeloConfigCompra());
+        // Tempo real: o texto visível troca já no clique, antes de
+        // gravar — sem recarregar, trocar de aba ou Atualizar.
+        atualizarObservacaoVisivel(url, texto);
         salvarNota(url, texto, {
             titulo, preco, localizacao, imagem, vendedor,
             tituloDoModelo: modeloConfigCompra(),
@@ -5540,9 +5570,17 @@
             statusPreco: existente ? existente.statusPreco : 'igual'
         });
         AVALIACAO_ATUAL = { url, texto };
-        if (textarea) textarea.value = texto;
+        // Reaplica depois de gravar (cobre re-render no meio do caminho)
+        // e o título visível acompanha o modelo salvo.
+        atualizarObservacaoVisivel(url, texto);
+        const modeloTitulo = modeloConfigCompra();
+        const inputTitulo = document.getElementById('input-titulo-aberto');
+        if (modeloTitulo && inputTitulo && document.activeElement !== inputTitulo) {
+            inputTitulo.value = modeloTitulo;
+        }
         notificar('📊 Veredito salvo na observação do anúncio aberto.', 'sucesso');
         processarAnuncios();
+        atualizarObservacaoVisivel(url, texto);
     }
 
     // =====================================================================
