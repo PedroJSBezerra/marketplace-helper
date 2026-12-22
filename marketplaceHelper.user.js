@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.18
+// @version      0.57.19
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos).
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico).
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -1071,6 +1071,10 @@
                 tituloValido = notas[url].titulo;
             }
         }
+        const modeloSalvoOculto = dados.modeloSalvo || (ocultos[url] && ocultos[url].modeloSalvo) || (notas[url] && notas[url].modeloSalvo) || '';
+        if (modeloSalvoOculto && tituloValido && tituloValido.trim() !== modeloSalvoOculto) {
+            tituloValido = modeloSalvoOculto;
+        }
         const precoTratado = formatarETratarPreco(dados.preco || (ocultos[url] ? ocultos[url].preco : ''));
         const vendedorValido = dados.vendedor || (ocultos[url] ? ocultos[url].vendedor : (notas[url] ? notas[url].vendedor : null));
 
@@ -1085,7 +1089,9 @@
             vendido: dados.vendido !== undefined ? dados.vendido : (ocultos[url] ? ocultos[url].vendido : false),
             statusPreco: dados.statusPreco || (ocultos[url] ? ocultos[url].statusPreco : 'igual'),
             historico: historicoExistente,
-            vendedor: vendedorValido
+            vendedor: vendedorValido,
+            tituloOriginal: dados.tituloOriginal || (ocultos[url] && ocultos[url].tituloOriginal) || (notas[url] && notas[url].tituloOriginal) || '',
+            modeloSalvo: dados.modeloSalvo || (ocultos[url] && ocultos[url].modeloSalvo) || (notas[url] && notas[url].modeloSalvo) || ''
         };
         GM_setValue(CHAVE_OCULTOS, ocultos);
 
@@ -1113,7 +1119,9 @@
                 vendido: itemOculto.vendido || false,
                 statusPreco: itemOculto.statusPreco || 'igual',
                 historico: itemOculto.historico || [],
-                vendedor: itemOculto.vendedor || null
+                vendedor: itemOculto.vendedor || null,
+                tituloOriginal: itemOculto.tituloOriginal || '',
+                modeloSalvo: itemOculto.modeloSalvo || ''
             };
             GM_setValue(CHAVE_NOTAS, notas);
         }
@@ -1172,6 +1180,29 @@
                 tituloValido = notas[url].titulo;
             }
         }
+        // v0.57.19: salvar com modelo definido na calculadora grava o
+        // nome do modelo como título (ex.: "Redmi Note 12 4G" no lugar
+        // de "Celular"); o título original fica em tituloOriginal e no
+        // histórico. Só nos salvamentos explícitos (Salvar Interesse /
+        // Salvar na observação) — refresh automático não reescreve
+        // título de anúncio já salvo.
+        let tituloOriginal = dados.tituloOriginal || (notas[url] && notas[url].tituloOriginal) || '';
+        let modeloSalvo = dados.modeloSalvo || (notas[url] && notas[url].modeloSalvo) || '';
+        const modeloTitulo = dados.tituloDoModelo ? String(dados.tituloDoModelo).trim() : '';
+        if (!modeloTitulo && modeloSalvo && tituloValido && tituloValido.trim() !== modeloSalvo) {
+            // Já salvo com título-modelo: anotar na grade/refresh com o
+            // título do card não desfaz. Editar o título à mão limpa
+            // modeloSalvo antes (prompt da lista), então é respeitado.
+            if (!tituloOriginal) tituloOriginal = tituloValido.trim();
+            tituloValido = modeloSalvo;
+        }
+        if (modeloTitulo) {
+            if (!tituloOriginal && tituloValido && tituloValido.trim() !== modeloTitulo) {
+                tituloOriginal = tituloValido.trim();
+            }
+            tituloValido = modeloTitulo;
+            modeloSalvo = modeloTitulo;
+        }
 
         const queryUrl = obterQueryAtualDaUrl();
         let queryOrigem = queryUrl !== 'geral' ? queryUrl : ((notas[url] && notas[url].query && notas[url].query !== 'geral') ? notas[url].query : (dados.query ? dados.query : 'geral'));
@@ -1179,6 +1210,10 @@
         const historicoExistente = dados.historico || (notas[url] && notas[url].historico ? notas[url].historico : []);
         if (historicoExistente.length === 0 && precoTratado) {
             historicoExistente.push(`[${dataFormatada()}] Registrado por ${precoTratado}`);
+        }
+        if (modeloTitulo && tituloOriginal &&
+            !historicoExistente.some(h => String(h).includes('Título original do anúncio:'))) {
+            historicoExistente.push(`[${dataFormatada()}] Título original do anúncio: ${tituloOriginal}`);
         }
 
         const vendedorValido = dados.vendedor || (notas[url] ? notas[url].vendedor : (ocultos[url] ? ocultos[url].vendedor : null));
@@ -1194,7 +1229,9 @@
             vendido: dados.vendido !== undefined ? dados.vendido : (notas[url] ? notas[url].vendido : false),
             statusPreco: dados.statusPreco || (notas[url] ? notas[url].statusPreco : 'igual'),
             historico: historicoExistente,
-            vendedor: vendedorValido
+            vendedor: vendedorValido,
+            tituloOriginal: tituloOriginal || '',
+            modeloSalvo: modeloSalvo || ''
         };
         GM_setValue(CHAVE_NOTAS, notas);
         garantirImagemCache(url, dados.imagem);
@@ -1550,6 +1587,8 @@
             vendedor: dados.vendedor || atual.vendedor || null,
             imagem: dados.imagem || atual.imagem || '',
             // v0.57.0: verificação de não identificado sobrevive à mescla/sync.
+            tituloOriginal: dados.tituloOriginal || atual.tituloOriginal || '',
+            modeloSalvo: dados.modeloSalvo || atual.modeloSalvo || '',
             verificadoEm: dados.verificadoEm || atual.verificadoEm || null,
             verificacaoResultado: dados.verificacaoResultado || atual.verificacaoResultado || null
         };
@@ -1573,11 +1612,13 @@
         Object.entries(notas).forEach(([url, d]) => mesclarRegistroBanco(banco, url, {
             titulo: d.titulo, preco: d.preco, cidade: d.localizacao, status: statusDoItemLista(d),
             origens: ['salvo'], observacao: d.texto || '', query: d.query, historico: d.historico,
+            tituloOriginal: d.tituloOriginal || '', modeloSalvo: d.modeloSalvo || '',
             vendedor: d.vendedor, imagem: d.imagem, ultimaVezVisto: banco.itens[url] ? banco.itens[url].ultimaVezVisto : undefined
         }));
         Object.entries(ocultos).forEach(([url, d]) => mesclarRegistroBanco(banco, url, {
             titulo: d.titulo, preco: d.preco, cidade: d.localizacao, status: statusDoItemLista(d),
             origens: ['descartado'], observacao: d.comentario || '', query: d.query, historico: d.historico,
+            tituloOriginal: d.tituloOriginal || '', modeloSalvo: d.modeloSalvo || '',
             vendedor: d.vendedor, imagem: d.imagem, ultimaVezVisto: banco.itens[url] ? banco.itens[url].ultimaVezVisto : undefined
         }));
         // Item que saiu das listas e nunca foi coletado sai do banco (exclusão permanente respeitada).
@@ -3157,6 +3198,8 @@
                 id: m ? m[1] : null,
                 url: url,
                 titulo: d.titulo || '',
+                titulo_original: d.tituloOriginal || '',
+                modelo_salvo: d.modeloSalvo || '',
                 preco: d.preco || '',
                 localizacao: d.localizacao || '',
                 categoria: d.query || 'geral',
@@ -4398,6 +4441,7 @@
                     const novoTitulo = prompt('Editar título do anúncio:', item.titulo || '');
                     if (novoTitulo !== null) {
                         item.titulo = novoTitulo.trim() !== '' ? novoTitulo.trim() : 'Anúncio sem título';
+                        item.modeloSalvo = ''; // título editado à mão manda
                         GM_setValue(targetIsOculto ? CHAVE_OCULTOS : CHAVE_NOTAS, dict);
                         renderizarConteudoJanela();
                     }
@@ -4495,7 +4539,7 @@
     }
 
     // =====================================================================
-    // AVALIAÇÃO DE COMPRA (ITEM ABERTO)
+    // AVALIAÇÃO DE COMPRA (PAINEL 📊 COMPRA)
     // Base de revenda do modelo − defeitos marcados = teto de compra.
     // Bases/custos editados persistem por modelo; checkboxes por anúncio.
     // =====================================================================
@@ -4624,8 +4668,8 @@
     // =====================================================================
     // NÚCLEO COMPARTILHADO DA AVALIAÇÃO (v0.57.15)
     // A conta e o texto do veredito moram aqui, puros (sem DOM), e são
-    // usados tanto pelo painel de avaliação do item aberto quanto pelo
-    // painel 📊 Compra — uma regra só, sem divergência entre os dois.
+    // usados pelo painel 📊 Compra, único lugar da calculadora desde a
+    // v0.57.19 (a cópia da aba Item Aberto foi removida a pedido do Pedro).
     // marcados: Set de ids de DEFEITOS_AVALIACAO; custos: mapa id -> valor
     // (número ou string de input); base: número ou null.
     // =====================================================================
@@ -4785,194 +4829,6 @@
         return m ? `${m[3]}/${m[2]}/${m[1]}` : s;
     }
 
-    function htmlPainelAvaliacao() {
-        return `<div id="painel-avaliacao-compra" style="background: #242526; border: 1px solid #3e4042; border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px;"></div>`;
-    }
-
-    function renderizarPainelAvaliacao(urlAberto, itemAtual) {
-        return executarModulo('avaliacao', 'avaliação de compra', () => renderizarPainelAvaliacaoInterna(urlAberto, itemAtual));
-    }
-    function renderizarPainelAvaliacaoInterna(urlAberto, itemAtual) {
-        const painel = document.getElementById('painel-avaliacao-compra');
-        if (!painel) return;
-
-        const estadoSalvo = obterEstadoAvaliacaoItem(urlAberto);
-        let modelo = (estadoSalvo && estadoSalvo.modelo) || detectarModeloAvaliacao(itemAtual.titulo) || '';
-        // Anúncio novo (sem estado salvo): combustível e mão de obra base já
-        // vêm marcados. Se o Pedro já mexeu neste anúncio, a escolha dele
-        // persiste — nada é re-marcado à força no reload.
-        let marcados = estadoSalvo
-            ? migrarMarcadosAvaliacao(estadoSalvo.marcados || [])
-            : new Set(DEFEITOS_AVALIACAO.filter(d => d.preSelecionado).map(d => d.id));
-
-        function persistirEstado() {
-            salvarEstadoAvaliacaoItem(urlAberto, { modelo, marcados: Array.from(marcados) });
-        }
-
-        function montar() {
-            const config = configModeloAvaliacao(modelo);
-            const estiloInputNum = 'width: 64px; background: #1c1e21; border: 1px solid #3e4042; border-radius: 3px; color: #fff; font-size: 11px; padding: 2px 4px; outline: none; box-sizing: border-box; text-align: right;';
-            const linhas = DEFEITOS_AVALIACAO.map(d => {
-                const custo = (config.custos[d.id] !== undefined && config.custos[d.id] !== null)
-                    ? config.custos[d.id] : d.custoPadrao;
-                const corRotulo = d.alerta ? '#ff6b6b' : '#e4e6eb';
-                const campoCusto = d.alerta
-                    ? '<span style="width: 64px; text-align: right; color: #ff6b6b; font-size: 10px; font-weight: bold;">DESCARTAR</span>'
-                    : `<input type="number" min="0" step="5" class="aval-custo" data-defeito="${d.id}" value="${custo === undefined || custo === null ? '' : esc(custo)}" placeholder="R$" style="${estiloInputNum}">`;
-                if (d.livre) {
-                    // Campo livre: ele nomeia o defeito/desconto. Div (não
-                    // label) pra clicar no texto não alternar o checkbox.
-                    const nomeLivre = (config.nomes && config.nomes[d.id]) || '';
-                    return `
-                    <div style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: ${corRotulo};">
-                        <input type="checkbox" class="aval-check" data-defeito="${d.id}" ${marcados.has(d.id) ? 'checked' : ''} style="margin: 0; flex-shrink: 0;">
-                        <input type="text" class="aval-nome" data-defeito="${d.id}" value="${esc(nomeLivre)}" placeholder="Nomear defeito (ex.: placa)" style="flex-grow: 1; min-width: 0; background: #1c1e21; border: 1px solid #3e4042; border-radius: 3px; color: #fff; font-size: 11px; padding: 2px 4px; outline: none; box-sizing: border-box;">
-                        ${campoCusto}
-                    </div>`;
-                }
-                return `
-                    <label style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: ${corRotulo}; cursor: pointer;">
-                        <input type="checkbox" class="aval-check" data-defeito="${d.id}" ${marcados.has(d.id) ? 'checked' : ''} style="margin: 0; flex-shrink: 0;">
-                        <span style="flex-grow: 1;">${esc(d.rotulo)}</span>
-                        ${campoCusto}
-                    </label>`;
-            }).join('');
-
-            painel.innerHTML = `
-                <div style="font-size: 11px; font-weight: bold; color: #e4e6eb;">🧮 Avaliação de compra</div>
-                <div style="display: flex; gap: 6px; align-items: center;">
-                    <input type="text" id="aval-modelo" list="aval-modelos-sugeridos" value="${esc(modelo)}" placeholder="Modelo (ex.: iPhone XR)" style="flex-grow: 1; min-width: 0; background: #1c1e21; border: 1px solid #3e4042; border-radius: 3px; color: #fff; font-size: 11px; padding: 3px 4px; outline: none; box-sizing: border-box;">
-                    <datalist id="aval-modelos-sugeridos">
-                        <option value="iPhone XR"></option><option value="iPhone 11"></option>
-                        <option value="iPhone 12"></option><option value="iPhone 13"></option>
-                        <option value="iPhone XS"></option><option value="iPhone XS Max"></option>
-                    </datalist>
-                    <label style="font-size: 10px; color: #b0b3b8; white-space: nowrap;">Base revenda</label>
-                    <input type="number" min="0" step="10" id="aval-base" value="${config.base === '' ? '' : esc(config.base)}" placeholder="R$" style="${estiloInputNum}">
-                </div>
-                <div style="display: flex; flex-direction: column; gap: 3px;">${linhas}</div>
-                <div id="aval-resultado" style="background: #1c1e21; border: 1px solid #3e4042; border-radius: 4px; padding: 6px; font-size: 11px; line-height: 1.5;"></div>
-                <button id="aval-copiar" style="width: 100%; background: #31a24c; color: #fff; border: none; padding: 6px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 11px;">Copiar avaliação</button>
-            `;
-
-            painel.querySelectorAll('input').forEach(inp => {
-                ['keydown', 'keyup', 'keypress'].forEach(ev => inp.addEventListener(ev, e => e.stopPropagation()));
-            });
-
-            const inputModelo = painel.querySelector('#aval-modelo');
-            inputModelo.addEventListener('change', () => {
-                modelo = inputModelo.value.trim();
-                persistirEstado();
-                montar();
-            });
-
-            const inputBase = painel.querySelector('#aval-base');
-            inputBase.addEventListener('input', () => {
-                const cfgAtual = configModeloAvaliacao(modelo);
-                cfgAtual.base = inputBase.value === '' ? '' : numeroAvaliacao(inputBase.value);
-                salvarConfigModeloAvaliacao(modelo, cfgAtual);
-                atualizarResultado();
-            });
-
-            painel.querySelectorAll('.aval-custo').forEach(inp => {
-                inp.addEventListener('input', () => {
-                    const cfgAtual = configModeloAvaliacao(modelo);
-                    if (inp.value === '') delete cfgAtual.custos[inp.dataset.defeito];
-                    else cfgAtual.custos[inp.dataset.defeito] = numeroAvaliacao(inp.value);
-                    salvarConfigModeloAvaliacao(modelo, cfgAtual);
-                    atualizarResultado();
-                });
-            });
-
-            painel.querySelectorAll('.aval-nome').forEach(inp => {
-                inp.addEventListener('input', () => {
-                    const cfgAtual = configModeloAvaliacao(modelo);
-                    cfgAtual.nomes = cfgAtual.nomes || {};
-                    if (inp.value.trim()) cfgAtual.nomes[inp.dataset.defeito] = inp.value.trim();
-                    else delete cfgAtual.nomes[inp.dataset.defeito];
-                    salvarConfigModeloAvaliacao(modelo, cfgAtual);
-                    atualizarResultado();
-                });
-            });
-
-            painel.querySelectorAll('.aval-check').forEach(chk => {
-                chk.addEventListener('change', () => {
-                    if (chk.checked) {
-                        marcados.add(chk.dataset.defeito);
-                    } else marcados.delete(chk.dataset.defeito);
-                    persistirEstado();
-                    atualizarResultado();
-                });
-            });
-
-            painel.querySelector('#aval-copiar').addEventListener('click', () => {
-                const texto = textoAvaliacao();
-                const btn = painel.querySelector('#aval-copiar');
-                const concluir = () => { btn.textContent = 'Copiado ✓'; setTimeout(() => { btn.textContent = 'Copiar avaliação'; }, 1500); };
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(texto).then(concluir).catch(() => copiarFallback(texto, concluir));
-                } else {
-                    copiarFallback(texto, concluir);
-                }
-            });
-
-            atualizarResultado();
-        }
-
-        function copiarFallback(texto, concluir) {
-            const ta = document.createElement('textarea');
-            ta.value = texto;
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            try { document.execCommand('copy'); } catch (e) { /* sem clipboard */ }
-            ta.remove();
-            concluir();
-        }
-
-        // Conta e texto vêm do núcleo compartilhado (v0.57.15), o mesmo
-        // do painel 📊 Compra — sem regra duplicada.
-        function calcular() {
-            const config = configModeloAvaliacao(modelo);
-            return calcularAvaliacaoCompra(config.base, marcados, config.custos, config.nomes);
-        }
-
-        function textoAvaliacao() {
-            return textoVereditoAvaliacao(modelo, calcular());
-        }
-
-        function atualizarResultado() {
-            const caixa = painel.querySelector('#aval-resultado');
-            if (!caixa) return;
-            const c = calcular();
-            AVALIACAO_ATUAL = {
-                url: urlAberto,
-                texto: (c.alertas.length > 0 || c.teto !== null) ? textoAvaliacao() : ''
-            };
-            if (c.alertas.length > 0) {
-                caixa.innerHTML = c.alertas.map(d =>
-                    `<div style="color: #ff6b6b; font-weight: bold;">⛔ ${esc(d.alerta)}</div>`
-                ).join('') + '<div style="color: #b0b3b8;">Não é desconto: é descarte, independente do preço.</div>';
-                return;
-            }
-            if (c.base === null) {
-                caixa.innerHTML = '<span style="color: #b0b3b8;">Define a base de revenda desse modelo pra conta começar. Ela fica salva pra próxima vez.</span>';
-                return;
-            }
-            const linhasConta = [`<div>Base revenda: <b>${reaisAvaliacao(c.base)}</b></div>`]
-                .concat(c.descontos.map(d => `<div style="color: #b0b3b8;">− ${esc(d.rotulo)}: ${reaisAvaliacao(d.custo)}</div>`));
-            const corTeto = c.teto > 0 ? '#31a24c' : '#ff6b6b';
-            const textoTeto = c.teto > 0
-                ? `Vale até <b>${reaisAvaliacao(c.teto)}</b>`
-                : `Não vale: conta fechou em <b>${reaisAvaliacao(c.teto)}</b>`;
-            caixa.innerHTML = linhasConta.join('') +
-                `<div style="color: ${corTeto}; font-size: 13px; margin-top: 2px;">${textoTeto}</div>`;
-        }
-
-        montar();
-    }
-
     // =====================================================================
     // PAINEL DE COMPRA 📊 (v0.57.15)
     // Painel irmão do Helper, colado à direita com gap de 8px e mesma
@@ -5054,8 +4910,12 @@
         if (!ap) return;
         COMPRA.selecionado = ap;
         COMPRA.buscaTexto = nomeAparelhoCompra(ap);
-        // Base sugerida = mediana; sem mediana, campo vazio pra digitar.
-        COMPRA.base = (ap.mediana === null || ap.mediana === undefined) ? '' : ap.mediana;
+        // Base: a que o Pedro já definiu pra esse modelo manda; sem ela,
+        // a sugerida é a mediana; sem mediana, campo vazio pra digitar.
+        const cfgModelo = configModeloAvaliacao(nomeAparelhoCompra(ap));
+        COMPRA.base = (cfgModelo.base !== '' && cfgModelo.base !== null && cfgModelo.base !== undefined)
+            ? cfgModelo.base
+            : ((ap.mediana === null || ap.mediana === undefined) ? '' : ap.mediana);
         COMPRA.custos = custosIniciaisCompra(nomeAparelhoCompra(ap));
         COMPRA.nomes = nomesIniciaisCompra(nomeAparelhoCompra(ap));
         // Tela pré-preenchida com o custo CS quando houver.
@@ -5113,12 +4973,21 @@
         COMPRA.marcados = estado
             ? migrarMarcadosAvaliacao(estado.marcados || [])
             : new Set(DEFEITOS_AVALIACAO.filter(d => d.preSelecionado).map(d => d.id));
-        COMPRA.modeloDetectado = url ? detectarModeloAnuncioAbertoCompra(url) : '';
+        COMPRA.modeloDetectado = url
+            ? (detectarModeloAnuncioAbertoCompra(url) || (estado && estado.modelo) || '')
+            : '';
         resetarCalculadoraCompra();
         if (COMPRA.modeloDetectado) {
             const ap = COMPRA.dados ? encontrarAparelhoCompra(COMPRA.dados.aparelhos, COMPRA.modeloDetectado) : null;
             if (ap) { aplicarSelecaoCompra(ap); return; }
             COMPRA.buscaTexto = COMPRA.modeloDetectado;
+            // Sem aparelho casado na base (ou painel nunca aberto): a
+            // calculadora parte da config salva do modelo, pra o
+            // veredito do Salvar Interesse sair da conta dele.
+            const cfgManual = configModeloAvaliacao(COMPRA.modeloDetectado);
+            COMPRA.base = cfgManual.base;
+            COMPRA.custos = custosIniciaisCompra(COMPRA.modeloDetectado);
+            COMPRA.nomes = nomesIniciaisCompra(COMPRA.modeloDetectado);
         } else {
             COMPRA.buscaTexto = '';
         }
@@ -5656,6 +5525,8 @@
         persistirEstadoCompra(modeloConfigCompra());
         salvarNota(url, texto, {
             titulo, preco, localizacao, imagem, vendedor,
+            tituloDoModelo: modeloConfigCompra(),
+            tituloOriginal: (existente && existente.tituloOriginal) || '',
             query: (existente && existente.query) || obterQueryAtualDaUrl(),
             historico: existente && existente.historico ? existente.historico.slice() : [],
             indisponivel: existente ? existente.indisponivel : false,
@@ -6059,7 +5930,6 @@
                     <label style="font-size: 11px; font-weight: bold; display: block; margin-bottom: 2px;">📝 Observações:</label>
                     <textarea id="input-anotacao-aberto" placeholder="Escreva observações..." style="width: 100%; height: 70px; background: #242526; border: 1px solid #3e4042; border-radius: 4px; color: #fff; padding: 6px; font-size: 12px; resize: none; font-family: inherit; box-sizing: border-box; outline: none;"></textarea>
                 </div>
-                ${htmlPainelAvaliacao()}
                 ${histHtml}
                 <div style="display: flex; gap: 6px;">
                     <button id="btn-salvar-aberto" style="flex: 1; background: #7c3aed; color: #fff; border: none; padding: 6px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 11px;">Salvar Interesse</button>
@@ -6071,7 +5941,6 @@
         const btnUpAberto = document.getElementById('btn-update-sub-aberto');
         if (btnUpAberto) btnUpAberto.onclick = atualizarSubListaAberto;
 
-        renderizarPainelAvaliacao(urlAberto, itemAtual);
 
         const textarea = document.getElementById('input-anotacao-aberto');
         if (textarea) {
@@ -6091,7 +5960,18 @@
         if (btnSalvarAberto) {
             btnSalvarAberto.onclick = () => {
                 const vazio = !textarea || !textarea.value.trim();
-                salvarNota(urlAberto, textarea ? textarea.value : '', itemAtual);
+                executarModulo('painelCompra', 'painel de compra', () => {
+                    sincronizarCompraComItemAberto();
+                    atualizarResultadoCompra();
+                });
+                const modeloTitulo = (COMPRA.urlItem === urlAberto && compraCorrespondeAoItem())
+                    ? modeloConfigCompra() : '';
+                salvarNota(urlAberto, textarea ? textarea.value : '',
+                    Object.assign({}, itemAtual, { tituloDoModelo: modeloTitulo }));
+                if (modeloTitulo && inputTitulo) {
+                    itemAtual.titulo = modeloTitulo;
+                    inputTitulo.value = modeloTitulo;
+                }
                 if (vazio && textarea && AVALIACAO_ATUAL.url === urlAberto && AVALIACAO_ATUAL.texto) {
                     textarea.value = AVALIACAO_ATUAL.texto;
                     mostrarToast('Observação vazia preenchida com o veredito da avaliação.');
@@ -6112,9 +5992,13 @@
             };
         }
 
-        // Painel de compra aberto acompanha o anúncio sem esperar o tick.
+        // Calculadora mora só no painel 📊 Compra (v0.57.19), mas o
+        // estado dela acompanha o anúncio mesmo com o painel fechado:
+        // Salvar Interesse com observação vazia preenche o veredito e o
+        // título sai com o modelo definido na calculadora.
         executarModulo('painelCompra', 'painel de compra', () => {
-            if (COMPRA.aberto) sincronizarCompraComItemAberto();
+            sincronizarCompraComItemAberto();
+            atualizarResultadoCompra();
         });
     }
 
