@@ -2,7 +2,7 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.8
+// @version      0.57.9
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação).
@@ -373,12 +373,44 @@
         return links;
     }
 
+    // v0.57.9: card sem <img> NÃO é falha de seletor — pode ser lazy-load
+    // ainda não carregado, anúncio sem foto ou imagem em background/video.
+    // Antes, UM card sem imagem pintava a âncora de vermelho e o painel
+    // ficava "degradado" mesmo com o resto verde (print do Pedro).
+    // Agora: tenta img -> picture/source -> video[poster] -> background;
+    // a saúde só degrada se a MAIORIA dos cards recentes estiver sem
+    // imagem (aí sim o Facebook mudou a estrutura).
+    const IMAGEM_CARD_STATS = { ok: 0, sem: 0 };
+    function registrarImagemCard(achou, estrategia) {
+        if (achou) IMAGEM_CARD_STATS.ok++; else IMAGEM_CARD_STATS.sem++;
+        const total = IMAGEM_CARD_STATS.ok + IMAGEM_CARD_STATS.sem;
+        if (achou) {
+            registrarAncora('imagemCard', estrategia, estrategia.includes('fallback') ? 'fallback' : 'ok');
+        } else if (total >= 8 && IMAGEM_CARD_STATS.sem > IMAGEM_CARD_STATS.ok) {
+            registrarAncora('imagemCard', `maioria dos cards sem imagem (${IMAGEM_CARD_STATS.sem}/${total})`, 'falhou');
+        } else if (!SAUDE_HELPER.ancoras.imagemCard) {
+            registrarAncora('imagemCard', 'aguardando cards com imagem', 'ausente');
+        }
+        // Card isolado sem imagem não sobrescreve um estado bom anterior.
+    }
     function imagemDoCard(link, card) {
         let img = link ? link.querySelector('img') : null;
-        if (img) { registrarAncora('imagemCard', 'img dentro do link', 'ok'); return img; }
+        if (img) { registrarImagemCard(true, 'img dentro do link'); return img; }
         img = card ? card.querySelector('img') : null;
-        if (img) { registrarAncora('imagemCard', 'img dentro do card (fallback)', 'fallback'); return img; }
-        registrarAncora('imagemCard', 'card sem imagem', 'falhou');
+        if (img) { registrarImagemCard(true, 'img dentro do card (fallback)'); return img; }
+        const escopo = card || link;
+        if (escopo) {
+            const fonte = escopo.querySelector('picture source[srcset], video[poster]');
+            if (fonte) {
+                const url = fonte.getAttribute('poster') || (fonte.getAttribute('srcset') || '').split(/[ ,]/)[0];
+                if (url) { registrarImagemCard(true, 'picture/video (fallback)'); return { src: url, alt: '', parentElement: fonte.parentElement }; }
+            }
+            for (const el of escopo.querySelectorAll('[style*="background"]')) {
+                const m = (el.getAttribute('style') || '').match(/url\(["']?([^"')]+)["']?\)/);
+                if (m) { registrarImagemCard(true, 'background-image (fallback)'); return { src: m[1], alt: '', parentElement: el }; }
+            }
+        }
+        registrarImagemCard(false);
         return null;
     }
 
@@ -5073,12 +5105,12 @@
 
             if (cardPai.getAttribute('data-tm-oculto') === 'true') return;
 
+            // v0.57.9: card sem imagem continua processado (botões/notas);
+            // antes o return aqui pulava o card inteiro.
             const img = imagemDoCard(link, cardPai);
-            if (!img) return;
-            const imgContainer = img.parentElement;
-            if (!imgContainer) return;
+            const imgContainer = (img && img.parentElement) || cardPai;
 
-            if (estaNaListaNotas || estaNaListaOcultos) garantirImagemCache(urlCompleta, img.src);
+            if (img && (estaNaListaNotas || estaNaListaOcultos)) garantirImagemCache(urlCompleta, img.src);
 
             const coletarDados = () => {
                 const t = cardPai.innerText || '';
@@ -5086,7 +5118,7 @@
                     titulo: extrairTituloRegex(link, img, t),
                     preco: extrairPrecoCard(cardPai, t),
                     localizacao: extrairLocalizacaoRegex(t),
-                    imagem: img.src,
+                    imagem: img ? img.src : '',
                     query: obterQueryAtualDaUrl(),
                     vendedor: (urlCompleta === extrairUrlAberto()) ? extrairDadosVendedorAoVivo() : null
                 };
