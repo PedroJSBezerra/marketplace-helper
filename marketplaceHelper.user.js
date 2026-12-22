@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.19
+// @version      0.57.20
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico).
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível).
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -5113,6 +5113,12 @@
                 #painel-compra-mp ::-webkit-scrollbar { width: 8px; }
                 #painel-compra-mp ::-webkit-scrollbar-thumb { background: #4c1d95; border-radius: 4px; }
                 #painel-compra-mp ::-webkit-scrollbar-track { background: transparent; }
+                /* v0.57.20: coluna flex rolável — filho NÃO encolhe pra
+                   caber, transborda e rola. Sem isso a lista expandida
+                   de vereditos era esmagada a altura zero (só o botão
+                   Limpar aparecia). */
+                #compra-conteudo > * { flex-shrink: 0; }
+                #compra-historico .compra-historico-caixa > * { flex-shrink: 0; }
                 #painel-compra-mp .compra-resultado-item:hover,
                 #painel-compra-mp .compra-resultado-item[data-ativo="true"] { background: #3b0764 !important; }
             </style>
@@ -5373,7 +5379,7 @@
                 </label>`;
         }).join('');
         calc.innerHTML = `
-            <div style="background: #242526; border: 1px solid #3e4042; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px;">
+            <div class="compra-historico-caixa" style="background: #242526; border: 1px solid #3e4042; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px;">
                 <div style="font-size: 11px; font-weight: bold; color: #e4e6eb;">🧮 Calculadora de compra</div>
                 <div style="display: flex; gap: 6px; align-items: center; justify-content: space-between;">
                     <label style="font-size: 11px; color: #b0b3b8;">Base de revenda${COMPRA.selecionado && COMPRA.selecionado.mediana !== null && COMPRA.selecionado.mediana !== undefined ? ' (mediana)' : ''}</label>
@@ -5636,6 +5642,9 @@
         grupo.registros = grupo.registros.filter(r => r && r.id !== id);
         if (!grupo.registros.length) delete todos[chave];
         GM_setValue(CHAVE_VEREDITOS_APARELHO, todos);
+        // Excluir mantém a lista aberta e atualizada pra gerenciar o resto.
+        COMPRA.historicoModelo = modelo;
+        COMPRA.historicoAberto = grupo.registros.length > 0;
         renderizarHistoricoCompra();
         notificar(`Veredito excluído: ${modelo}`, 'info');
     }
@@ -5647,6 +5656,7 @@
         if (!confirm(`Limpar todo o histórico de vereditos de ${modelo}?`)) return;
         delete todos[chave];
         GM_setValue(CHAVE_VEREDITOS_APARELHO, todos);
+        COMPRA.historicoModelo = modelo;
         COMPRA.historicoAberto = false;
         renderizarHistoricoCompra();
         notificar(`Histórico de vereditos limpo: ${modelo}`, 'info');
@@ -5667,7 +5677,9 @@
         if (!caixa) return;
         const modelo = modeloConfigCompra();
         if (!modelo) { caixa.innerHTML = ''; return; }
-        if (COMPRA.historicoModelo !== modelo) {
+        // Compara normalizado: re-render com grafia equivalente do
+        // mesmo modelo não fecha a lista; só troca real de modelo fecha.
+        if (chaveModeloVeredito(COMPRA.historicoModelo) !== chaveModeloVeredito(modelo)) {
             COMPRA.historicoModelo = modelo;
             COMPRA.historicoAberto = false;
         }
@@ -5700,7 +5712,7 @@
             </div>`;
         }).join('');
         caixa.innerHTML = `
-            <div style="background: #242526; border: 1px solid #3e4042; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px;">
+            <div class="compra-historico-caixa" style="background: #242526; border: 1px solid #3e4042; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px;">
                 <button type="button" id="compra-historico-toggle" aria-expanded="${aberto ? 'true' : 'false'}"
                     style="background: none; border: none; color: #e4e6eb; font-size: 11px; text-align: left; cursor: pointer; padding: 0; line-height: 1.4;">
                     🗂 <b>${registros.length} veredito(s) salvo(s)</b> de ${esc(modelo)} · último ${esc(formatarDataVeredito(ultimo.salvoEm))}: ${esc(resumoUltimo)} <span style="color: #a78bfa;">${aberto ? '▴' : '▾'}</span>
@@ -5708,17 +5720,23 @@
                 ${itens}
                 ${aberto ? '<button type="button" id="compra-historico-limpar" style="align-self: flex-end; background: none; border: 1px solid #b71c1c; color: #ff6b6b; font-size: 10px; padding: 3px 8px; border-radius: 6px; cursor: pointer;">Limpar histórico do modelo</button>' : ''}
             </div>`;
-        caixa.querySelector('#compra-historico-toggle').addEventListener('click', () => {
+        caixa.querySelector('#compra-historico-toggle').addEventListener('click', (e) => {
+            e.stopPropagation();
+            COMPRA.historicoModelo = modelo;
             COMPRA.historicoAberto = !COMPRA.historicoAberto;
             renderizarHistoricoCompra();
         });
         caixa.querySelectorAll('.compra-veredito-excluir').forEach(btn => {
-            btn.addEventListener('click', () =>
-                executarModulo('painelCompra', 'painel de compra', () => excluirVereditoAparelho(modelo, btn.dataset.id)));
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                executarModulo('painelCompra', 'painel de compra', () => excluirVereditoAparelho(modelo, btn.dataset.id));
+            });
         });
         const btnLimpar = caixa.querySelector('#compra-historico-limpar');
-        if (btnLimpar) btnLimpar.addEventListener('click', () =>
-            executarModulo('painelCompra', 'painel de compra', () => limparVereditosModelo(modelo)));
+        if (btnLimpar) btnLimpar.addEventListener('click', (e) => {
+            e.stopPropagation();
+            executarModulo('painelCompra', 'painel de compra', () => limparVereditosModelo(modelo));
+        });
     }
 
     function renderizarPainelCompra() {
