@@ -2,7 +2,7 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.11
+// @version      0.57.12
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação).
@@ -4452,8 +4452,8 @@
         // mão de obra base pré-selecionados em anúncio novo; mão de obra
         // (serviço) R$120 é alternativa à de R$60 — marcar uma desmarca a outra.
         { id: 'combustivel', rotulo: 'Combustível', custoPadrao: 20, preSelecionado: true },
-        { id: 'maoObra', rotulo: 'Mão de obra', custoPadrao: 60, preSelecionado: true, exclui: 'maoObraServico' },
-        { id: 'maoObraServico', rotulo: 'Mão de obra (serviço)', custoPadrao: 120, exclui: 'maoObra' },
+        { id: 'maoObra', rotulo: 'Serviço', custoPadrao: 60, preSelecionado: true, exclui: 'maoObraServico' },
+        { id: 'maoObraServico', rotulo: 'Serviço', custoPadrao: 120, exclui: 'maoObra' },
         { id: 'faceId', rotulo: 'Face ID defeituoso', alerta: 'Face ID com problema: não pegar, nenhum modelo.' },
         { id: 'icloud', rotulo: 'iCloud bloqueado', alerta: 'iCloud bloqueado: descartar.' }
     ];
