@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.15
+// @version      0.57.16
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h).
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra).
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -59,6 +59,11 @@
     // lido via obterConfigSync() — nunca duplicado nem registrado.
     const CHAVE_PAINEL_COMPRA_ABERTO = 'fb_mp_painel_compra_aberto_v1';
     const CHAVE_RADAR_CACHE = 'fb_mp_radar_dados_cache_v1';
+    // Vereditos por aparelho (v0.57.16): base própria do Pedro, um
+    // registro por avaliação salva no painel de compra, vinculada ao
+    // MODELO (não ao anúncio). Separada do banco de anúncios; entra na
+    // exportação geral, fora do sync enxuto de Salvos.
+    const CHAVE_VEREDITOS_APARELHO = 'fb_mp_vereditos_aparelho_v1';
     const MAX_IMAGENS_CACHE = 600;
 
     // =====================================================================
@@ -1695,6 +1700,22 @@
             });
             GM_setValue(chave, atual);
         });
+        // Vereditos por aparelho (v0.57.16): mescla por id de registro,
+        // sem duplicar e sem apagar os que já estão aqui.
+        const vereditosImp = (pacote && pacote.vereditos_aparelho) || bruto[CHAVE_VEREDITOS_APARELHO] || {};
+        if (vereditosImp && typeof vereditosImp === 'object') {
+            const atuais = obterVereditosAparelho();
+            Object.entries(vereditosImp).forEach(([chaveModelo, grupo]) => {
+                if (!grupo || !Array.isArray(grupo.registros)) return;
+                if (!atuais[chaveModelo]) atuais[chaveModelo] = { modelo: grupo.modelo || chaveModelo, marca: grupo.marca || '', registros: [] };
+                const ids = new Set(atuais[chaveModelo].registros.map(r => r && r.id));
+                grupo.registros.forEach(r => {
+                    if (r && r.id && !ids.has(r.id)) { atuais[chaveModelo].registros.push(r); mesclados++; }
+                });
+                atuais[chaveModelo].registros.sort((a, b) => String(a.salvoEm || '').localeCompare(String(b.salvoEm || '')));
+            });
+            GM_setValue(CHAVE_VEREDITOS_APARELHO, atuais);
+        }
         sincronizarBanco();
         return mesclados;
     }
@@ -3097,7 +3118,8 @@
             CHAVE_ULTIMO_LOG_ABERTO, CHAVE_PESQUISAS_SALVAS,
             CHAVE_MODO_GRADE_ESPECIFICO, CHAVE_FILTRO_ATIVO,
             CHAVE_FILTROS_NOMEADOS, CHAVE_FILTRO_NOME_ATUAL, CHAVE_BANCO,
-            'fb_mp_avaliacao_compra_config_v1', 'fb_mp_avaliacao_compra_itens_v1'
+            'fb_mp_avaliacao_compra_config_v1', 'fb_mp_avaliacao_compra_itens_v1',
+            CHAVE_VEREDITOS_APARELHO
         ];
         const chavesPrivadasSync = [CHAVE_SYNC_ENDPOINT, CHAVE_SYNC_TOKEN, CHAVE_SYNC_AUTO,
             CHAVE_SYNC_ULTIMO_HASH, CHAVE_SYNC_ULTIMO_ENVIO,
@@ -3176,6 +3198,7 @@
                 categorias_salvos: Object.keys(salvos.por_categoria),
                 categorias_ocultos: Object.keys(ocultos.por_categoria),
                 total_banco_unificado: Object.keys(bancoUnificado.itens).length,
+                total_vereditos_aparelho: Object.values(dados[CHAVE_VEREDITOS_APARELHO] || {}).reduce((soma, g) => soma + ((g && g.registros) || []).length, 0),
                 total_vendidos_banco: Object.values(bancoUnificado.itens).filter(r => ['vendido','pendente','reservado'].includes(r.status)).length
             },
             banco_unificado: bancoUnificado,
@@ -3185,6 +3208,7 @@
                 dos_salvos: salvos.com_observacao,
                 dos_ocultos: ocultos.com_observacao
             },
+            vereditos_aparelho: dados[CHAVE_VEREDITOS_APARELHO] || {},
             filtros_e_pesquisas: {
                 filtros_nomeados: dados[CHAVE_FILTROS_NOMEADOS] || {},
                 filtro_atual: dados[CHAVE_FILTRO_NOME_ATUAL] || '',
@@ -4945,6 +4969,8 @@
         calculoAtual: null,
         resultados: [],
         indiceAtivo: -1,
+        historicoAberto: false,   // histórico de vereditos do modelo (v0.57.16)
+        historicoModelo: '',      // modelo a que o estado acima se refere
         listenersLigados: false
     };
 
@@ -5188,6 +5214,7 @@
             <div id="compra-conteudo" style="flex: 1 1 auto; min-height: 0; padding: 8px; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 8px;">
                 <div id="compra-card"></div>
                 <div id="compra-calc"></div>
+                <div id="compra-historico"></div>
             </div>
         `;
         document.body.appendChild(painel);
@@ -5217,6 +5244,7 @@
                 // ficam pra calculadora manual não perder o que já tinha.
                 COMPRA.selecionado = null;
                 renderizarCardCompra();
+                renderizarHistoricoCompra();
                 atualizarResultadoCompra();
             }
             mostrarResultadosCompra();
@@ -5419,6 +5447,7 @@
                 <div style="display: flex; flex-direction: column; gap: 3px;">${linhas}</div>
                 <div id="compra-resultado" style="background: #1c1e21; border: 1px solid #3e4042; border-radius: 4px; padding: 6px; font-size: 11px; line-height: 1.5;"></div>
                 <button id="compra-salvar-obs" style="width: 100%; background: #7c3aed; color: #fff; border: none; padding: 7px; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 11px;">Salvar na observação</button>
+                <button id="compra-salvar-veredito" title="Salva este veredito na tua base por aparelho, sem salvar o anúncio em Interesse" style="width: 100%; background: #3a3b3c; color: #e4e6eb; border: 1px solid #7c3aed; padding: 7px; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 11px;">Salvar veredito do aparelho</button>
                 <div id="compra-salvar-dica" style="font-size: 10px; color: #8a8d91; line-height: 1.4;"></div>
             </div>`;
 
@@ -5457,6 +5486,8 @@
         });
         calc.querySelector('#compra-salvar-obs').addEventListener('click', () =>
             executarModulo('painelCompra', 'painel de compra', salvarNaObservacaoCompra));
+        calc.querySelector('#compra-salvar-veredito').addEventListener('click', () =>
+            executarModulo('painelCompra', 'painel de compra', salvarVereditoAparelho));
         atualizarResultadoCompra();
     }
 
@@ -5470,6 +5501,13 @@
                 texto: (c.alertas.length > 0 || c.teto !== null)
                     ? textoVereditoAvaliacao(modeloConfigCompra(), c) : ''
             };
+        }
+        const btnVeredito = document.getElementById('compra-salvar-veredito');
+        if (btnVeredito) {
+            const podeVeredito = !!modeloConfigCompra() && (c.alertas.length > 0 || c.teto !== null);
+            btnVeredito.disabled = !podeVeredito;
+            btnVeredito.style.opacity = podeVeredito ? '1' : '0.5';
+            btnVeredito.style.cursor = podeVeredito ? 'pointer' : 'not-allowed';
         }
         const btn = document.getElementById('compra-salvar-obs');
         const dica = document.getElementById('compra-salvar-dica');
@@ -5565,9 +5603,192 @@
         processarAnuncios();
     }
 
+    // =====================================================================
+    // VEREDITO POR APARELHO (v0.57.16)
+    // Base própria do Pedro: cada avaliação salva no painel de compra
+    // vira um registro vinculado ao MODELO, sem salvar o anúncio em
+    // Interesse/Ocultos e sem tocar no banco de anúncios nem na base de
+    // revenda por modelo. Guardado em CHAVE_VEREDITOS_APARELHO:
+    //   { <modelo normalizado>: { modelo, marca, registros: [...] } }
+    // Registro: id, salvoEm (ISO), base, defeitos[{id,rotulo,custo}],
+    // alertas[], combustivel, servico, vale (teto ou null), texto no
+    // formato dele e anuncio {titulo, preco, url} como referência
+    // opcional quando havia anúncio aberto.
+    // =====================================================================
+    function obterVereditosAparelho() {
+        const v = GM_getValue(CHAVE_VEREDITOS_APARELHO, {});
+        return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+    }
+
+    function chaveModeloVeredito(modelo) {
+        return normalizarBuscaCompra(modelo);
+    }
+
+    function registrosVereditoModelo(modelo) {
+        const grupo = obterVereditosAparelho()[chaveModeloVeredito(modelo)];
+        return (grupo && Array.isArray(grupo.registros)) ? grupo.registros : [];
+    }
+
+    function referenciaAnuncioCompra() {
+        const url = extrairUrlAberto() || COMPRA.urlItem;
+        if (!url) return null;
+        const notas = obterNotas();
+        const ocultos = obterOcultos();
+        const existente = notas[url] || ocultos[url] || null;
+        let titulo = existente ? (existente.titulo || '') : '';
+        let preco = existente ? (existente.preco || '') : '';
+        try {
+            const raiz = selecionarRaizAnuncio(document);
+            const dadosH1 = extrairDadosPorH1(raiz);
+            if (dadosH1 && dadosH1.titulo) titulo = dadosH1.titulo;
+            preco = extrairPrecoAssertivoDoc(document, '', true) || preco;
+        } catch (e) { /* referência é opcional */ }
+        return { titulo: titulo || '', preco: preco || '', url };
+    }
+
+    function salvarVereditoAparelho() {
+        const modelo = modeloConfigCompra();
+        if (!modelo) {
+            notificar('📊 Busca ou seleciona um aparelho antes de salvar o veredito.', 'info');
+            return;
+        }
+        const c = calcularAvaliacaoCompra(COMPRA.base, COMPRA.marcados, COMPRA.custos);
+        if (c.alertas.length === 0 && c.teto === null) {
+            notificar('📊 Define a base de revenda antes de salvar o veredito do aparelho.', 'info');
+            return;
+        }
+        const custoDe = (ids) => {
+            const d = c.descontos.find(x => ids.includes(x.id));
+            return d ? d.custo : null;
+        };
+        const registro = {
+            id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+            salvoEm: new Date().toISOString(),
+            base: c.base,
+            defeitos: c.descontos.map(d => ({ id: d.id, rotulo: d.rotulo, custo: d.custo })),
+            alertas: c.alertas.map(d => ({ id: d.id, rotulo: d.rotulo })),
+            combustivel: custoDe(['combustivel']),
+            servico: custoDe(['maoObra', 'maoObraServico']),
+            vale: c.alertas.length > 0 ? null : c.teto,
+            texto: textoVereditoAvaliacao(modelo, c),
+            anuncio: referenciaAnuncioCompra()
+        };
+        const todos = obterVereditosAparelho();
+        const chave = chaveModeloVeredito(modelo);
+        if (!todos[chave]) {
+            todos[chave] = {
+                modelo,
+                marca: COMPRA.selecionado ? (COMPRA.selecionado.marca || '') : '',
+                registros: []
+            };
+        }
+        todos[chave].registros.push(registro);
+        GM_setValue(CHAVE_VEREDITOS_APARELHO, todos);
+        COMPRA.historicoModelo = modelo;
+        renderizarHistoricoCompra();
+        notificar(c.alertas.length > 0
+            ? `Veredito do aparelho salvo: ${modelo} DESCARTAR`
+            : `Veredito do aparelho salvo: ${modelo} vale até ${reaisAvaliacao(Math.max(c.teto, 0))}`, 'sucesso');
+    }
+
+    function excluirVereditoAparelho(modelo, id) {
+        const todos = obterVereditosAparelho();
+        const chave = chaveModeloVeredito(modelo);
+        const grupo = todos[chave];
+        if (!grupo || !Array.isArray(grupo.registros)) return;
+        if (!confirm(`Excluir este veredito salvo de ${modelo}?`)) return;
+        grupo.registros = grupo.registros.filter(r => r && r.id !== id);
+        if (!grupo.registros.length) delete todos[chave];
+        GM_setValue(CHAVE_VEREDITOS_APARELHO, todos);
+        renderizarHistoricoCompra();
+        notificar(`Veredito excluído: ${modelo}`, 'info');
+    }
+
+    function limparVereditosModelo(modelo) {
+        const todos = obterVereditosAparelho();
+        const chave = chaveModeloVeredito(modelo);
+        if (!todos[chave]) return;
+        if (!confirm(`Limpar todo o histórico de vereditos de ${modelo}?`)) return;
+        delete todos[chave];
+        GM_setValue(CHAVE_VEREDITOS_APARELHO, todos);
+        COMPRA.historicoAberto = false;
+        renderizarHistoricoCompra();
+        notificar(`Histórico de vereditos limpo: ${modelo}`, 'info');
+    }
+
+    function formatarDataVeredito(iso) {
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return '';
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    // Histórico discreto do modelo em tela: uma linha de resumo; a lista
+    // só abre no clique (divulgação progressiva, v0.57.14). Trocar de
+    // modelo fecha a lista.
+    function renderizarHistoricoCompra() {
+        const caixa = document.getElementById('compra-historico');
+        if (!caixa) return;
+        const modelo = modeloConfigCompra();
+        if (!modelo) { caixa.innerHTML = ''; return; }
+        if (COMPRA.historicoModelo !== modelo) {
+            COMPRA.historicoModelo = modelo;
+            COMPRA.historicoAberto = false;
+        }
+        const registros = registrosVereditoModelo(modelo)
+            .slice().sort((a, b) => String(b.salvoEm || '').localeCompare(String(a.salvoEm || '')));
+        if (!registros.length) {
+            caixa.innerHTML = `<div style="font-size: 10px; color: #8a8d91; padding: 0 2px;">🗂 Nenhum veredito salvo pra ${esc(modelo)} ainda.</div>`;
+            return;
+        }
+        const ultimo = registros[0];
+        const resumoUltimo = (ultimo.alertas && ultimo.alertas.length)
+            ? 'DESCARTAR'
+            : `vale até ${reaisAvaliacao(Math.max(ultimo.vale || 0, 0))}`;
+        const aberto = COMPRA.historicoAberto;
+        const itens = !aberto ? '' : registros.map(r => {
+            const titulo = (r.alertas && r.alertas.length)
+                ? '<span style="color: #ff6b6b; font-weight: bold;">DESCARTAR</span>'
+                : `<span style="color: #31a24c; font-weight: bold;">vale até ${esc(reaisAvaliacao(Math.max(r.vale || 0, 0)))}</span>`;
+            const ref = r.anuncio && r.anuncio.url
+                ? `<div style="font-size: 10px; color: #8a8d91;">ref.: <a href="${esc(r.anuncio.url)}" target="_blank" rel="noopener" style="color: #a78bfa;">${esc(r.anuncio.titulo || 'anúncio')}</a>${r.anuncio.preco ? ' · ' + esc(r.anuncio.preco) : ''}</div>`
+                : '';
+            return `
+            <div style="background: #1c1e21; border: 1px solid #3e4042; border-radius: 6px; padding: 6px 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;">
+                    <span style="font-size: 11px;">${titulo} <span style="color: #8a8d91; font-size: 10px;">· ${esc(formatarDataVeredito(r.salvoEm))}</span></span>
+                    <button type="button" class="compra-veredito-excluir" data-id="${esc(r.id)}" title="Excluir este veredito" style="background: none; border: none; color: #ff6b6b; font-size: 11px; cursor: pointer; padding: 0 2px;">🗑</button>
+                </div>
+                <div style="font-size: 10px; color: #b0b3b8; white-space: pre-wrap; line-height: 1.4;">${esc(r.texto || '')}</div>
+                ${ref}
+            </div>`;
+        }).join('');
+        caixa.innerHTML = `
+            <div style="background: #242526; border: 1px solid #3e4042; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px;">
+                <button type="button" id="compra-historico-toggle" aria-expanded="${aberto ? 'true' : 'false'}"
+                    style="background: none; border: none; color: #e4e6eb; font-size: 11px; text-align: left; cursor: pointer; padding: 0; line-height: 1.4;">
+                    🗂 <b>${registros.length} veredito(s) salvo(s)</b> de ${esc(modelo)} · último ${esc(formatarDataVeredito(ultimo.salvoEm))}: ${esc(resumoUltimo)} <span style="color: #a78bfa;">${aberto ? '▴' : '▾'}</span>
+                </button>
+                ${itens}
+                ${aberto ? '<button type="button" id="compra-historico-limpar" style="align-self: flex-end; background: none; border: 1px solid #b71c1c; color: #ff6b6b; font-size: 10px; padding: 3px 8px; border-radius: 6px; cursor: pointer;">Limpar histórico do modelo</button>' : ''}
+            </div>`;
+        caixa.querySelector('#compra-historico-toggle').addEventListener('click', () => {
+            COMPRA.historicoAberto = !COMPRA.historicoAberto;
+            renderizarHistoricoCompra();
+        });
+        caixa.querySelectorAll('.compra-veredito-excluir').forEach(btn => {
+            btn.addEventListener('click', () =>
+                executarModulo('painelCompra', 'painel de compra', () => excluirVereditoAparelho(modelo, btn.dataset.id)));
+        });
+        const btnLimpar = caixa.querySelector('#compra-historico-limpar');
+        if (btnLimpar) btnLimpar.addEventListener('click', () =>
+            executarModulo('painelCompra', 'painel de compra', () => limparVereditosModelo(modelo)));
+    }
+
     function renderizarPainelCompra() {
         renderizarStatusCompra();
         renderizarCardCompra();
+        renderizarHistoricoCompra();
         // Não reconstrói a calculadora enquanto ele digita nela (chegada
         // de dados em segundo plano não pode roubar foco/cursor).
         const calc = document.getElementById('compra-calc');
