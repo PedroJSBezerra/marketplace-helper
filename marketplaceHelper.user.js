@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.23
+// @version      0.57.24
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar) e histórico de vereditos estável (v0.57.22: o processador da grade não trata mais os links de referência dos vereditos salvos, dentro do painel de compra, como cards — era ele que colapsava os itens ~2s depois de abrir a lista; e o pré-preenchimento ao recarregar só usa modelo salvo/título/diálogo do anúncio aberto, descartando modelo velho sem correspondência em vez de abrir um aparelho padrão) e vereditos sem confirmação (v0.57.23: excluir veredito salvo e limpar o histórico do modelo apagam direto no clique, sem prompt OK/Cancelar, com feedback na barra de notificações).
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar) e histórico de vereditos estável (v0.57.22: o processador da grade não trata mais os links de referência dos vereditos salvos, dentro do painel de compra, como cards — era ele que colapsava os itens ~2s depois de abrir a lista; e o pré-preenchimento ao recarregar só usa modelo salvo/título/diálogo do anúncio aberto, descartando modelo velho sem correspondência em vez de abrir um aparelho padrão) e vereditos sem confirmação (v0.57.23: excluir veredito salvo e limpar o histórico do modelo apagam direto no clique, sem prompt OK/Cancelar, com feedback na barra de notificações) e motor fase 2 (v0.57.24: vereditos e bases de revenda sobem pro banco Neon e sincronizam — salvar/excluir/limpar/base enviam com o mesmo token do sync, abrir o painel busca e funde por id/data, exclusão vira tombstone e limpar grava marca temporal pra nada ressuscitar; offline continua local com fila pra próxima abertura).
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -64,6 +64,9 @@
     // MODELO (não ao anúncio). Separada do banco de anúncios; entra na
     // exportação geral, fora do sync enxuto de Salvos.
     const CHAVE_VEREDITOS_APARELHO = 'fb_mp_vereditos_aparelho_v1';
+    // Motor fase 2 (v0.57.24): fila de exclusões/limpezas pendentes de
+    // envio pro banco (tombstone/marca temporal) + pendência de sync.
+    const CHAVE_MOTOR_FILA = 'fb_mp_motor_fila_v1';
     const MAX_IMAGENS_CACHE = 600;
 
     // =====================================================================
@@ -3174,7 +3177,7 @@
             'fb_mp_avaliacao_compra_config_v1', 'fb_mp_avaliacao_compra_itens_v1',
             CHAVE_VEREDITOS_APARELHO
         ];
-        const chavesPrivadasSync = [CHAVE_SYNC_ENDPOINT, CHAVE_SYNC_TOKEN, CHAVE_SYNC_AUTO,
+        const chavesPrivadasSync = [CHAVE_SYNC_ENDPOINT, CHAVE_SYNC_TOKEN, CHAVE_SYNC_AUTO, CHAVE_MOTOR_FILA,
             CHAVE_SYNC_ULTIMO_HASH, CHAVE_SYNC_ULTIMO_ENVIO,
             // Cache do Radar e estado do painel de compra também ficam fora
             // da exportação: é dado buscado de novo, não backup do Pedro.
@@ -4644,6 +4647,7 @@
         }
         return {
             base: (salvo.base !== undefined && salvo.base !== null && salvo.base !== '') ? salvo.base : (padrao.base !== undefined ? padrao.base : ''),
+            baseAtualizadoEm: salvo.baseAtualizadoEm || '',
             custos,
             nomes: Object.assign({}, salvo.nomes || {})
         };
@@ -4939,6 +4943,7 @@
         if (inputBusca && inputBusca.value !== COMPRA.buscaTexto) inputBusca.value = COMPRA.buscaTexto;
         esconderResultadosCompra();
         renderizarPainelCompra();
+        try { sincronizarMotor('modelo'); } catch (e) { /* acessório */ }
     }
 
     function resetarCalculadoraCompra() {
@@ -5399,7 +5404,10 @@
         const modelo = modeloConfigCompra();
         if (!modelo) return;
         const cfg = configModeloAvaliacao(modelo);
+        const baseAnterior = cfg.base;
         cfg.base = COMPRA.base === '' ? '' : numeroAvaliacao(COMPRA.base);
+        const baseMudou = String(baseAnterior ?? '') !== String(cfg.base ?? '');
+        if (baseMudou) cfg.baseAtualizadoEm = new Date().toISOString();
         cfg.custos = Object.assign({}, cfg.custos || {});
         Object.entries(COMPRA.custos).forEach(([id, valor]) => {
             if (valor === '' || valor === null || valor === undefined) delete cfg.custos[id];
@@ -5411,6 +5419,8 @@
             else delete cfg.nomes[id];
         });
         salvarConfigModeloAvaliacao(modelo, cfg);
+        // Base nova sobe pro banco (debounce: digitar não vira rajada).
+        if (baseMudou) { try { agendarSyncMotor('base', 2500); } catch (e) { /* acessório */ } }
     }
 
     function renderizarCalcCompra() {
@@ -5726,6 +5736,7 @@
         }
         todos[chave].registros.push(registro);
         GM_setValue(CHAVE_VEREDITOS_APARELHO, todos);
+        try { agendarSyncMotor('salvar'); } catch (e) { /* acessório */ }
         COMPRA.historicoModelo = modelo;
         renderizarHistoricoCompra();
         notificar(c.alertas.length > 0
@@ -5742,6 +5753,12 @@
         grupo.registros = grupo.registros.filter(r => r && r.id !== id);
         if (!grupo.registros.length) delete todos[chave];
         GM_setValue(CHAVE_VEREDITOS_APARELHO, todos);
+        try {
+            const fila = obterFilaMotor();
+            fila.excluir.push({ id, modelo });
+            salvarFilaMotor(fila);
+            agendarSyncMotor('excluir');
+        } catch (e) { /* acessório */ }
         // Excluir mantém a lista aberta e atualizada pra gerenciar o resto.
         COMPRA.historicoModelo = modelo;
         COMPRA.historicoAberto = grupo.registros.length > 0;
@@ -5756,10 +5773,219 @@
         // Sem prompt de confirmação (v0.57.23, pedido do Pedro): apaga direto.
         delete todos[chave];
         GM_setValue(CHAVE_VEREDITOS_APARELHO, todos);
-        COMPRA.historicoModelo = modelo;
+        try {
+            const fila = obterFilaMotor();
+            fila.limpar.push({ modelo, em: new Date().toISOString() });
+            salvarFilaMotor(fila);
+            agendarSyncMotor('limpar');
+        } catch (e) { /* acessório */ }
         COMPRA.historicoAberto = false;
         renderizarHistoricoCompra();
         notificar(`Histórico de vereditos limpo: ${modelo}`, 'info');
+    }
+
+
+    // =====================================================================
+    // MOTOR FASE 2 (v0.57.24): vereditos e bases no banco Neon.
+    // Mesmo token/origem do sync de salvos. Salvar/excluir/limpar/base
+    // agenda envio (debounce); abrir o painel ou trocar de modelo busca
+    // e funde. Fusão: veredito por id (banco completa o local, local
+    // sobe o que falta — primeira sincronização sobe o que já existe,
+    // sem duplicar); exclusão é tombstone e limpar é marca temporal,
+    // então cópia velha offline não ressuscita; base mais recente
+    // vence por baseAtualizadoEm (base antiga sem carimbo sobe com
+    // data mínima e só entra se o banco não tiver uma mais nova).
+    // Offline/sem token: tudo continua local, a fila guarda
+    // exclusões/limpezas e a próxima abertura tenta de novo.
+    // =====================================================================
+    let motorTimer = null;
+    let motorSincronizando = false;
+    let motorUltimoSyncEm = 0;
+
+    function obterFilaMotor() {
+        const f = GM_getValue(CHAVE_MOTOR_FILA, null);
+        return (f && typeof f === 'object')
+            ? { excluir: Array.isArray(f.excluir) ? f.excluir : [],
+                limpar: Array.isArray(f.limpar) ? f.limpar : [],
+                pendente: !!f.pendente, ultimoOkEm: f.ultimoOkEm || 0 }
+            : { excluir: [], limpar: [], pendente: false, ultimoOkEm: 0 };
+    }
+    function salvarFilaMotor(fila) {
+        try { GM_setValue(CHAVE_MOTOR_FILA, fila); } catch (e) { /* acessório */ }
+    }
+    function motorEndpoint(caminho) {
+        try {
+            const cfg = obterConfigSync();
+            return new URL(cfg.endpoint || SYNC_ENDPOINT_PADRAO).origin + caminho;
+        } catch (e) {
+            return 'https://boardview-pj-mobile.vercel.app' + caminho;
+        }
+    }
+    function requisicaoMotor(metodo, caminho, dados) {
+        return new Promise((resolve, reject) => {
+            const token = (obterConfigSync() && obterConfigSync().token) || '';
+            if (!token) { reject(new Error('sem token')); return; }
+            GM_xmlhttpRequest({
+                method: metodo,
+                url: motorEndpoint(caminho),
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                data: dados === undefined ? undefined : JSON.stringify(dados),
+                timeout: 20000,
+                onload: (resp) => {
+                    let corpo = null;
+                    try { corpo = JSON.parse(resp.responseText); } catch (e) { corpo = null; }
+                    if (resp.status >= 200 && resp.status < 300) resolve(corpo || {});
+                    else reject(new Error('HTTP ' + resp.status));
+                },
+                onerror: () => reject(new Error('rede')),
+                ontimeout: () => reject(new Error('timeout'))
+            });
+        });
+    }
+    function coletarVereditosLocaisMotor() {
+        const lista = [];
+        Object.values(obterVereditosAparelho()).forEach(grupo => {
+            if (!grupo || !Array.isArray(grupo.registros)) return;
+            grupo.registros.forEach(r => {
+                if (r && r.id) lista.push(Object.assign({}, r, {
+                    modelo: grupo.modelo || '', marca: grupo.marca || ''
+                }));
+            });
+        });
+        return lista;
+    }
+    function coletarBasesLocaisMotor() {
+        const cfg = obterConfigAvaliacao();
+        const lista = [];
+        const vistos = new Set();
+        Object.entries(cfg).forEach(([modelo, c]) => {
+            if (!c || typeof c !== 'object') return;
+            const temBase = c.base !== undefined && c.base !== null && c.base !== '';
+            if (!temBase && !c.baseAtualizadoEm) return;
+            vistos.add(chaveModeloVeredito(modelo));
+            lista.push({ modelo, valor: temBase ? numeroAvaliacao(c.base) : null,
+                         atualizadoEm: c.baseAtualizadoEm || '1970-01-01T00:00:00.000Z' });
+        });
+        Object.entries(PADRAO_AVALIACAO).forEach(([modelo, padrao]) => {
+            if (vistos.has(chaveModeloVeredito(modelo))) return;
+            lista.push({ modelo, valor: padrao.base,
+                         atualizadoEm: '1970-01-01T00:00:00.000Z' });
+        });
+        return lista;
+    }
+    // Funde o estado do banco no local. Retorna quantas mudanças fez.
+    function fundirEstadoMotor(estado) {
+        if (!estado || typeof estado !== 'object') return 0;
+        let mudancas = 0;
+        const todos = obterVereditosAparelho();
+        const excluidos = new Set((estado.excluidos || []).map(x => x && x.id).filter(Boolean));
+        const limpos = {};
+        (estado.historicoLimpo || []).forEach(x => {
+            if (x && x.modeloNorm) limpos[x.modeloNorm] = x.limpoEm || '';
+        });
+        Object.keys(todos).forEach(chave => {
+            const grupo = todos[chave];
+            if (!grupo || !Array.isArray(grupo.registros)) return;
+            const antes = grupo.registros.length;
+            grupo.registros = grupo.registros.filter(r => r &&
+                !excluidos.has(r.id) &&
+                !(limpos[chave] && String(r.salvoEm || '') <= limpos[chave]));
+            mudancas += antes - grupo.registros.length;
+            if (!grupo.registros.length) delete todos[chave];
+        });
+        (estado.vereditos || []).forEach(v => {
+            if (!v || !v.id || !v.modelo || excluidos.has(v.id)) return;
+            const chave = chaveModeloVeredito(v.modelo);
+            if (limpos[chave] && String(v.salvoEm || '') <= limpos[chave]) return;
+            if (!todos[chave]) todos[chave] = { modelo: v.modelo, marca: v.marca || '', registros: [] };
+            if (!todos[chave].registros.some(r => r && r.id === v.id)) {
+                const registro = Object.assign({}, v);
+                delete registro.modelo; delete registro.marca; delete registro.descartar;
+                todos[chave].registros.push(registro);
+                mudancas++;
+            }
+        });
+        GM_setValue(CHAVE_VEREDITOS_APARELHO, todos);
+        // Bases: mais recente vence; adotar a do banco atualiza a config
+        // local (e a calculadora, se for o modelo em tela).
+        const cfg = obterConfigAvaliacao();
+        let cfgMudou = false;
+        (estado.bases || []).forEach(b => {
+            if (!b || !b.modelo) return;
+            const chave = chaveModeloVeredito(b.modelo);
+            const chaveLocal = Object.keys(cfg).find(k => chaveModeloVeredito(k) === chave) || b.modelo;
+            const local = cfg[chaveLocal] || {};
+            const carimboLocal = local.baseAtualizadoEm || '1970-01-01T00:00:00.000Z';
+            if (String(b.atualizadoEm || '') > carimboLocal) {
+                cfg[chaveLocal] = Object.assign({}, local, {
+                    base: (b.valor === null || b.valor === undefined) ? '' : b.valor,
+                    baseAtualizadoEm: b.atualizadoEm
+                });
+                cfgMudou = true;
+                mudancas++;
+                if (chaveModeloVeredito(modeloConfigCompra()) === chave) {
+                    COMPRA.base = cfg[chaveLocal].base;
+                }
+            }
+        });
+        if (cfgMudou) GM_setValue(CHAVE_AVALIACAO_CONFIG, cfg);
+        if (mudancas) renderizarPainelCompra();
+        return mudancas;
+    }
+    function agendarSyncMotor(motivo, esperaMs) {
+        try {
+            const fila = obterFilaMotor();
+            fila.pendente = true;
+            salvarFilaMotor(fila);
+            clearTimeout(motorTimer);
+            motorTimer = setTimeout(() => { sincronizarMotor(motivo); },
+                esperaMs === undefined ? 1500 : esperaMs);
+        } catch (e) { /* sync nunca quebra o Helper */ }
+    }
+    async function sincronizarMotor(motivo) {
+        try {
+            const token = (obterConfigSync() && obterConfigSync().token) || '';
+            if (!token || motorSincronizando) return;
+            const fila = obterFilaMotor();
+            // Troca de modelo não vira rajada: no máximo 1 busca/min,
+            // salvo pendência de envio.
+            if (motivo === 'modelo' && !fila.pendente &&
+                Date.now() - motorUltimoSyncEm < 60000) return;
+            motorSincronizando = true;
+            const primeira = !fila.ultimoOkEm;
+            for (const ex of fila.excluir) {
+                await requisicaoMotor('DELETE',
+                    '/api/vereditos?id=' + encodeURIComponent(ex.id) +
+                    '&modelo=' + encodeURIComponent(ex.modelo || ''));
+            }
+            for (const li of fila.limpar) {
+                await requisicaoMotor('DELETE',
+                    '/api/vereditos?modelo=' + encodeURIComponent(li.modelo) +
+                    '&em=' + encodeURIComponent(li.em || ''));
+            }
+            const vereditos = coletarVereditosLocaisMotor();
+            const bases = coletarBasesLocaisMotor();
+            const envio = await requisicaoMotor('POST', '/api/vereditos', { vereditos, bases });
+            const estado = await requisicaoMotor('GET', '/api/vereditos');
+            const mudancas = fundirEstadoMotor(estado);
+            motorUltimoSyncEm = Date.now();
+            salvarFilaMotor({ excluir: [], limpar: [], pendente: false, ultimoOkEm: Date.now() });
+            const totalBanco = (estado.vereditos || []).length;
+            const totalBases = (estado.bases || []).length;
+            if (primeira || mudancas > 0 || (envio && envio.gravados > 0 && motivo === 'abertura')) {
+                notificar(`☁️ Vereditos e bases sincronizados com o banco: ${totalBanco} veredito(s) · ${totalBases} base(s).`,
+                    'sucesso', { chave: 'motor-vereditos' });
+            }
+        } catch (e) {
+            // Fila fica pendente: próxima abertura/salvamento tenta de novo.
+            try {
+                notificar('☁️ Vereditos guardados localmente — envio pro banco falhou (' +
+                    (e && e.message ? e.message : e) + '), tenta de novo ao abrir o painel.',
+                    'erro', { chave: 'motor-vereditos' });
+            } catch (_) { /* feedback é acessório */ }
+        } finally {
+            motorSincronizando = false;
+        }
     }
 
     function formatarDataVeredito(iso) {
@@ -5913,6 +6139,7 @@
             renderizarPainelCompra();
             posicionarPainelCompra();
             carregarDadosCompra(false);
+            try { sincronizarMotor('abertura'); } catch (e) { /* acessório */ }
             posicionarPainelCompra();
         } else {
             esconderResultadosCompra();
@@ -5935,6 +6162,7 @@
             renderizarPainelCompra();
             posicionarPainelCompra();
             carregarDadosCompra(false);
+            try { sincronizarMotor('abertura'); } catch (e) { /* acessório */ }
             posicionarPainelCompra();
         } else {
             posicionarPainelCompra();
