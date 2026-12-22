@@ -2,7 +2,7 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.16
+// @version      0.57.17
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra).
@@ -4737,19 +4737,19 @@
         return melhorPontos >= 0 ? melhor : null;
     }
 
-    function percentualVsReferenciaCompra(antutu, referenciaAntutu) {
+    // Faixas AnTuTu v10 (consolidação das referências de fim de 2026, que são
+    // V11, aplicadas à base V10 — leitura conservadora pro mercado de usados):
+    // básico até 550 mil; intermediário 550-900 mil; intermediário premium
+    // 900 mil-1,4 milhão; flagship de entrada 1,4-2,2 milhões; flagship atual
+    // acima de 2,2 milhões. Cor + nome em texto (não só cor).
+    function faixaAntutuCompra(antutu) {
         const a = numeroAvaliacao(antutu);
-        const r = numeroAvaliacao(referenciaAntutu);
-        if (a === null || r === null || r === 0) return null;
-        return (a / r - 1) * 100;
-    }
-
-    function formatarPercentualCompra(p) {
-        if (p === null || p === undefined || isNaN(p)) return '';
-        const sinal = p > 0 ? '+' : p < 0 ? '-' : '';
-        return sinal + Math.abs(p).toLocaleString('pt-BR', {
-            minimumFractionDigits: 1, maximumFractionDigits: 1
-        }) + '%';
+        if (a === null) return null;
+        if (a <= 550000) return { nome: 'básico', cor: '#9ca3af' };
+        if (a <= 900000) return { nome: 'intermediário', cor: '#4ade80' };
+        if (a <= 1400000) return { nome: 'intermediário premium', cor: '#60a5fa' };
+        if (a <= 2200000) return { nome: 'flagship de entrada', cor: '#c084fc' };
+        return { nome: 'flagship atual', cor: '#fbbf24' };
     }
 
     function formatarDataDadosCompra(geradoEm) {
@@ -5357,15 +5357,18 @@
             card.innerHTML = `<div style="background: #1c1e21; border: 1px dashed #3e4042; border-radius: 8px; padding: 10px; font-size: 11px; color: #b0b3b8; line-height: 1.5;">${texto}</div>`;
             return;
         }
-        const referencia = (COMPRA.dados && COMPRA.dados.referencia) || null;
         let antutuHtml;
         if (ap.antutu === null || ap.antutu === undefined) {
             antutuHtml = '<span style="color: #8a8d91; font-weight: normal;">sem dado</span>';
         } else {
-            const pct = referencia ? percentualVsReferenciaCompra(ap.antutu, referencia.antutu) : null;
-            const vs = pct === null ? '' :
-                ` <span style="color: ${pct >= 0 ? '#31a24c' : '#ff6b6b'}; font-size: 11px;">${esc(formatarPercentualCompra(pct))} vs ${esc(referencia.modelo || 'referência')}</span>`;
-            antutuHtml = `${esc(formatarNumeroBR(ap.antutu))}${vs}`;
+            const faixa = faixaAntutuCompra(ap.antutu);
+            const faixaHtml = faixa
+                ? ` <span style="color: ${faixa.cor}; font-size: 11px; border: 1px solid ${faixa.cor}; border-radius: 999px; padding: 0 6px; white-space: nowrap;">${esc(faixa.nome)}</span>`
+                : '';
+            const origemHtml = ap.antutu_origem === 'chipset'
+                ? ' <span style="color: #8a8d91; font-weight: normal; font-size: 10px;">(típico do chipset)</span>'
+                : '';
+            antutuHtml = `${esc(formatarNumeroBR(ap.antutu))} <span style="color: #8a8d91; font-weight: normal; font-size: 10px;">v10</span>${faixaHtml}${origemHtml}`;
         }
         let telaHtml;
         if (!ap.tela || ap.tela.preco === null || ap.tela.preco === undefined) {
