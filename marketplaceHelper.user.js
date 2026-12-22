@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.17
+// @version      0.57.18
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra).
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos).
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -4502,25 +4502,45 @@
     const CHAVE_AVALIACAO_CONFIG = 'fb_mp_avaliacao_compra_config_v1';
     const CHAVE_AVALIACAO_ITENS = 'fb_mp_avaliacao_compra_itens_v1';
 
+    // Ordem de importância do Pedro (22/12/2026): tela, bateria, dock de
+    // carga, botões, gaveta do chip, câmeras, tampa, carcaça e assim por
+    // diante. "Vidro / tampa" funde o antigo "Vidro traseiro" com a tampa
+    // (valores salvos de vidroTraseiro migram pra vidroTampa); Carcaça é
+    // item próprio, depois da tampa. No fim dos defeitos vai o campo
+    // livre nomeável; combustível/serviço e os DESCARTAR fecham a lista.
+    // Serviço é só R$60 (a opção R$120 saiu em 22/12/2026; vereditos
+    // antigos com R$120 continuam legíveis, histórico não é reescrito).
     const DEFEITOS_AVALIACAO = [
         { id: 'tela', rotulo: 'Tela' },
         { id: 'bateria', rotulo: 'Bateria' },
-        { id: 'carcaca', rotulo: 'Carcaça / tampa' },
-        { id: 'vidroTraseiro', rotulo: 'Vidro traseiro' },
+        { id: 'dock', rotulo: 'Dock de carga' },
+        { id: 'botoes', rotulo: 'Botões' },
+        { id: 'gavetaChip', rotulo: 'Gaveta do chip' },
         { id: 'cameraTraseira', rotulo: 'Câmera traseira' },
         { id: 'cameraFrontal', rotulo: 'Câmera frontal' },
-        { id: 'dock', rotulo: 'Conector de carga / dock' },
+        { id: 'vidroTampa', rotulo: 'Vidro / tampa' },
+        { id: 'carcaca', rotulo: 'Carcaça' },
         { id: 'audio', rotulo: 'Alto-falante / microfone' },
-        { id: 'botoes', rotulo: 'Botões' },
-        // Custos do serviço (pedido do Pedro em 20/12/2026): combustível e
-        // mão de obra base pré-selecionados em anúncio novo; mão de obra
-        // (serviço) R$120 é alternativa à de R$60 — marcar uma desmarca a outra.
+        { id: 'livre', rotulo: 'Outro', livre: true },
         { id: 'combustivel', rotulo: 'Combustível', custoPadrao: 20, preSelecionado: true },
-        { id: 'maoObra', rotulo: 'Serviço', custoPadrao: 60, preSelecionado: true, exclui: 'maoObraServico' },
-        { id: 'maoObraServico', rotulo: 'Serviço', custoPadrao: 120, exclui: 'maoObra' },
+        { id: 'maoObra', rotulo: 'Serviço', custoPadrao: 60, preSelecionado: true },
         { id: 'faceId', rotulo: 'Face ID defeituoso', alerta: 'Face ID com problema: não pegar, nenhum modelo.' },
         { id: 'icloud', rotulo: 'iCloud bloqueado', alerta: 'iCloud bloqueado: descartar.' }
     ];
+
+    // Migração de marcados salvos antes da v0.57.18: vidroTraseiro vira
+    // vidroTampa; a antiga opção Serviço R$120 (maoObraServico) vira o
+    // Serviço único. Ids desconhecidos são descartados.
+    function migrarMarcadosAvaliacao(marcados) {
+        const validos = new Set(DEFEITOS_AVALIACAO.map(d => d.id));
+        const resultado = new Set();
+        (marcados || []).forEach(id => {
+            const novo = id === 'vidroTraseiro' ? 'vidroTampa'
+                : id === 'maoObraServico' ? 'maoObra' : id;
+            if (validos.has(novo)) resultado.add(novo);
+        });
+        return resultado;
+    }
 
     // Só o que o Pedro já deu: XR base R$500, tela R$70, bateria R$90.
     const PADRAO_AVALIACAO = {
@@ -4559,9 +4579,17 @@
         const cfg = obterConfigAvaliacao();
         const salvo = cfg[modelo] || {};
         const padrao = PADRAO_AVALIACAO[modelo] || {};
+        const custos = Object.assign({}, padrao.custos || {}, salvo.custos || {});
+        // Migração v0.57.18: custo salvo do antigo "Vidro traseiro"
+        // vale pro "Vidro / tampa" quando este ainda não tem valor.
+        if ((custos.vidroTampa === undefined || custos.vidroTampa === null) &&
+            custos.vidroTraseiro !== undefined && custos.vidroTraseiro !== null) {
+            custos.vidroTampa = custos.vidroTraseiro;
+        }
         return {
             base: (salvo.base !== undefined && salvo.base !== null && salvo.base !== '') ? salvo.base : (padrao.base !== undefined ? padrao.base : ''),
-            custos: Object.assign({}, padrao.custos || {}, salvo.custos || {})
+            custos,
+            nomes: Object.assign({}, salvo.nomes || {})
         };
     }
 
@@ -4601,13 +4629,13 @@
     // marcados: Set de ids de DEFEITOS_AVALIACAO; custos: mapa id -> valor
     // (número ou string de input); base: número ou null.
     // =====================================================================
-    function calcularAvaliacaoCompra(base, marcados, custos) {
+    function calcularAvaliacaoCompra(base, marcados, custos, nomes) {
         const marcadosSet = marcados instanceof Set ? marcados : new Set(marcados || []);
         const custosMapa = custos || {};
         const alertas = DEFEITOS_AVALIACAO.filter(d => d.alerta && marcadosSet.has(d.id));
         const descontos = DEFEITOS_AVALIACAO
             .filter(d => !d.alerta && marcadosSet.has(d.id))
-            .map(d => ({ id: d.id, rotulo: d.rotulo, custo: numeroAvaliacao(
+            .map(d => ({ id: d.id, rotulo: (nomes && String(nomes[d.id] || '').trim()) || d.rotulo, custo: numeroAvaliacao(
                 (custosMapa[d.id] !== undefined && custosMapa[d.id] !== null && custosMapa[d.id] !== '')
                     ? custosMapa[d.id] : d.custoPadrao) || 0 }));
         const totalDesconto = descontos.reduce((soma, d) => soma + d.custo, 0);
@@ -4630,9 +4658,8 @@
         //   serviço R$60
         // Combustível/serviço são custo do serviço, não defeito: não
         // entram na cabeça com ❌, só nas linhas de desconto.
-        const CUSTOS_SERVICO = ['combustivel', 'maoObra', 'maoObraServico'];
-        const rotuloCurto = d => d.id === 'maoObra' || d.id === 'maoObraServico'
-            ? 'serviço' : d.rotulo.toLowerCase();
+        const CUSTOS_SERVICO = ['combustivel', 'maoObra'];
+        const rotuloCurto = d => d.id === 'maoObra' ? 'serviço' : d.rotulo.toLowerCase();
         const defeitos = c.descontos.filter(d => !CUSTOS_SERVICO.includes(d.id));
         const cabeca = defeitos.length > 0
             ? defeitos.map(d => `${rotuloCurto(d)}❌`).join(' ') + ' '
@@ -4775,7 +4802,7 @@
         // vêm marcados. Se o Pedro já mexeu neste anúncio, a escolha dele
         // persiste — nada é re-marcado à força no reload.
         let marcados = estadoSalvo
-            ? new Set(estadoSalvo.marcados || [])
+            ? migrarMarcadosAvaliacao(estadoSalvo.marcados || [])
             : new Set(DEFEITOS_AVALIACAO.filter(d => d.preSelecionado).map(d => d.id));
 
         function persistirEstado() {
@@ -4792,6 +4819,17 @@
                 const campoCusto = d.alerta
                     ? '<span style="width: 64px; text-align: right; color: #ff6b6b; font-size: 10px; font-weight: bold;">DESCARTAR</span>'
                     : `<input type="number" min="0" step="5" class="aval-custo" data-defeito="${d.id}" value="${custo === undefined || custo === null ? '' : esc(custo)}" placeholder="R$" style="${estiloInputNum}">`;
+                if (d.livre) {
+                    // Campo livre: ele nomeia o defeito/desconto. Div (não
+                    // label) pra clicar no texto não alternar o checkbox.
+                    const nomeLivre = (config.nomes && config.nomes[d.id]) || '';
+                    return `
+                    <div style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: ${corRotulo};">
+                        <input type="checkbox" class="aval-check" data-defeito="${d.id}" ${marcados.has(d.id) ? 'checked' : ''} style="margin: 0; flex-shrink: 0;">
+                        <input type="text" class="aval-nome" data-defeito="${d.id}" value="${esc(nomeLivre)}" placeholder="Nomear defeito (ex.: placa)" style="flex-grow: 1; min-width: 0; background: #1c1e21; border: 1px solid #3e4042; border-radius: 3px; color: #fff; font-size: 11px; padding: 2px 4px; outline: none; box-sizing: border-box;">
+                        ${campoCusto}
+                    </div>`;
+                }
                 return `
                     <label style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: ${corRotulo}; cursor: pointer;">
                         <input type="checkbox" class="aval-check" data-defeito="${d.id}" ${marcados.has(d.id) ? 'checked' : ''} style="margin: 0; flex-shrink: 0;">
@@ -4846,18 +4884,21 @@
                 });
             });
 
+            painel.querySelectorAll('.aval-nome').forEach(inp => {
+                inp.addEventListener('input', () => {
+                    const cfgAtual = configModeloAvaliacao(modelo);
+                    cfgAtual.nomes = cfgAtual.nomes || {};
+                    if (inp.value.trim()) cfgAtual.nomes[inp.dataset.defeito] = inp.value.trim();
+                    else delete cfgAtual.nomes[inp.dataset.defeito];
+                    salvarConfigModeloAvaliacao(modelo, cfgAtual);
+                    atualizarResultado();
+                });
+            });
+
             painel.querySelectorAll('.aval-check').forEach(chk => {
                 chk.addEventListener('change', () => {
                     if (chk.checked) {
                         marcados.add(chk.dataset.defeito);
-                        // Mão de obra R$60 e R$120 são alternativas: marcar uma
-                        // desmarca a outra, nunca soma as duas.
-                        const item = DEFEITOS_AVALIACAO.find(d => d.id === chk.dataset.defeito);
-                        if (item && item.exclui && marcados.has(item.exclui)) {
-                            marcados.delete(item.exclui);
-                            const outro = painel.querySelector(`.aval-check[data-defeito="${item.exclui}"]`);
-                            if (outro) outro.checked = false;
-                        }
                     } else marcados.delete(chk.dataset.defeito);
                     persistirEstado();
                     atualizarResultado();
@@ -4894,7 +4935,7 @@
         // do painel 📊 Compra — sem regra duplicada.
         function calcular() {
             const config = configModeloAvaliacao(modelo);
-            return calcularAvaliacaoCompra(config.base, marcados, config.custos);
+            return calcularAvaliacaoCompra(config.base, marcados, config.custos, config.nomes);
         }
 
         function textoAvaliacao() {
@@ -4965,6 +5006,7 @@
         urlItem: '',
         base: '',
         custos: {},
+        nomes: {},              // nomes do campo livre por id (config do modelo)
         marcados: new Set(DEFEITOS_AVALIACAO.filter(d => d.preSelecionado).map(d => d.id)),
         calculoAtual: null,
         resultados: [],
@@ -5003,6 +5045,11 @@
         return custos;
     }
 
+    function nomesIniciaisCompra(modelo) {
+        const config = modelo ? configModeloAvaliacao(modelo) : { nomes: {} };
+        return Object.assign({}, config.nomes || {});
+    }
+
     function aplicarSelecaoCompra(ap) {
         if (!ap) return;
         COMPRA.selecionado = ap;
@@ -5010,6 +5057,7 @@
         // Base sugerida = mediana; sem mediana, campo vazio pra digitar.
         COMPRA.base = (ap.mediana === null || ap.mediana === undefined) ? '' : ap.mediana;
         COMPRA.custos = custosIniciaisCompra(nomeAparelhoCompra(ap));
+        COMPRA.nomes = nomesIniciaisCompra(nomeAparelhoCompra(ap));
         // Tela pré-preenchida com o custo CS quando houver.
         if (ap.tela && ap.tela.preco !== null && ap.tela.preco !== undefined) {
             COMPRA.custos.tela = ap.tela.preco;
@@ -5024,6 +5072,7 @@
         COMPRA.selecionado = null;
         COMPRA.base = '';
         COMPRA.custos = custosIniciaisCompra('');
+        COMPRA.nomes = {};
     }
 
     // Modelo do anúncio aberto pelo classificador existente (título, e
@@ -5062,7 +5111,7 @@
         COMPRA.urlItem = url;
         const estado = url ? obterEstadoAvaliacaoItem(url) : null;
         COMPRA.marcados = estado
-            ? new Set(estado.marcados || [])
+            ? migrarMarcadosAvaliacao(estado.marcados || [])
             : new Set(DEFEITOS_AVALIACAO.filter(d => d.preSelecionado).map(d => d.id));
         COMPRA.modeloDetectado = url ? detectarModeloAnuncioAbertoCompra(url) : '';
         resetarCalculadoraCompra();
@@ -5419,6 +5468,11 @@
             if (valor === '' || valor === null || valor === undefined) delete cfg.custos[id];
             else cfg.custos[id] = numeroAvaliacao(valor);
         });
+        cfg.nomes = Object.assign({}, cfg.nomes || {});
+        Object.entries(COMPRA.nomes || {}).forEach(([id, nome]) => {
+            if (String(nome || '').trim()) cfg.nomes[id] = String(nome).trim();
+            else delete cfg.nomes[id];
+        });
         salvarConfigModeloAvaliacao(modelo, cfg);
     }
 
@@ -5433,6 +5487,15 @@
             const campoCusto = d.alerta
                 ? '<span style="width: 64px; text-align: right; color: #ff6b6b; font-size: 10px; font-weight: bold;">DESCARTAR</span>'
                 : `<input type="number" min="0" step="5" class="compra-custo" data-defeito="${d.id}" value="${custo === undefined || custo === null ? '' : esc(custo)}" placeholder="R$" style="${estiloInputNum}">`;
+            if (d.livre) {
+                const nomeLivre = (COMPRA.nomes && COMPRA.nomes[d.id]) || '';
+                return `
+                <div style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: ${corRotulo};">
+                    <input type="checkbox" class="compra-check" data-defeito="${d.id}" ${COMPRA.marcados.has(d.id) ? 'checked' : ''} style="margin: 0; flex-shrink: 0;">
+                    <input type="text" class="compra-nome" data-defeito="${d.id}" value="${esc(nomeLivre)}" placeholder="Nomear defeito (ex.: placa)" style="flex-grow: 1; min-width: 0; background: #1c1e21; border: 1px solid #3e4042; border-radius: 3px; color: #fff; font-size: 11px; padding: 2px 4px; outline: none; box-sizing: border-box;">
+                    ${campoCusto}
+                </div>`;
+            }
             return `
                 <label style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: ${corRotulo}; cursor: pointer;">
                     <input type="checkbox" class="compra-check" data-defeito="${d.id}" ${COMPRA.marcados.has(d.id) ? 'checked' : ''} style="margin: 0; flex-shrink: 0;">
@@ -5470,18 +5533,17 @@
                 atualizarResultadoCompra();
             });
         });
+        calc.querySelectorAll('.compra-nome').forEach(inp => {
+            inp.addEventListener('input', () => {
+                COMPRA.nomes[inp.dataset.defeito] = inp.value;
+                if (COMPRA.selecionado) persistirConfigCompra();
+                atualizarResultadoCompra();
+            });
+        });
         calc.querySelectorAll('.compra-check').forEach(chk => {
             chk.addEventListener('change', () => {
                 if (chk.checked) {
                     COMPRA.marcados.add(chk.dataset.defeito);
-                    // Serviço R$60 e R$120 são alternativas (mesma regra
-                    // da avaliação): marcar um desmarca o outro.
-                    const item = DEFEITOS_AVALIACAO.find(d => d.id === chk.dataset.defeito);
-                    if (item && item.exclui && COMPRA.marcados.has(item.exclui)) {
-                        COMPRA.marcados.delete(item.exclui);
-                        const outro = calc.querySelector(`.compra-check[data-defeito="${item.exclui}"]`);
-                        if (outro) outro.checked = false;
-                    }
                 } else COMPRA.marcados.delete(chk.dataset.defeito);
                 persistirEstadoCompra();
                 atualizarResultadoCompra();
@@ -5496,7 +5558,7 @@
 
     function atualizarResultadoCompra() {
         const caixa = document.getElementById('compra-resultado');
-        const c = calcularAvaliacaoCompra(COMPRA.base, COMPRA.marcados, COMPRA.custos);
+        const c = calcularAvaliacaoCompra(COMPRA.base, COMPRA.marcados, COMPRA.custos, COMPRA.nomes);
         COMPRA.calculoAtual = c;
         if (compraCorrespondeAoItem()) {
             AVALIACAO_ATUAL = {
@@ -5557,7 +5619,7 @@
             return;
         }
         COMPRA.urlItem = url;
-        const c = calcularAvaliacaoCompra(COMPRA.base, COMPRA.marcados, COMPRA.custos);
+        const c = calcularAvaliacaoCompra(COMPRA.base, COMPRA.marcados, COMPRA.custos, COMPRA.nomes);
         if (c.alertas.length === 0 && c.teto === null) {
             notificar('📊 Define a base de revenda antes de salvar o veredito.', 'info');
             return;
@@ -5655,7 +5717,7 @@
             notificar('📊 Busca ou seleciona um aparelho antes de salvar o veredito.', 'info');
             return;
         }
-        const c = calcularAvaliacaoCompra(COMPRA.base, COMPRA.marcados, COMPRA.custos);
+        const c = calcularAvaliacaoCompra(COMPRA.base, COMPRA.marcados, COMPRA.custos, COMPRA.nomes);
         if (c.alertas.length === 0 && c.teto === null) {
             notificar('📊 Define a base de revenda antes de salvar o veredito do aparelho.', 'info');
             return;
@@ -5671,7 +5733,7 @@
             defeitos: c.descontos.map(d => ({ id: d.id, rotulo: d.rotulo, custo: d.custo })),
             alertas: c.alertas.map(d => ({ id: d.id, rotulo: d.rotulo })),
             combustivel: custoDe(['combustivel']),
-            servico: custoDe(['maoObra', 'maoObraServico']),
+            servico: custoDe(['maoObra']),
             vale: c.alertas.length > 0 ? null : c.teto,
             texto: textoVereditoAvaliacao(modelo, c),
             anuncio: referenciaAnuncioCompra()
