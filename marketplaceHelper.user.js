@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.14
+// @version      0.57.15
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números).
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h).
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -54,6 +54,11 @@
     const CHAVE_SYNC_ULTIMO_HASH = 'fb_mp_sync_salvos_ultimo_hash_v1';
     const CHAVE_SYNC_ULTIMO_ENVIO = 'fb_mp_sync_salvos_ultimo_envio_v1';
     const SYNC_ENDPOINT_PADRAO = 'https://boardview-pj-mobile.vercel.app/api/helper-sync';
+    // Painel de compra (v0.57.15): estado aberto/fechado lembrado e cache
+    // dos dados do Radar (24h). O token é o mesmo do sync (CHAVE_SYNC_TOKEN),
+    // lido via obterConfigSync() — nunca duplicado nem registrado.
+    const CHAVE_PAINEL_COMPRA_ABERTO = 'fb_mp_painel_compra_aberto_v1';
+    const CHAVE_RADAR_CACHE = 'fb_mp_radar_dados_cache_v1';
     const MAX_IMAGENS_CACHE = 600;
 
     // =====================================================================
@@ -3095,7 +3100,10 @@
             'fb_mp_avaliacao_compra_config_v1', 'fb_mp_avaliacao_compra_itens_v1'
         ];
         const chavesPrivadasSync = [CHAVE_SYNC_ENDPOINT, CHAVE_SYNC_TOKEN, CHAVE_SYNC_AUTO,
-            CHAVE_SYNC_ULTIMO_HASH, CHAVE_SYNC_ULTIMO_ENVIO];
+            CHAVE_SYNC_ULTIMO_HASH, CHAVE_SYNC_ULTIMO_ENVIO,
+            // Cache do Radar e estado do painel de compra também ficam fora
+            // da exportação: é dado buscado de novo, não backup do Pedro.
+            CHAVE_RADAR_CACHE, CHAVE_PAINEL_COMPRA_ABERTO];
         let chaves;
         if (incluirBackup) {
             chaves = chavesConhecidas.slice();
@@ -3540,11 +3548,12 @@
                 #janela-flutuante-mp ::-webkit-scrollbar-thumb { background: #4c1d95; border-radius: 4px; }
                 #janela-flutuante-mp ::-webkit-scrollbar-track { background: transparent; }
             </style>
-            <div id="janela-topo-drag" style="padding: 8px 10px; background: linear-gradient(135deg, #3b0764 0%, #1c1e21 75%); border-bottom: 2px solid #7c3aed; cursor: move; display: flex; justify-content: space-between; align-items: center; user-select: none; flex-shrink: 0;">
+            <div id="janela-topo-drag" style="padding: 8px 10px; background: linear-gradient(135deg, #3b0764 0%, #1c1e21 75%); border-bottom: 2px solid #7c3aed; cursor: move; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px; user-select: none; flex-shrink: 0;">
                 <span style="font-size: 13px; font-weight: bold; color: #e4e6eb;">🟣 Marketplace Helper <span id="helper-versao" title="Versão instalada do Marketplace Helper" style="font-size: 10px; font-weight: normal; color: #c4b5fd;">v${(typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) ? GM_info.script.version : '?'}</span></span>
-                <span style="display: flex; gap: 6px; align-items: center;">
+                <span style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end;">
                     <button id="btn-saude-helper" aria-expanded="false" title="Saúde dos seletores: clique pra ver quais âncoras do Facebook estão respondendo" style="background: #3a3b3c; border: 1px solid #4c1d95; color: #e4e6eb; font-size: 10px; font-weight: bold; padding: 3px 8px; border-radius: 6px; cursor: pointer;">🟢 seletores OK</button>
                     <button id="btn-sync-salvos" title="☁️ Sincronizar salvos/ocultos/vendidos com o app da barra lateral: clique pra enviar agora (sem token configurado, abre a configuração)" style="background: #3a3b3c; border: 1px solid #4c1d95; color: #e4e6eb; font-size: 10px; font-weight: bold; padding: 3px 8px; border-radius: 6px; cursor: pointer;">☁️</button>
+                    <button id="btn-painel-compra" aria-expanded="false" title="Painel de compra: busca de aparelho com AnTuTu, custo de tela e vendidos do Radar, e calculadora de compra ligada à avaliação" style="background: #3a3b3c; border: 1px solid #4c1d95; color: #e4e6eb; font-size: 10px; font-weight: bold; padding: 3px 8px; border-radius: 6px; cursor: pointer;">📊 Compra</button>
                     <button id="btn-exportar-banco" title="Exportar banco completo: baixa um JSON com tudo que o Marketplace Helper salva (filtros, pesquisas, listas, notas, ocultos...)" style="background: #3a3b3c; border: 1px solid #4c1d95; color: #e4e6eb; font-size: 10px; font-weight: bold; padding: 3px 8px; border-radius: 6px; cursor: pointer;">⬇ Banco</button>
                     <button id="btn-minimizar-janela" style="background: none; border: none; color: #b0b3b8; font-size: 14px; cursor: pointer;">⎯</button>
                 </span>
@@ -3573,7 +3582,7 @@
         let isDragging = false, offsetX = 0, offsetY = 0;
 
         cabecalhoDrag.addEventListener('mousedown', (e) => {
-            if (e.target.id === 'btn-minimizar-janela' || e.target.id === 'btn-exportar-banco' || e.target.id === 'btn-saude-helper' || e.target.id === 'btn-sync-salvos') return;
+            if (e.target.id === 'btn-minimizar-janela' || e.target.id === 'btn-exportar-banco' || e.target.id === 'btn-saude-helper' || e.target.id === 'btn-sync-salvos' || e.target.id === 'btn-painel-compra') return;
             isDragging = true;
             offsetX = e.clientX - janela.offsetLeft;
             offsetY = e.clientY - janela.offsetTop;
@@ -3587,6 +3596,7 @@
             const maxTop = Math.max(0, window.innerHeight - 40);
             janela.style.left = `${Math.min(maxLeft, Math.max(0, e.clientX - offsetX))}px`;
             janela.style.top = `${Math.min(maxTop, Math.max(0, e.clientY - offsetY))}px`;
+            try { posicionarPainelCompra(); } catch (err) { /* painel acompanha, nunca trava o arrasto */ }
         }
 
         function onMouseUp() {
@@ -3612,6 +3622,7 @@
 
         new ResizeObserver(() => {
             if (!janela.getAttribute('data-minimizado')) salvarPosicaoJanela();
+            try { posicionarPainelCompra(); } catch (e) { /* painel acompanha o tamanho */ }
         }).observe(janela);
 
         document.getElementById('btn-exportar-banco').onclick = exportarBancoCompleto;
@@ -3661,6 +3672,9 @@
                 janela.style.minHeight = '240px';
                 janela.style.resize = 'both';
             }
+            // Minimizar recolhe o painel de compra junto; restaurar
+            // devolve conforme o estado lembrado (aberto/fechado).
+            try { posicionarPainelCompra(); } catch (e) { /* acessório */ }
         };
 
         document.getElementById('tab-main-filtros').onclick = () => alternarAbaPrincipal('filtros');
@@ -3668,6 +3682,7 @@
         document.getElementById('tab-main-item').onclick = () => alternarAbaPrincipal('item');
 
         alternarAbaPrincipal(abaPrincipalInicial);
+        executarModulo('painelCompra', 'painel de compra', inicializarPainelCompra);
     }
 
     function alternarAbaPrincipal(aba) {
@@ -4554,6 +4569,171 @@
         return 'R$' + formatarNumeroBR(n);
     }
 
+    // =====================================================================
+    // NÚCLEO COMPARTILHADO DA AVALIAÇÃO (v0.57.15)
+    // A conta e o texto do veredito moram aqui, puros (sem DOM), e são
+    // usados tanto pelo painel de avaliação do item aberto quanto pelo
+    // painel 📊 Compra — uma regra só, sem divergência entre os dois.
+    // marcados: Set de ids de DEFEITOS_AVALIACAO; custos: mapa id -> valor
+    // (número ou string de input); base: número ou null.
+    // =====================================================================
+    function calcularAvaliacaoCompra(base, marcados, custos) {
+        const marcadosSet = marcados instanceof Set ? marcados : new Set(marcados || []);
+        const custosMapa = custos || {};
+        const alertas = DEFEITOS_AVALIACAO.filter(d => d.alerta && marcadosSet.has(d.id));
+        const descontos = DEFEITOS_AVALIACAO
+            .filter(d => !d.alerta && marcadosSet.has(d.id))
+            .map(d => ({ id: d.id, rotulo: d.rotulo, custo: numeroAvaliacao(
+                (custosMapa[d.id] !== undefined && custosMapa[d.id] !== null && custosMapa[d.id] !== '')
+                    ? custosMapa[d.id] : d.custoPadrao) || 0 }));
+        const totalDesconto = descontos.reduce((soma, d) => soma + d.custo, 0);
+        const baseNum = numeroAvaliacao(base);
+        return { base: baseNum, alertas, descontos, totalDesconto, teto: baseNum === null ? null : baseNum - totalDesconto };
+    }
+
+    function textoVereditoAvaliacao(modelo, c) {
+        const nomeModelo = modelo || 'Aparelho';
+        if (c.alertas.length > 0) {
+            return `${nomeModelo}: DESCARTAR — ${c.alertas.map(d => d.rotulo.toLowerCase()).join(' + ')}`;
+        }
+        if (c.teto === null) return `${nomeModelo}: sem base de revenda definida`;
+        // Formato do Pedro (22/12/2026): a grade de cards só mostra o
+        // começo da 1ª linha, então ela carrega defeito + base + vale;
+        // o detalhamento desce uma linha por desconto.
+        //   tela❌ base R$700 vale R$530 se resto ok
+        //   tela R$90
+        //   combustível R$20
+        //   serviço R$60
+        // Combustível/serviço são custo do serviço, não defeito: não
+        // entram na cabeça com ❌, só nas linhas de desconto.
+        const CUSTOS_SERVICO = ['combustivel', 'maoObra', 'maoObraServico'];
+        const rotuloCurto = d => d.id === 'maoObra' || d.id === 'maoObraServico'
+            ? 'serviço' : d.rotulo.toLowerCase();
+        const defeitos = c.descontos.filter(d => !CUSTOS_SERVICO.includes(d.id));
+        const cabeca = defeitos.length > 0
+            ? defeitos.map(d => `${rotuloCurto(d)}❌`).join(' ') + ' '
+            : '';
+        const linhas = [`${cabeca}base ${reaisAvaliacao(c.base)} vale ${reaisAvaliacao(Math.max(c.teto, 0))} se resto ok`]
+            .concat(c.descontos.map(d => `${rotuloCurto(d)} ${reaisAvaliacao(d.custo)}`));
+        return linhas.join('\n');
+    }
+
+    // ---- Busca de aparelho na base do Radar (puro, testável) ----
+    function normalizarBuscaCompra(txt) {
+        return String(txt || '').toLowerCase()
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9+]+/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    // Nome de exibição: "Apple"+"iPhone 11" -> "iPhone 11";
+    // "Motorola"+"Moto Edge 20" -> "Moto Edge 20"; marca fora do modelo
+    // (ex.: "Realme"+"C55") -> "Realme C55".
+    function nomeAparelhoCompra(ap) {
+        if (!ap) return '';
+        const marca = String(ap.marca || '').trim();
+        const modelo = String(ap.modelo || '').trim();
+        if (!modelo) return marca;
+        if (!marca) return modelo;
+        const marcaNorm = normalizarBuscaCompra(marca);
+        const modeloNorm = normalizarBuscaCompra(modelo);
+        if (modeloNorm === marcaNorm || modeloNorm.startsWith(marcaNorm + ' ')) return modelo;
+        const aliases = {
+            apple: ['iphone', 'ipad'], samsung: ['galaxy'],
+            xiaomi: ['redmi', 'poco', 'mi'], motorola: ['moto', 'edge', 'razr'],
+            google: ['pixel'], asus: ['zenfone', 'rog']
+        };
+        const lista = aliases[marcaNorm] || [];
+        if (lista.some(a => modeloNorm === a || modeloNorm.startsWith(a + ' '))) return modelo;
+        return marca + ' ' + modelo;
+    }
+
+    function buscarAparelhosCompra(aparelhos, consulta, limite) {
+        const lista = (Array.isArray(aparelhos) ? aparelhos : [])
+            .filter(ap => ap && String(ap.modelo || '').trim());
+        const max = limite || 12;
+        const q = normalizarBuscaCompra(consulta);
+        if (!q) {
+            // Busca vazia: os mais vendidos primeiro (atalho de navegação).
+            return lista.slice()
+                .sort((a, b) => (numeroAvaliacao(b.vendidos30d) || 0) - (numeroAvaliacao(a.vendidos30d) || 0))
+                .slice(0, Math.min(max, 8));
+        }
+        const qCompacto = q.replace(/ /g, '');
+        const tokens = q.split(' ');
+        const pontuados = [];
+        for (const ap of lista) {
+            const nome = nomeAparelhoCompra(ap);
+            const nomeNorm = normalizarBuscaCompra(nome);
+            const modeloNorm = normalizarBuscaCompra(ap.modelo);
+            const completo = normalizarBuscaCompra(String(ap.marca || '') + ' ' + String(ap.modelo || ''));
+            const compacto = completo.replace(/ /g, '');
+            const nomeCompacto = nomeNorm.replace(/ /g, '');
+            const bate = tokens.every(t => completo.includes(t)) || compacto.includes(qCompacto) || nomeCompacto.includes(qCompacto);
+            if (!bate) continue;
+            let pontos = 0;
+            if (nomeNorm === q || modeloNorm === q || completo === q) pontos += 100;
+            if (nomeNorm.startsWith(q) || modeloNorm.startsWith(q)) pontos += 60;
+            if (completo.startsWith(q)) pontos += 50;
+            if (nomeCompacto.startsWith(qCompacto) || compacto.startsWith(qCompacto)) pontos += 40;
+            const palavras = completo.split(' ');
+            tokens.forEach(t => {
+                if (palavras.some(p => p.startsWith(t))) pontos += 10;
+                else if (completo.includes(t)) pontos += 3;
+            });
+            pontuados.push({ ap, pontos, nome });
+        }
+        pontuados.sort((a, b) => b.pontos - a.pontos ||
+            (numeroAvaliacao(b.ap.vendidos30d) || 0) - (numeroAvaliacao(a.ap.vendidos30d) || 0) ||
+            a.nome.localeCompare(b.nome));
+        return pontuados.slice(0, max).map(p => p.ap);
+    }
+
+    // Casa o modelo detectado no anúncio (classificador) com um aparelho
+    // da base: exato, compacto ("iphone11"), prefixo com fronteira de
+    // palavra ("Redmi Note 11" x "Redmi Note 11 4G") ou modelo no fim do
+    // nome detectado ("Galaxy A12" x modelo "A12"). Sem casamento: null.
+    function encontrarAparelhoCompra(aparelhos, modeloDetectado) {
+        const q = normalizarBuscaCompra(modeloDetectado);
+        if (!q || !Array.isArray(aparelhos)) return null;
+        const qCompacto = q.replace(/ /g, '');
+        let melhor = null, melhorPontos = -1;
+        for (const ap of aparelhos) {
+            if (!ap || !String(ap.modelo || '').trim()) continue;
+            const nomeNorm = normalizarBuscaCompra(nomeAparelhoCompra(ap));
+            const modeloNorm = normalizarBuscaCompra(ap.modelo);
+            const completo = normalizarBuscaCompra(String(ap.marca || '') + ' ' + String(ap.modelo || ''));
+            let pontos = -1;
+            if (nomeNorm === q || modeloNorm === q || completo === q) pontos = 100;
+            else if (nomeNorm.replace(/ /g, '') === qCompacto || modeloNorm.replace(/ /g, '') === qCompacto) pontos = 95;
+            else if (nomeNorm.startsWith(q + ' ') || modeloNorm.startsWith(q + ' ')) pontos = 80 - Math.min(20, nomeNorm.length - q.length);
+            else if (q.startsWith(nomeNorm + ' ') || q.startsWith(modeloNorm + ' ')) pontos = 75 - Math.min(20, q.length - modeloNorm.length);
+            else if (modeloNorm && q.endsWith(' ' + modeloNorm)) pontos = 70;
+            if (pontos > melhorPontos) { melhorPontos = pontos; melhor = ap; }
+        }
+        return melhorPontos >= 0 ? melhor : null;
+    }
+
+    function percentualVsReferenciaCompra(antutu, referenciaAntutu) {
+        const a = numeroAvaliacao(antutu);
+        const r = numeroAvaliacao(referenciaAntutu);
+        if (a === null || r === null || r === 0) return null;
+        return (a / r - 1) * 100;
+    }
+
+    function formatarPercentualCompra(p) {
+        if (p === null || p === undefined || isNaN(p)) return '';
+        const sinal = p > 0 ? '+' : p < 0 ? '-' : '';
+        return sinal + Math.abs(p).toLocaleString('pt-BR', {
+            minimumFractionDigits: 1, maximumFractionDigits: 1
+        }) + '%';
+    }
+
+    function formatarDataDadosCompra(geradoEm) {
+        const s = String(geradoEm || '').trim();
+        const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        return m ? `${m[3]}/${m[2]}/${m[1]}` : s;
+    }
+
     function htmlPainelAvaliacao() {
         return `<div id="painel-avaliacao-compra" style="background: #242526; border: 1px solid #3e4042; border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px;"></div>`;
     }
@@ -4686,41 +4866,15 @@
             concluir();
         }
 
+        // Conta e texto vêm do núcleo compartilhado (v0.57.15), o mesmo
+        // do painel 📊 Compra — sem regra duplicada.
         function calcular() {
             const config = configModeloAvaliacao(modelo);
-            const base = numeroAvaliacao(config.base);
-            const alertas = DEFEITOS_AVALIACAO.filter(d => d.alerta && marcados.has(d.id));
-            const descontos = DEFEITOS_AVALIACAO
-                .filter(d => !d.alerta && marcados.has(d.id))
-                .map(d => ({ id: d.id, rotulo: d.rotulo, custo: numeroAvaliacao(
-                    (config.custos[d.id] !== undefined && config.custos[d.id] !== null)
-                        ? config.custos[d.id] : d.custoPadrao) || 0 }));
-            const totalDesconto = descontos.reduce((soma, d) => soma + d.custo, 0);
-            return { base, alertas, descontos, totalDesconto, teto: base === null ? null : base - totalDesconto };
+            return calcularAvaliacaoCompra(config.base, marcados, config.custos);
         }
 
         function textoAvaliacao() {
-            const c = calcular();
-            const nomeModelo = modelo || 'Aparelho';
-            if (c.alertas.length > 0) {
-                return `${nomeModelo}: DESCARTAR — ${c.alertas.map(d => d.rotulo.toLowerCase()).join(' + ')}`;
-            }
-            if (c.teto === null) return `${nomeModelo}: sem base de revenda definida`;
-            // Formato do Pedro (22/12/2026): a grade de cards só mostra o
-            // começo da 1ª linha, então ela carrega defeito + base + vale;
-            // o detalhamento desce uma linha por desconto.
-            //   tela❌ base R$700 vale R$530 se resto ok
-            //   tela R$90 / combustível R$20 / serviço R$60
-            const CUSTOS_SERVICO = ['combustivel', 'maoObra', 'maoObraServico'];
-            const rotuloCurto = d => d.id === 'maoObra' || d.id === 'maoObraServico'
-                ? 'serviço' : d.rotulo.toLowerCase();
-            const defeitos = c.descontos.filter(d => !CUSTOS_SERVICO.includes(d.id));
-            const cabeca = defeitos.length > 0
-                ? defeitos.map(d => `${rotuloCurto(d)}❌`).join(' ') + ' '
-                : '';
-            const linhas = [`${cabeca}base ${reaisAvaliacao(c.base)} vale ${reaisAvaliacao(Math.max(c.teto, 0))} se resto ok`]
-                .concat(c.descontos.map(d => `${rotuloCurto(d)} ${reaisAvaliacao(d.custo)}`));
-            return linhas.join('\n');
+            return textoVereditoAvaliacao(modelo, calcular());
         }
 
         function atualizarResultado() {
@@ -4752,6 +4906,757 @@
         }
 
         montar();
+    }
+
+    // =====================================================================
+    // PAINEL DE COMPRA 📊 (v0.57.15)
+    // Painel irmão do Helper, colado à direita com gap de 8px e mesma
+    // altura (sem espaço à direita, encosta à esquerda; em tela estreita
+    // sobrepõe sem empurrar o Helper). Busca de aparelho na base do Radar
+    // (GET /api/radar-dados com o token do sync, cache local de 24h),
+    // card com uma informação rotulada por linha (AnTuTu/Tela/Vendidos,
+    // igual ao Radar) e calculadora ligada à avaliação existente: mesmo
+    // núcleo de conta/texto (calcularAvaliacaoCompra/textoVereditoAvaliacao),
+    // mesmos marcados por anúncio e mesma config de custos por modelo.
+    // Base sugerida = mediana de vendidos; tela pré-preenchida com o
+    // custo CS. Pré-preenchimento NÃO sobrescreve a config salva do
+    // modelo: só grava quando o Pedro edita o campo ou salva na
+    // observação. Campo null na base = "sem dado", nunca inventado.
+    // Tudo isolado via executarModulo/try-catch: erro aqui nunca derruba
+    // filtros, listas, item aberto, sync ou coleta.
+    // =====================================================================
+    const RADAR_ENDPOINT = 'https://boardview-pj-mobile.vercel.app/api/radar-dados';
+    const RADAR_CACHE_VALIDADE_MS = 24 * 60 * 60 * 1000;
+    const PAINEL_COMPRA_LARGURA = 300;
+    const COMPRA = {
+        aberto: false,
+        dados: null,            // { geradoEm, referencia, aparelhos }
+        buscadoEm: 0,           // quando o cache foi buscado (ms)
+        carregando: false,
+        erroDados: '',
+        selecionado: null,      // aparelho da base ou null (manual)
+        buscaTexto: '',
+        modeloDetectado: '',    // modelo do anúncio aberto (classificador)
+        ultimaUrlAuto: undefined, // última URL que disparou o pré-preenchimento
+        urlItem: '',
+        base: '',
+        custos: {},
+        marcados: new Set(DEFEITOS_AVALIACAO.filter(d => d.preSelecionado).map(d => d.id)),
+        calculoAtual: null,
+        resultados: [],
+        indiceAtivo: -1,
+        listenersLigados: false
+    };
+
+    function modeloConfigCompra() {
+        if (COMPRA.selecionado) return nomeAparelhoCompra(COMPRA.selecionado);
+        return (COMPRA.buscaTexto || '').trim() || COMPRA.modeloDetectado || '';
+    }
+
+    // O veredito do painel só alimenta o preenchimento automático da
+    // observação vazia (AVALIACAO_ATUAL) quando o aparelho em tela é o
+    // do anúncio aberto — explorar outro modelo não contamina o item.
+    function compraCorrespondeAoItem() {
+        if (!COMPRA.urlItem) return false;
+        if (!COMPRA.modeloDetectado) return true;
+        if (COMPRA.selecionado) {
+            const achado = encontrarAparelhoCompra([COMPRA.selecionado], COMPRA.modeloDetectado);
+            return !!achado;
+        }
+        return normalizarBuscaCompra(COMPRA.buscaTexto) === normalizarBuscaCompra(COMPRA.modeloDetectado);
+    }
+
+    function custosIniciaisCompra(modelo) {
+        const config = modelo ? configModeloAvaliacao(modelo) : { custos: {} };
+        const custos = Object.assign({}, config.custos || {});
+        DEFEITOS_AVALIACAO.forEach(d => {
+            if ((custos[d.id] === undefined || custos[d.id] === null) && d.custoPadrao !== undefined) {
+                custos[d.id] = d.custoPadrao;
+            }
+        });
+        return custos;
+    }
+
+    function aplicarSelecaoCompra(ap) {
+        if (!ap) return;
+        COMPRA.selecionado = ap;
+        COMPRA.buscaTexto = nomeAparelhoCompra(ap);
+        // Base sugerida = mediana; sem mediana, campo vazio pra digitar.
+        COMPRA.base = (ap.mediana === null || ap.mediana === undefined) ? '' : ap.mediana;
+        COMPRA.custos = custosIniciaisCompra(nomeAparelhoCompra(ap));
+        // Tela pré-preenchida com o custo CS quando houver.
+        if (ap.tela && ap.tela.preco !== null && ap.tela.preco !== undefined) {
+            COMPRA.custos.tela = ap.tela.preco;
+        }
+        const inputBusca = document.getElementById('compra-busca');
+        if (inputBusca && inputBusca.value !== COMPRA.buscaTexto) inputBusca.value = COMPRA.buscaTexto;
+        esconderResultadosCompra();
+        renderizarPainelCompra();
+    }
+
+    function resetarCalculadoraCompra() {
+        COMPRA.selecionado = null;
+        COMPRA.base = '';
+        COMPRA.custos = custosIniciaisCompra('');
+    }
+
+    // Modelo do anúncio aberto pelo classificador existente (título, e
+    // descrição só se o título não resolver) + detecção de iPhone da
+    // avaliação como reforço. Não reconhecido = '' (busca vazia).
+    function detectarModeloAnuncioAbertoCompra(url) {
+        try {
+            const notas = obterNotas();
+            const ocultos = obterOcultos();
+            let titulo = (notas[url] && notas[url].titulo) || (ocultos[url] && ocultos[url].titulo) || '';
+            let raiz = null;
+            try {
+                raiz = selecionarRaizAnuncio(document);
+                const dadosH1 = extrairDadosPorH1(raiz);
+                if (dadosH1 && dadosH1.titulo) titulo = dadosH1.titulo;
+            } catch (e) { /* título salvo basta */ }
+            const valido = (modelo) => modelo && !/não identificado|não-celular/i.test(modelo) ? modelo : '';
+            let modelo = valido(classificarMarcaModelo(titulo, '').modelo);
+            if (!modelo) modelo = detectarModeloAvaliacao(titulo) || '';
+            if (!modelo && raiz) {
+                const descricao = String(raiz.innerText || '').slice(0, 3000);
+                modelo = valido(classificarMarcaModelo(titulo, descricao).modelo);
+            }
+            return modelo || '';
+        } catch (e) {
+            return '';
+        }
+    }
+
+    // Pré-preenche com o anúncio aberto quando ele troca (ou na primeira
+    // abertura). Reabrir no mesmo anúncio mantém a escolha manual.
+    function sincronizarCompraComItemAberto() {
+        const url = extrairUrlAberto() || '';
+        if (url === COMPRA.ultimaUrlAuto) { COMPRA.urlItem = url; return; }
+        COMPRA.ultimaUrlAuto = url;
+        COMPRA.urlItem = url;
+        const estado = url ? obterEstadoAvaliacaoItem(url) : null;
+        COMPRA.marcados = estado
+            ? new Set(estado.marcados || [])
+            : new Set(DEFEITOS_AVALIACAO.filter(d => d.preSelecionado).map(d => d.id));
+        COMPRA.modeloDetectado = url ? detectarModeloAnuncioAbertoCompra(url) : '';
+        resetarCalculadoraCompra();
+        if (COMPRA.modeloDetectado) {
+            const ap = COMPRA.dados ? encontrarAparelhoCompra(COMPRA.dados.aparelhos, COMPRA.modeloDetectado) : null;
+            if (ap) { aplicarSelecaoCompra(ap); return; }
+            COMPRA.buscaTexto = COMPRA.modeloDetectado;
+        } else {
+            COMPRA.buscaTexto = '';
+        }
+        const inputBusca = document.getElementById('compra-busca');
+        if (inputBusca) inputBusca.value = COMPRA.buscaTexto;
+        renderizarPainelCompra();
+    }
+
+    // ---- Dados do Radar: cache 24h + token do sync ----
+    function carregarDadosCompra(forcar) {
+        try {
+            if (!COMPRA.dados) {
+                const cache = GM_getValue(CHAVE_RADAR_CACHE, null);
+                if (cache && cache.dados && Array.isArray(cache.dados.aparelhos)) {
+                    COMPRA.dados = cache.dados;
+                    COMPRA.buscadoEm = cache.buscadoEm || 0;
+                    aoReceberDadosCompra();
+                }
+            }
+            const cacheFresco = COMPRA.dados && COMPRA.buscadoEm &&
+                (Date.now() - COMPRA.buscadoEm) < RADAR_CACHE_VALIDADE_MS;
+            if (cacheFresco && !forcar) { COMPRA.erroDados = ''; renderizarStatusCompra(); return; }
+            if (COMPRA.carregando) return;
+            const token = (obterConfigSync() && obterConfigSync().token) || '';
+            if (!token) {
+                COMPRA.erroDados = COMPRA.dados
+                    ? 'Sem token de sync configurado — usando os dados em cache. Configure pelo botão ☁️ pra atualizar.'
+                    : 'Sem token de sync configurado — configure pelo botão ☁️ pra carregar os dados do Radar. A calculadora manual continua funcionando.';
+                renderizarStatusCompra();
+                return;
+            }
+            COMPRA.carregando = true;
+            renderizarStatusCompra();
+            const falhar = (mensagem) => {
+                COMPRA.carregando = false;
+                COMPRA.erroDados = mensagem + (COMPRA.dados ? ' Usando os dados em cache.' : ' A calculadora manual continua funcionando.');
+                renderizarStatusCompra();
+            };
+            GM_xmlhttpRequest({
+                method: 'GET',
+                url: RADAR_ENDPOINT + '?token=' + encodeURIComponent(token),
+                timeout: 20000,
+                onload: (resp) => {
+                    try {
+                        if (resp.status >= 200 && resp.status < 300) {
+                            let dados = null;
+                            try { dados = JSON.parse(resp.responseText); } catch (e) { dados = null; }
+                            if (!dados || !Array.isArray(dados.aparelhos)) {
+                                falhar('Resposta inesperada do Radar (sem lista de aparelhos).');
+                                return;
+                            }
+                            COMPRA.dados = dados;
+                            COMPRA.buscadoEm = Date.now();
+                            COMPRA.carregando = false;
+                            COMPRA.erroDados = '';
+                            try { GM_setValue(CHAVE_RADAR_CACHE, { buscadoEm: COMPRA.buscadoEm, dados }); } catch (e) { /* cache é acessório */ }
+                            aoReceberDadosCompra();
+                            renderizarStatusCompra();
+                        } else if (resp.status === 401 || resp.status === 403) {
+                            falhar(`Token de sincronização recusado pelo Radar (HTTP ${resp.status}) — confira o token na configuração ☁️.`);
+                        } else {
+                            falhar(`Falha ao buscar dados do Radar: HTTP ${resp.status}.`);
+                        }
+                    } catch (e) {
+                        falhar('Erro ao ler os dados do Radar.');
+                    }
+                },
+                onerror: () => falhar('Falha de rede ao buscar dados do Radar.'),
+                ontimeout: () => falhar('Radar sem resposta em 20s (timeout).')
+            });
+        } catch (e) {
+            COMPRA.carregando = false;
+            COMPRA.erroDados = 'Erro ao buscar dados do Radar.' + (COMPRA.dados ? ' Usando os dados em cache.' : '');
+            renderizarStatusCompra();
+        }
+    }
+
+    // Dados novos (cache ou rede): casa o modelo detectado que estava
+    // esperando a base, ou atualiza o card do selecionado sem apagar
+    // base/custos que o Pedro já editou.
+    function aoReceberDadosCompra() {
+        try {
+            if (!COMPRA.dados) return;
+            if (COMPRA.selecionado) {
+                const nome = nomeAparelhoCompra(COMPRA.selecionado);
+                const atualizado = (COMPRA.dados.aparelhos || [])
+                    .find(ap => nomeAparelhoCompra(ap) === nome);
+                if (atualizado) COMPRA.selecionado = atualizado;
+                renderizarCardCompra();
+                return;
+            }
+            if (COMPRA.modeloDetectado &&
+                (COMPRA.buscaTexto === COMPRA.modeloDetectado || !COMPRA.buscaTexto)) {
+                const ap = encontrarAparelhoCompra(COMPRA.dados.aparelhos, COMPRA.modeloDetectado);
+                if (ap) { aplicarSelecaoCompra(ap); return; }
+            }
+            renderizarCardCompra();
+        } catch (e) { /* painel é acessório */ }
+    }
+
+    // ---- DOM do painel ----
+    function garantirPainelCompra() {
+        let painel = document.getElementById('painel-compra-mp');
+        if (painel) return painel;
+        if (!document.body) return null;
+        painel = document.createElement('div');
+        painel.id = 'painel-compra-mp';
+        painel.style.cssText = `
+            position: fixed; top: 80px; left: 378px;
+            width: ${PAINEL_COMPRA_LARGURA}px; height: 540px;
+            max-width: calc(100vw - 16px); max-height: calc(100vh - 16px);
+            z-index: 1000000; background: #242526; color: #e4e6eb;
+            border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+            font-family: Segoe UI, sans-serif; display: none;
+            flex-direction: column; border: 1px solid #4c1d95;
+            overflow: hidden; box-sizing: border-box;
+        `;
+        painel.innerHTML = `
+            <style>
+                #painel-compra-mp button { transition: filter .15s ease, background .15s ease; }
+                #painel-compra-mp button:hover { filter: brightness(1.15); }
+                #painel-compra-mp input:focus { outline: 1px solid #7c3aed !important; border-color: #7c3aed !important; }
+                #painel-compra-mp ::-webkit-scrollbar { width: 8px; }
+                #painel-compra-mp ::-webkit-scrollbar-thumb { background: #4c1d95; border-radius: 4px; }
+                #painel-compra-mp ::-webkit-scrollbar-track { background: transparent; }
+                #painel-compra-mp .compra-resultado-item:hover,
+                #painel-compra-mp .compra-resultado-item[data-ativo="true"] { background: #3b0764 !important; }
+            </style>
+            <div style="padding: 8px 10px; background: linear-gradient(135deg, #3b0764 0%, #1c1e21 75%); border-bottom: 2px solid #7c3aed; display: flex; justify-content: space-between; align-items: center; user-select: none; flex-shrink: 0;">
+                <span style="font-size: 13px; font-weight: bold; color: #e4e6eb;">📊 Compra</span>
+                <span style="display: flex; gap: 6px; align-items: center;">
+                    <button id="compra-btn-atualizar" title="Atualizar dados do Radar agora (ignora o cache de 24h)" style="background: #3a3b3c; border: 1px solid #4c1d95; color: #e4e6eb; font-size: 10px; font-weight: bold; padding: 3px 8px; border-radius: 6px; cursor: pointer;">↻ Atualizar</button>
+                    <button id="compra-btn-fechar" title="Fechar painel de compra" style="background: none; border: none; color: #b0b3b8; font-size: 14px; cursor: pointer; padding: 2px 4px;">✕</button>
+                </span>
+            </div>
+            <div id="compra-busca-wrap" style="position: relative; padding: 8px 8px 0 8px; flex-shrink: 0;">
+                <input type="text" id="compra-busca" placeholder="Buscar aparelho (ex.: iPhone 11, Moto G54)" autocomplete="off"
+                    style="width: 100%; background: #1c1e21; border: 1px solid #3e4042; border-radius: 6px; color: #fff; font-size: 12px; padding: 6px 8px; outline: none; box-sizing: border-box;">
+                <div id="compra-resultados" style="display: none; position: absolute; left: 8px; right: 8px; top: calc(100% + 2px); background: #1c1e21; border: 1px solid #4c1d95; border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,0.6); max-height: 260px; overflow-y: auto; z-index: 5;"></div>
+            </div>
+            <div id="compra-status-dados" style="padding: 4px 10px 0 10px; font-size: 10px; color: #8a8d91; line-height: 1.4; flex-shrink: 0;"></div>
+            <div id="compra-conteudo" style="flex: 1 1 auto; min-height: 0; padding: 8px; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 8px;">
+                <div id="compra-card"></div>
+                <div id="compra-calc"></div>
+            </div>
+        `;
+        document.body.appendChild(painel);
+
+        const inputBusca = painel.querySelector('#compra-busca');
+        ['keydown', 'keyup', 'keypress'].forEach(ev =>
+            inputBusca.addEventListener(ev, (e) => {
+                e.stopPropagation();
+                if (ev !== 'keydown') return;
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    moverIndiceResultadosCompra(e.key === 'ArrowDown' ? 1 : -1);
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const ap = COMPRA.resultados[COMPRA.indiceAtivo] ||
+                        encontrarAparelhoCompra(COMPRA.dados ? COMPRA.dados.aparelhos : [], inputBusca.value);
+                    if (ap) aplicarSelecaoCompra(ap);
+                } else if (e.key === 'Escape') {
+                    esconderResultadosCompra();
+                }
+            }));
+        inputBusca.addEventListener('input', () => {
+            COMPRA.buscaTexto = inputBusca.value;
+            if (COMPRA.selecionado &&
+                normalizarBuscaCompra(inputBusca.value) !== normalizarBuscaCompra(nomeAparelhoCompra(COMPRA.selecionado))) {
+                // Editou a busca: card antigo sai, mas base/custos/marcados
+                // ficam pra calculadora manual não perder o que já tinha.
+                COMPRA.selecionado = null;
+                renderizarCardCompra();
+                atualizarResultadoCompra();
+            }
+            mostrarResultadosCompra();
+        });
+        inputBusca.addEventListener('focus', () => mostrarResultadosCompra());
+
+        painel.querySelector('#compra-btn-fechar').onclick = () =>
+            executarModulo('painelCompra', 'painel de compra', () => alternarPainelCompra(false));
+        painel.querySelector('#compra-btn-atualizar').onclick = () =>
+            executarModulo('painelCompra', 'painel de compra', () => carregarDadosCompra(true));
+
+        if (!COMPRA.listenersLigados) {
+            COMPRA.listenersLigados = true;
+            window.addEventListener('resize', () => {
+                try { posicionarPainelCompra(); } catch (e) { /* acessório */ }
+            });
+            document.addEventListener('click', (e) => {
+                try {
+                    const wrap = document.getElementById('compra-busca-wrap');
+                    if (wrap && !wrap.contains(e.target)) esconderResultadosCompra();
+                } catch (err) { /* acessório */ }
+            });
+        }
+        return painel;
+    }
+
+    function mostrarResultadosCompra() {
+        const caixa = document.getElementById('compra-resultados');
+        if (!caixa) return;
+        if (!COMPRA.dados) {
+            caixa.innerHTML = `<div style="padding: 8px; font-size: 11px; color: #b0b3b8;">${COMPRA.carregando ? 'Carregando dados do Radar…' : 'Sem dados do Radar ainda — veja o aviso acima do card.'}</div>`;
+            caixa.style.display = 'block';
+            COMPRA.resultados = [];
+            COMPRA.indiceAtivo = -1;
+            return;
+        }
+        COMPRA.resultados = buscarAparelhosCompra(COMPRA.dados.aparelhos, COMPRA.buscaTexto, 12);
+        COMPRA.indiceAtivo = COMPRA.resultados.length ? 0 : -1;
+        if (!COMPRA.resultados.length) {
+            caixa.innerHTML = '<div style="padding: 8px; font-size: 11px; color: #b0b3b8;">Nenhum aparelho encontrado na base do Radar.</div>';
+            caixa.style.display = 'block';
+            return;
+        }
+        caixa.innerHTML = COMPRA.resultados.map((ap, i) => {
+            const mini = [];
+            if (ap.vendidos30d !== null && ap.vendidos30d !== undefined) mini.push(`${formatarNumeroBR(ap.vendidos30d)} vendidos`);
+            if (ap.mediana !== null && ap.mediana !== undefined) mini.push(`mediana ${reaisAvaliacao(ap.mediana)}`);
+            if (!mini.length && ap.antutu !== null && ap.antutu !== undefined) mini.push(`AnTuTu ${formatarNumeroBR(ap.antutu)}`);
+            return `<button type="button" class="compra-resultado-item" data-indice="${i}" data-ativo="${i === COMPRA.indiceAtivo ? 'true' : 'false'}"
+                style="display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; background: transparent; border: none; border-bottom: 1px solid #2c2d2e; color: #e4e6eb; font-size: 12px; padding: 6px 8px; cursor: pointer; box-sizing: border-box;">
+                <span>${esc(nomeAparelhoCompra(ap))}</span>
+                <span style="color: #8a8d91; font-size: 10px; white-space: nowrap;">${esc(mini.join(' · '))}</span>
+            </button>`;
+        }).join('');
+        caixa.style.display = 'block';
+        caixa.querySelectorAll('.compra-resultado-item').forEach(btn => {
+            btn.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                const ap = COMPRA.resultados[parseInt(btn.dataset.indice, 10)];
+                if (ap) aplicarSelecaoCompra(ap);
+            });
+        });
+    }
+
+    function moverIndiceResultadosCompra(delta) {
+        const caixa = document.getElementById('compra-resultados');
+        if (!caixa || caixa.style.display === 'none' || !COMPRA.resultados.length) return;
+        COMPRA.indiceAtivo = Math.max(0, Math.min(COMPRA.resultados.length - 1, COMPRA.indiceAtivo + delta));
+        caixa.querySelectorAll('.compra-resultado-item').forEach((btn, i) => {
+            btn.setAttribute('data-ativo', i === COMPRA.indiceAtivo ? 'true' : 'false');
+            if (i === COMPRA.indiceAtivo) btn.scrollIntoView({ block: 'nearest' });
+        });
+    }
+
+    function esconderResultadosCompra() {
+        const caixa = document.getElementById('compra-resultados');
+        if (caixa) caixa.style.display = 'none';
+        COMPRA.indiceAtivo = -1;
+    }
+
+    function renderizarStatusCompra() {
+        const el = document.getElementById('compra-status-dados');
+        if (!el) return;
+        const partes = [];
+        if (COMPRA.carregando) partes.push('⏳ Buscando dados do Radar…');
+        if (COMPRA.erroDados) partes.push('⚠️ ' + COMPRA.erroDados);
+        if (!partes.length && COMPRA.dados && COMPRA.dados.geradoEm) {
+            partes.push(`Dados do Radar de ${formatarDataDadosCompra(COMPRA.dados.geradoEm)}`);
+        }
+        el.textContent = partes.join(' ');
+        el.style.display = partes.length ? 'block' : 'none';
+        el.style.color = COMPRA.erroDados ? '#e6a100' : '#8a8d91';
+    }
+
+    function linhaCardCompra(rotulo, valorHtml) {
+        return `<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 4px 0; border-bottom: 1px solid #2c2d2e;">
+            <span style="color: #b0b3b8; font-size: 11px; flex-shrink: 0;">${esc(rotulo)}</span>
+            <span style="text-align: right; font-size: 12px; font-weight: bold; color: #e4e6eb;">${valorHtml}</span>
+        </div>`;
+    }
+
+    function renderizarCardCompra() {
+        const card = document.getElementById('compra-card');
+        if (!card) return;
+        const ap = COMPRA.selecionado;
+        if (!ap) {
+            const texto = COMPRA.buscaTexto && COMPRA.buscaTexto.trim()
+                ? `“${esc(COMPRA.buscaTexto.trim())}” não está selecionado na base — escolha um resultado da busca ou use a calculadora manual abaixo.`
+                : 'Busque um aparelho pra ver AnTuTu, custo de tela e vendidos. A calculadora abaixo funciona manual também.';
+            card.innerHTML = `<div style="background: #1c1e21; border: 1px dashed #3e4042; border-radius: 8px; padding: 10px; font-size: 11px; color: #b0b3b8; line-height: 1.5;">${texto}</div>`;
+            return;
+        }
+        const referencia = (COMPRA.dados && COMPRA.dados.referencia) || null;
+        let antutuHtml;
+        if (ap.antutu === null || ap.antutu === undefined) {
+            antutuHtml = '<span style="color: #8a8d91; font-weight: normal;">sem dado</span>';
+        } else {
+            const pct = referencia ? percentualVsReferenciaCompra(ap.antutu, referencia.antutu) : null;
+            const vs = pct === null ? '' :
+                ` <span style="color: ${pct >= 0 ? '#31a24c' : '#ff6b6b'}; font-size: 11px;">${esc(formatarPercentualCompra(pct))} vs ${esc(referencia.modelo || 'referência')}</span>`;
+            antutuHtml = `${esc(formatarNumeroBR(ap.antutu))}${vs}`;
+        }
+        let telaHtml;
+        if (!ap.tela || ap.tela.preco === null || ap.tela.preco === undefined) {
+            telaHtml = '<span style="color: #8a8d91; font-weight: normal;">sem dado na lista CS</span>';
+        } else {
+            const detalhes = [ap.tela.tipo, ap.tela.descricao].filter(Boolean).join(' · ');
+            telaHtml = `${esc(reaisAvaliacao(ap.tela.preco))}${detalhes ? ` <span style="color: #b0b3b8; font-weight: normal; font-size: 11px;">${esc(detalhes)}</span>` : ''}`;
+        }
+        let vendidosHtml;
+        const temQtd = ap.vendidos30d !== null && ap.vendidos30d !== undefined;
+        const temMediana = ap.mediana !== null && ap.mediana !== undefined;
+        if (!temQtd && !temMediana) {
+            vendidosHtml = '<span style="color: #8a8d91; font-weight: normal;">sem dado</span>';
+        } else {
+            const qtd = temQtd ? `${formatarNumeroBR(ap.vendidos30d)} em 30 dias` : 'sem dado';
+            const mediana = temMediana ? `mediana ${reaisAvaliacao(ap.mediana)}` : 'mediana sem dado';
+            vendidosHtml = `${esc(qtd)} <span style="color: #b0b3b8; font-weight: normal; font-size: 11px;">· ${esc(mediana)}</span>`;
+        }
+        const geradoEm = COMPRA.dados && COMPRA.dados.geradoEm
+            ? `<div style="font-size: 9px; color: #8a8d91; text-align: right; padding-top: 4px;">dados de ${esc(formatarDataDadosCompra(COMPRA.dados.geradoEm))}</div>`
+            : '';
+        card.innerHTML = `
+            <div style="background: #1c1e21; border: 1px solid #4c1d95; border-radius: 8px; padding: 8px 10px;">
+                <div style="font-size: 14px; font-weight: bold; color: #fff;">${esc(nomeAparelhoCompra(ap))}</div>
+                ${ap.marca ? `<div style="font-size: 10px; color: #a78bfa; padding-bottom: 2px;">${esc(ap.marca)}</div>` : ''}
+                ${linhaCardCompra('AnTuTu', antutuHtml)}
+                ${linhaCardCompra('Tela', telaHtml)}
+                ${linhaCardCompra('Vendidos', vendidosHtml)}
+                ${geradoEm}
+            </div>`;
+    }
+
+    function persistirEstadoCompra(modeloForcado) {
+        if (!COMPRA.urlItem) return;
+        const anterior = obterEstadoAvaliacaoItem(COMPRA.urlItem);
+        const modelo = modeloForcado || COMPRA.modeloDetectado ||
+            (anterior && anterior.modelo) || modeloConfigCompra();
+        salvarEstadoAvaliacaoItem(COMPRA.urlItem, { modelo, marcados: Array.from(COMPRA.marcados) });
+    }
+
+    function persistirConfigCompra() {
+        const modelo = modeloConfigCompra();
+        if (!modelo) return;
+        const cfg = configModeloAvaliacao(modelo);
+        cfg.base = COMPRA.base === '' ? '' : numeroAvaliacao(COMPRA.base);
+        cfg.custos = Object.assign({}, cfg.custos || {});
+        Object.entries(COMPRA.custos).forEach(([id, valor]) => {
+            if (valor === '' || valor === null || valor === undefined) delete cfg.custos[id];
+            else cfg.custos[id] = numeroAvaliacao(valor);
+        });
+        salvarConfigModeloAvaliacao(modelo, cfg);
+    }
+
+    function renderizarCalcCompra() {
+        const calc = document.getElementById('compra-calc');
+        if (!calc) return;
+        const estiloInputNum = 'width: 64px; background: #1c1e21; border: 1px solid #3e4042; border-radius: 3px; color: #fff; font-size: 11px; padding: 2px 4px; outline: none; box-sizing: border-box; text-align: right;';
+        const linhas = DEFEITOS_AVALIACAO.map(d => {
+            const custo = (COMPRA.custos[d.id] !== undefined && COMPRA.custos[d.id] !== null)
+                ? COMPRA.custos[d.id] : d.custoPadrao;
+            const corRotulo = d.alerta ? '#ff6b6b' : '#e4e6eb';
+            const campoCusto = d.alerta
+                ? '<span style="width: 64px; text-align: right; color: #ff6b6b; font-size: 10px; font-weight: bold;">DESCARTAR</span>'
+                : `<input type="number" min="0" step="5" class="compra-custo" data-defeito="${d.id}" value="${custo === undefined || custo === null ? '' : esc(custo)}" placeholder="R$" style="${estiloInputNum}">`;
+            return `
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: ${corRotulo}; cursor: pointer;">
+                    <input type="checkbox" class="compra-check" data-defeito="${d.id}" ${COMPRA.marcados.has(d.id) ? 'checked' : ''} style="margin: 0; flex-shrink: 0;">
+                    <span style="flex-grow: 1;">${esc(d.rotulo)}</span>
+                    ${campoCusto}
+                </label>`;
+        }).join('');
+        calc.innerHTML = `
+            <div style="background: #242526; border: 1px solid #3e4042; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px;">
+                <div style="font-size: 11px; font-weight: bold; color: #e4e6eb;">🧮 Calculadora de compra</div>
+                <div style="display: flex; gap: 6px; align-items: center; justify-content: space-between;">
+                    <label style="font-size: 11px; color: #b0b3b8;">Base de revenda${COMPRA.selecionado && COMPRA.selecionado.mediana !== null && COMPRA.selecionado.mediana !== undefined ? ' (mediana)' : ''}</label>
+                    <input type="number" min="0" step="10" id="compra-base" value="${COMPRA.base === '' ? '' : esc(COMPRA.base)}" placeholder="R$" style="${estiloInputNum}">
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 3px;">${linhas}</div>
+                <div id="compra-resultado" style="background: #1c1e21; border: 1px solid #3e4042; border-radius: 4px; padding: 6px; font-size: 11px; line-height: 1.5;"></div>
+                <button id="compra-salvar-obs" style="width: 100%; background: #7c3aed; color: #fff; border: none; padding: 7px; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 11px;">Salvar na observação</button>
+                <div id="compra-salvar-dica" style="font-size: 10px; color: #8a8d91; line-height: 1.4;"></div>
+            </div>`;
+
+        calc.querySelectorAll('input').forEach(inp => {
+            ['keydown', 'keyup', 'keypress'].forEach(ev => inp.addEventListener(ev, e => e.stopPropagation()));
+        });
+        const inputBase = calc.querySelector('#compra-base');
+        inputBase.addEventListener('input', () => {
+            COMPRA.base = inputBase.value === '' ? '' : numeroAvaliacao(inputBase.value);
+            if (COMPRA.selecionado) persistirConfigCompra();
+            atualizarResultadoCompra();
+        });
+        calc.querySelectorAll('.compra-custo').forEach(inp => {
+            inp.addEventListener('input', () => {
+                COMPRA.custos[inp.dataset.defeito] = inp.value === '' ? '' : numeroAvaliacao(inp.value);
+                if (COMPRA.selecionado) persistirConfigCompra();
+                atualizarResultadoCompra();
+            });
+        });
+        calc.querySelectorAll('.compra-check').forEach(chk => {
+            chk.addEventListener('change', () => {
+                if (chk.checked) {
+                    COMPRA.marcados.add(chk.dataset.defeito);
+                    // Serviço R$60 e R$120 são alternativas (mesma regra
+                    // da avaliação): marcar um desmarca o outro.
+                    const item = DEFEITOS_AVALIACAO.find(d => d.id === chk.dataset.defeito);
+                    if (item && item.exclui && COMPRA.marcados.has(item.exclui)) {
+                        COMPRA.marcados.delete(item.exclui);
+                        const outro = calc.querySelector(`.compra-check[data-defeito="${item.exclui}"]`);
+                        if (outro) outro.checked = false;
+                    }
+                } else COMPRA.marcados.delete(chk.dataset.defeito);
+                persistirEstadoCompra();
+                atualizarResultadoCompra();
+            });
+        });
+        calc.querySelector('#compra-salvar-obs').addEventListener('click', () =>
+            executarModulo('painelCompra', 'painel de compra', salvarNaObservacaoCompra));
+        atualizarResultadoCompra();
+    }
+
+    function atualizarResultadoCompra() {
+        const caixa = document.getElementById('compra-resultado');
+        const c = calcularAvaliacaoCompra(COMPRA.base, COMPRA.marcados, COMPRA.custos);
+        COMPRA.calculoAtual = c;
+        if (compraCorrespondeAoItem()) {
+            AVALIACAO_ATUAL = {
+                url: COMPRA.urlItem,
+                texto: (c.alertas.length > 0 || c.teto !== null)
+                    ? textoVereditoAvaliacao(modeloConfigCompra(), c) : ''
+            };
+        }
+        const btn = document.getElementById('compra-salvar-obs');
+        const dica = document.getElementById('compra-salvar-dica');
+        if (btn) {
+            const podeSalvar = !!COMPRA.urlItem && (c.alertas.length > 0 || c.teto !== null);
+            btn.disabled = !podeSalvar;
+            btn.style.opacity = podeSalvar ? '1' : '0.5';
+            btn.style.cursor = podeSalvar ? 'pointer' : 'not-allowed';
+        }
+        if (dica) {
+            dica.textContent = !COMPRA.urlItem
+                ? 'Abra um anúncio pra salvar o veredito na observação dele.'
+                : (c.alertas.length === 0 && c.teto === null)
+                    ? 'Define a base de revenda pra conta fechar e liberar o salvar.'
+                    : 'Grava o veredito na observação do anúncio aberto, no formato da grade.';
+        }
+        if (!caixa) return;
+        if (c.alertas.length > 0) {
+            caixa.innerHTML = c.alertas.map(d =>
+                `<div style="color: #ff6b6b; font-weight: bold;">⛔ ${esc(d.alerta)}</div>`
+            ).join('') + '<div style="color: #b0b3b8;">Não é desconto: é descarte, independente do preço.</div>';
+            return;
+        }
+        if (c.base === null) {
+            caixa.innerHTML = '<span style="color: #b0b3b8;">Sem base de revenda: digita a base (ou seleciona um aparelho com mediana) pra conta começar.</span>';
+            return;
+        }
+        const linhasConta = [`<div>Base revenda: <b>${reaisAvaliacao(c.base)}</b></div>`]
+            .concat(c.descontos.map(d => `<div style="color: #b0b3b8;">− ${esc(d.rotulo)}: ${reaisAvaliacao(d.custo)}</div>`));
+        const corTeto = c.teto > 0 ? '#31a24c' : '#ff6b6b';
+        const textoTeto = c.teto > 0
+            ? `Vale até <b>${reaisAvaliacao(c.teto)}</b>`
+            : `Não vale: conta fechou em <b>${reaisAvaliacao(c.teto)}</b>`;
+        caixa.innerHTML = linhasConta.join('') +
+            `<div style="color: ${corTeto}; font-size: 13px; margin-top: 2px;">${textoTeto}</div>`;
+    }
+
+    // Grava o veredito na observação do item aberto reusando salvarNota
+    // (mesmo caminho do Salvar Interesse: nota, banco e sync seguem).
+    function salvarNaObservacaoCompra() {
+        const url = extrairUrlAberto() || COMPRA.urlItem;
+        if (!url) {
+            notificar('📊 Abra um anúncio pra salvar o veredito na observação.', 'info');
+            return;
+        }
+        COMPRA.urlItem = url;
+        const c = calcularAvaliacaoCompra(COMPRA.base, COMPRA.marcados, COMPRA.custos);
+        if (c.alertas.length === 0 && c.teto === null) {
+            notificar('📊 Define a base de revenda antes de salvar o veredito.', 'info');
+            return;
+        }
+        const texto = textoVereditoAvaliacao(modeloConfigCompra(), c);
+        const notas = obterNotas();
+        const ocultos = obterOcultos();
+        const existente = notas[url] || ocultos[url] || null;
+        const textarea = document.getElementById('input-anotacao-aberto');
+        const obsAtual = (textarea && textarea.value.trim()) ||
+            (notas[url] && notas[url].texto) || (ocultos[url] && ocultos[url].comentario) || '';
+        // Observação escrita à mão nunca é apagada sem ele confirmar;
+        // veredito anterior da própria calculadora regravar direto.
+        const ehVereditoAnterior = /^(.*❌ )?base R\$[\d.,]+ vale R\$[\d.,]+ se resto ok/.test(obsAtual.trim()) ||
+            /: DESCARTAR — /.test(obsAtual.trim());
+        if (obsAtual.trim() && obsAtual.trim() !== texto.trim() && !ehVereditoAnterior) {
+            if (!confirm('Já existe uma observação neste anúncio. Substituir pelo veredito da calculadora?')) return;
+        }
+        let titulo = existente ? existente.titulo : '';
+        let preco = existente ? existente.preco : '';
+        let localizacao = existente ? existente.localizacao : '';
+        let imagem = existente ? existente.imagem : '';
+        let vendedor = existente ? existente.vendedor : null;
+        try {
+            const raiz = selecionarRaizAnuncio(document);
+            const dadosH1 = extrairDadosPorH1(raiz);
+            if (dadosH1 && dadosH1.titulo) titulo = dadosH1.titulo;
+            preco = extrairPrecoAssertivoDoc(document, '', true) || preco;
+            localizacao = extrairLocalizacaoRegex(raiz.innerText || '') || localizacao;
+            imagem = imagemAoVivo() || imagem;
+            vendedor = extrairDadosVendedorAoVivo() || vendedor;
+        } catch (e) { /* dados salvos bastam */ }
+        persistirConfigCompra();
+        persistirEstadoCompra(modeloConfigCompra());
+        salvarNota(url, texto, {
+            titulo, preco, localizacao, imagem, vendedor,
+            query: (existente && existente.query) || obterQueryAtualDaUrl(),
+            historico: existente && existente.historico ? existente.historico.slice() : [],
+            indisponivel: existente ? existente.indisponivel : false,
+            vendido: existente ? existente.vendido : false,
+            statusPreco: existente ? existente.statusPreco : 'igual'
+        });
+        AVALIACAO_ATUAL = { url, texto };
+        if (textarea) textarea.value = texto;
+        notificar('📊 Veredito salvo na observação do anúncio aberto.', 'sucesso');
+        processarAnuncios();
+    }
+
+    function renderizarPainelCompra() {
+        renderizarStatusCompra();
+        renderizarCardCompra();
+        // Não reconstrói a calculadora enquanto ele digita nela (chegada
+        // de dados em segundo plano não pode roubar foco/cursor).
+        const calc = document.getElementById('compra-calc');
+        const ativo = document.activeElement;
+        if (!(calc && ativo && calc.contains(ativo) && /^(INPUT|TEXTAREA|SELECT)$/.test(ativo.tagName))) {
+            renderizarCalcCompra();
+        } else {
+            atualizarResultadoCompra();
+        }
+    }
+
+    // Colado à direita do Helper (gap 8px, mesma altura). Sem espaço à
+    // direita, encosta à esquerda; em tela estreita sobrepõe a página
+    // alinhado à direita do Helper, sem empurrá-lo. Helper minimizado
+    // ou escondido recolhe o painel; reabrir restaura pelo estado.
+    function posicionarPainelCompra() {
+        const painel = document.getElementById('painel-compra-mp');
+        const janela = document.getElementById('janela-flutuante-mp');
+        if (!painel) return;
+        if (!COMPRA.aberto || !janela || janela.style.display === 'none' ||
+            janela.getAttribute('data-minimizado') === 'true') {
+            painel.style.display = 'none';
+            return;
+        }
+        const rect = janela.getBoundingClientRect();
+        const largura = Math.min(PAINEL_COMPRA_LARGURA, Math.max(240, window.innerWidth - 16));
+        const gap = 8;
+        let left;
+        if (rect.right + gap + largura <= window.innerWidth - 4) {
+            left = rect.right + gap;
+        } else if (rect.left - gap - largura >= 4) {
+            left = rect.left - gap - largura;
+        } else {
+            left = Math.max(8, Math.min(rect.right - largura, window.innerWidth - largura - 8));
+        }
+        const top = Math.max(8, Math.min(rect.top, Math.max(8, window.innerHeight - 120)));
+        const altura = Math.max(240, Math.min(rect.height, window.innerHeight - top - 8));
+        const aplicar = (prop, valor) => { if (painel.style[prop] !== valor) painel.style[prop] = valor; };
+        aplicar('width', largura + 'px');
+        aplicar('left', left + 'px');
+        aplicar('top', top + 'px');
+        aplicar('height', altura + 'px');
+        aplicar('display', 'flex');
+    }
+
+    function atualizarBotaoCompra() {
+        const btn = document.getElementById('btn-painel-compra');
+        if (!btn) return;
+        btn.setAttribute('aria-expanded', COMPRA.aberto ? 'true' : 'false');
+        btn.style.background = COMPRA.aberto ? '#7c3aed' : '#3a3b3c';
+        btn.style.color = COMPRA.aberto ? '#fff' : '#e4e6eb';
+    }
+
+    function alternarPainelCompra(abrir) {
+        COMPRA.aberto = abrir !== undefined ? !!abrir : !COMPRA.aberto;
+        try { GM_setValue(CHAVE_PAINEL_COMPRA_ABERTO, COMPRA.aberto); } catch (e) { /* estado é acessório */ }
+        atualizarBotaoCompra();
+        if (COMPRA.aberto) {
+            garantirPainelCompra();
+            sincronizarCompraComItemAberto();
+            renderizarPainelCompra();
+            posicionarPainelCompra();
+            carregarDadosCompra(false);
+            posicionarPainelCompra();
+        } else {
+            esconderResultadosCompra();
+            posicionarPainelCompra();
+        }
+    }
+
+    // Liga o botão do cabeçalho e restaura o estado lembrado. Chamado na
+    // criação da janela; painel já existente (janela recriada) é reusado.
+    function inicializarPainelCompra() {
+        const btn = document.getElementById('btn-painel-compra');
+        if (btn) {
+            btn.onclick = () => executarModulo('painelCompra', 'painel de compra', () => alternarPainelCompra());
+        }
+        COMPRA.aberto = GM_getValue(CHAVE_PAINEL_COMPRA_ABERTO, false) === true;
+        atualizarBotaoCompra();
+        if (COMPRA.aberto) {
+            garantirPainelCompra();
+            sincronizarCompraComItemAberto();
+            renderizarPainelCompra();
+            posicionarPainelCompra();
+            carregarDadosCompra(false);
+            posicionarPainelCompra();
+        } else {
+            posicionarPainelCompra();
+        }
     }
 
     function renderizarAbaAberto(conteudo) {
@@ -4920,6 +5825,11 @@
                 renderizarConteudoJanela();
             };
         }
+
+        // Painel de compra aberto acompanha o anúncio sem esperar o tick.
+        executarModulo('painelCompra', 'painel de compra', () => {
+            if (COMPRA.aberto) sincronizarCompraComItemAberto();
+        });
     }
 
     // =====================================================================
@@ -5261,6 +6171,7 @@
         const janelaExistente = document.getElementById('janela-flutuante-mp');
         if (!estaNoMarketplace()) {
             if (janelaExistente) janelaExistente.style.display = 'none';
+            try { posicionarPainelCompra(); } catch (e) { /* painel recolhe junto */ }
             return;
         }
 
@@ -5279,6 +6190,19 @@
         // Intenção do botão "Abrir busca e coletar": cobre navegação SPA do
         // Facebook, em que o script não recarrega ao trocar de página.
         executarModulo('coleta', 'coleta de vendidos', () => { verificarIntencaoColeta(); verificarFilaColeta(); });
+        // Painel de compra aberto: acompanha troca de anúncio (pré-
+        // preenchimento) e posição/tamanho do Helper.
+        executarModulo('painelCompra', 'painel de compra', () => {
+            if (!COMPRA.aberto) return;
+            sincronizarCompraComItemAberto();
+            // Token configurado com o painel já aberto: carrega sem
+            // precisar fechar/abrir nem clicar em Atualizar.
+            if (COMPRA.erroDados.startsWith('Sem token') &&
+                obterConfigSync() && obterConfigSync().token) {
+                carregarDadosCompra(false);
+            }
+            posicionarPainelCompra();
+        });
         atualizarIndicadorSaude();
     }
 
@@ -5294,7 +6218,9 @@
 
     new MutationObserver((mutacoes) => {
         const janela = document.getElementById('janela-flutuante-mp');
-        if (janela && mutacoes.every(m => janela.contains(m.target))) return;
+        const painelCompra = document.getElementById('painel-compra-mp');
+        if (janela && mutacoes.every(m => janela.contains(m.target) ||
+            (painelCompra && painelCompra.contains(m.target)))) return;
         agendarTick();
     }).observe(document.body, {
         childList: true, subtree: true,
