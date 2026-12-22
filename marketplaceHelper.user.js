@@ -2,7 +2,7 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.10
+// @version      0.57.11
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação).
@@ -4667,7 +4667,7 @@
             const alertas = DEFEITOS_AVALIACAO.filter(d => d.alerta && marcados.has(d.id));
             const descontos = DEFEITOS_AVALIACAO
                 .filter(d => !d.alerta && marcados.has(d.id))
-                .map(d => ({ rotulo: d.rotulo, custo: numeroAvaliacao(
+                .map(d => ({ id: d.id, rotulo: d.rotulo, custo: numeroAvaliacao(
                     (config.custos[d.id] !== undefined && config.custos[d.id] !== null)
                         ? config.custos[d.id] : d.custoPadrao) || 0 }));
             const totalDesconto = descontos.reduce((soma, d) => soma + d.custo, 0);
@@ -4681,10 +4681,21 @@
                 return `${nomeModelo}: DESCARTAR — ${c.alertas.map(d => d.rotulo.toLowerCase()).join(' + ')}`;
             }
             if (c.teto === null) return `${nomeModelo}: sem base de revenda definida`;
-            const detalhe = c.descontos.length > 0
-                ? ` (base ${reaisAvaliacao(c.base)}${c.descontos.map(d => ` − ${d.rotulo.toLowerCase()} ${reaisAvaliacao(d.custo)}`).join('')})`
-                : ` (base ${reaisAvaliacao(c.base)}, sem defeito marcado)`;
-            return `${nomeModelo}: vale/pago ${reaisAvaliacao(Math.max(c.teto, 0))} se resto ok${detalhe}`;
+            // Formato do Pedro (22/12/2026): a grade de cards só mostra o
+            // começo da 1ª linha, então ela carrega defeito + base + vale;
+            // o detalhamento desce uma linha por desconto.
+            //   tela❌ base R$700 vale R$530 se resto ok
+            //   tela R$90 / combustível R$20 / serviço R$60
+            const CUSTOS_SERVICO = ['combustivel', 'maoObra', 'maoObraServico'];
+            const rotuloCurto = d => d.id === 'maoObra' || d.id === 'maoObraServico'
+                ? 'serviço' : d.rotulo.toLowerCase();
+            const defeitos = c.descontos.filter(d => !CUSTOS_SERVICO.includes(d.id));
+            const cabeca = defeitos.length > 0
+                ? defeitos.map(d => `${rotuloCurto(d)}❌`).join(' ') + ' '
+                : '';
+            const linhas = [`${cabeca}base ${reaisAvaliacao(c.base)} vale ${reaisAvaliacao(Math.max(c.teto, 0))} se resto ok`]
+                .concat(c.descontos.map(d => `${rotuloCurto(d)} ${reaisAvaliacao(d.custo)}`));
+            return linhas.join('\n');
         }
 
         function atualizarResultado() {
