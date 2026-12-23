@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.36
+// @version      0.57.37
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar) e histórico de vereditos estável (v0.57.22: o processador da grade não trata mais os links de referência dos vereditos salvos, dentro do painel de compra, como cards — era ele que colapsava os itens ~2s depois de abrir a lista; e o pré-preenchimento ao recarregar só usa modelo salvo/título/diálogo do anúncio aberto, descartando modelo velho sem correspondência em vez de abrir um aparelho padrão) e vereditos sem confirmação (v0.57.23: excluir veredito salvo e limpar o histórico do modelo apagam direto no clique, sem prompt OK/Cancelar, com feedback na barra de notificações) e motor fase 2 (v0.57.24: vereditos e bases de revenda sobem pro banco Neon e sincronizam — salvar/excluir/limpar/base enviam com o mesmo token do sync, abrir o painel busca e funde por id/data, exclusão vira tombstone e limpar grava marca temporal pra nada ressuscitar; offline continua local com fila pra próxima abertura) e QR do token (v0.57.25: menu do Tampermonkey mostra QR local do token de sincronização pra ler com a câmera do iPhone e colar no garimpo/outro navegador, sem cavar o armazenamento do Tampermonkey; fecha sozinho em 60s e o token em texto não aparece na tela) e rolagem da lista (v0.57.26: filhos da coluna rolável do painel principal não encolhem mais — mesma correção da v0.57.20 no painel de compra, que faltava no #janela-conteudo —, rolagem contida no painel sem vazar pra página do Facebook, grupos abertos e posição de rolagem preservados entre redesenhos da lista, que antes fechavam o grupo, colapsavam a altura e jogavam a rolagem de volta) e verificação de salvos no motor (v0.57.27: a leitura pelo celular não se provou — casca vazia no www e mbasic sem sessão —, então quem verifica é o PC: "Verificar salvos" em Listas → Interesse roda em 3 trilhas desencontradas com botão Parar, para tudo em checkpoint/limitação, e empurra ativo/vendido/excluído/não confirmado pro motor com origem pc pros selos do Mini Helper; pedido feito no celular aparece como notificação e destaque no botão, sem varredura automática) e limpeza de miniaturas (v0.57.28: botão em Listas limpa só o cache local de miniaturas de vendidos/excluídos/ocultos e esses grupos não voltam a cachear; anúncio, observação, estado e histórico ficam; nenhuma imagem vai pra servidor/banco) e miniatura some do card (v0.57.29: limpar também marca localmente vendidos/excluídos/ocultos pra foto não renderizar nem pela URL do Facebook — antes o card caía pra URL gravada e a foto continuava visível; ativos de Interesse mantêm foto) e miniaturas prontinhas na sincronização (v0.57.30: toda sincronização mantém as miniaturas sozinha — Interesse ativo ganha a que falta e atualiza a que mudou de foto, sem rebaixar a que não mudou; oculto, vendido e excluído perdem cache e foto do card automaticamente, sem ressuscitar; busca de imagem faltante em ritmo leve, uma por vez; aviso só quando algo mudou; nenhuma imagem vai pra servidor/banco) e foto de salvo antigo (v0.57.31: salvo de Interesse com URL de foto gravada mas morta no CDN — típico de anúncio salvo em versão antiga — agora cai pra busca do og:image na página do anúncio na mesma rodada, em vez de ficar sem imagem pra sempre; falha de um não bloqueia os outros, teto por rodada continua na próxima e o resumo avisa quantos ficaram sem imagem recuperável) e lista gelada (v0.57.32: grupo 🧊 GELADA nas Listas, abaixo de vendidos/excluídos, pra anúncio que não responde ou foi denunciado — botão 🧊 no card da grade, nas listas e no Item Aberto move pra gelada direto, sem prompt, com motivo/data no histórico; gelado some da grade como oculto, perde miniatura como vendido/excluído/oculto, sincroniza pro motor/Mini Helper no mesmo pacote e volta pra Interesse/Ocultos pelos botões do card) e gelada que não desfaz (v0.57.33: redesenho da lista destruía o campo de observação focado, o evento change disparava salvarNota com o texto velho e o anúncio gelado voltava pra Interesse segundos depois da sincronização — agora salvar/ocultar automático nunca descongela; só Salvar Interesse, Salvar na observação e Ocultar explícitos tiram da gelada, e pacote/servidor tratam gelado como vencedor sobre Interesse/Ocultos; e redesenho na hora: gelar/descongelar redesenha a lista sem atualizar a página — grupo GELADA nasce aberto, contadores Interesse/Ocultos atualizam junto e o card sai da lista atual, mantendo rolagem e grupos abertos) e lista em contato (v0.57.34: grupo 💬 EM CONTATO verde WhatsApp nas Listas, entre excluídos e gelada, pra separar quem ele está esperando resposta — botão 💬 no card da grade, nas listas e no Item Aberto move direto sem prompt, com data/motivo no histórico; diferente da gelada, em contato é espera ativa: continua visível na grade com selo/borda verde e miniatura normal; volta pra Interesse/Ocultos ou vai pra gelada pelos botões do card, sincroniza pro motor/Mini Helper no mesmo pacote) e mover sem expandir + observação que salva (v0.57.35: mover pra gelada/em contato ou voltar não expande mais o grupo destino nem rola a lista — só feedback mínimo, notificação na barra, contador do grupo e card saindo da lista atual, grupo destino continua fechado salvo se já estava aberto manualmente, revertendo o grupo-nasce-aberto da v0.57.33/34; e Salvar na observação da calculadora tem o mesmo efeito completo de Salvar Interesse — anúncio não salvo, oculto, gelado ou em contato entra/volta pra Interesse com título do modelo, observação do veredito, sincronização e contadores/listas redesenhados na hora sem expandir grupo) e uma lista só (v0.57.36: anúncio existe em UMA lista apenas — Interesse, Ocultos, Em Contato ou Gelada; entrar numa sai de todas as outras, duplicata pré-existente é limpa na abertura mantendo o movimento mais novo, chave canônica pelo id do anúncio junta variantes de URL, e pacote/servidor/Mini Helper devolvem um registro só).
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar) e histórico de vereditos estável (v0.57.22: o processador da grade não trata mais os links de referência dos vereditos salvos, dentro do painel de compra, como cards — era ele que colapsava os itens ~2s depois de abrir a lista; e o pré-preenchimento ao recarregar só usa modelo salvo/título/diálogo do anúncio aberto, descartando modelo velho sem correspondência em vez de abrir um aparelho padrão) e vereditos sem confirmação (v0.57.23: excluir veredito salvo e limpar o histórico do modelo apagam direto no clique, sem prompt OK/Cancelar, com feedback na barra de notificações) e motor fase 2 (v0.57.24: vereditos e bases de revenda sobem pro banco Neon e sincronizam — salvar/excluir/limpar/base enviam com o mesmo token do sync, abrir o painel busca e funde por id/data, exclusão vira tombstone e limpar grava marca temporal pra nada ressuscitar; offline continua local com fila pra próxima abertura) e QR do token (v0.57.25: menu do Tampermonkey mostra QR local do token de sincronização pra ler com a câmera do iPhone e colar no garimpo/outro navegador, sem cavar o armazenamento do Tampermonkey; fecha sozinho em 60s e o token em texto não aparece na tela) e rolagem da lista (v0.57.26: filhos da coluna rolável do painel principal não encolhem mais — mesma correção da v0.57.20 no painel de compra, que faltava no #janela-conteudo —, rolagem contida no painel sem vazar pra página do Facebook, grupos abertos e posição de rolagem preservados entre redesenhos da lista, que antes fechavam o grupo, colapsavam a altura e jogavam a rolagem de volta) e verificação de salvos no motor (v0.57.27: a leitura pelo celular não se provou — casca vazia no www e mbasic sem sessão —, então quem verifica é o PC: "Verificar salvos" em Listas → Interesse roda em 3 trilhas desencontradas com botão Parar, para tudo em checkpoint/limitação, e empurra ativo/vendido/excluído/não confirmado pro motor com origem pc pros selos do Mini Helper; pedido feito no celular aparece como notificação e destaque no botão, sem varredura automática) e limpeza de miniaturas (v0.57.28: botão em Listas limpa só o cache local de miniaturas de vendidos/excluídos/ocultos e esses grupos não voltam a cachear; anúncio, observação, estado e histórico ficam; nenhuma imagem vai pra servidor/banco) e miniatura some do card (v0.57.29: limpar também marca localmente vendidos/excluídos/ocultos pra foto não renderizar nem pela URL do Facebook — antes o card caía pra URL gravada e a foto continuava visível; ativos de Interesse mantêm foto) e miniaturas prontinhas na sincronização (v0.57.30: toda sincronização mantém as miniaturas sozinha — Interesse ativo ganha a que falta e atualiza a que mudou de foto, sem rebaixar a que não mudou; oculto, vendido e excluído perdem cache e foto do card automaticamente, sem ressuscitar; busca de imagem faltante em ritmo leve, uma por vez; aviso só quando algo mudou; nenhuma imagem vai pra servidor/banco) e foto de salvo antigo (v0.57.31: salvo de Interesse com URL de foto gravada mas morta no CDN — típico de anúncio salvo em versão antiga — agora cai pra busca do og:image na página do anúncio na mesma rodada, em vez de ficar sem imagem pra sempre; falha de um não bloqueia os outros, teto por rodada continua na próxima e o resumo avisa quantos ficaram sem imagem recuperável) e lista gelada (v0.57.32: grupo 🧊 GELADA nas Listas, abaixo de vendidos/excluídos, pra anúncio que não responde ou foi denunciado — botão 🧊 no card da grade, nas listas e no Item Aberto move pra gelada direto, sem prompt, com motivo/data no histórico; gelado some da grade como oculto, perde miniatura como vendido/excluído/oculto, sincroniza pro motor/Mini Helper no mesmo pacote e volta pra Interesse/Ocultos pelos botões do card) e gelada que não desfaz (v0.57.33: redesenho da lista destruía o campo de observação focado, o evento change disparava salvarNota com o texto velho e o anúncio gelado voltava pra Interesse segundos depois da sincronização — agora salvar/ocultar automático nunca descongela; só Salvar Interesse, Salvar na observação e Ocultar explícitos tiram da gelada, e pacote/servidor tratam gelado como vencedor sobre Interesse/Ocultos; e redesenho na hora: gelar/descongelar redesenha a lista sem atualizar a página — grupo GELADA nasce aberto, contadores Interesse/Ocultos atualizam junto e o card sai da lista atual, mantendo rolagem e grupos abertos) e lista em contato (v0.57.34: grupo 💬 EM CONTATO verde WhatsApp nas Listas, entre excluídos e gelada, pra separar quem ele está esperando resposta — botão 💬 no card da grade, nas listas e no Item Aberto move direto sem prompt, com data/motivo no histórico; diferente da gelada, em contato é espera ativa: continua visível na grade com selo/borda verde e miniatura normal; volta pra Interesse/Ocultos ou vai pra gelada pelos botões do card, sincroniza pro motor/Mini Helper no mesmo pacote) e mover sem expandir + observação que salva (v0.57.35: mover pra gelada/em contato ou voltar não expande mais o grupo destino nem rola a lista — só feedback mínimo, notificação na barra, contador do grupo e card saindo da lista atual, grupo destino continua fechado salvo se já estava aberto manualmente, revertendo o grupo-nasce-aberto da v0.57.33/34; e Salvar na observação da calculadora tem o mesmo efeito completo de Salvar Interesse — anúncio não salvo, oculto, gelado ou em contato entra/volta pra Interesse com título do modelo, observação do veredito, sincronização e contadores/listas redesenhados na hora sem expandir grupo) e uma lista só (v0.57.36: anúncio existe em UMA lista apenas — Interesse, Ocultos, Em Contato ou Gelada; entrar numa sai de todas as outras, duplicata pré-existente é limpa na abertura mantendo o movimento mais novo, chave canônica pelo id do anúncio junta variantes de URL, e pacote/servidor/Mini Helper devolvem um registro só) e mover que fica (v0.57.37: mover pra em contato/gelada registrava no histórico mas o card continuava em Interesse — guardas e deletes por URL exata deixavam variante do mesmo anúncio escapar e anotação automática recriava a nota com carimbo novo vencendo a deduplicação; agora toda entrada de mover/salvar/ocultar normaliza a chave pelo id canônico nas quatro listas, refresh automático não renova o carimbo do movimento e gelada/em contato vencem interesse/ocultos em qualquer duplicata).
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -240,6 +240,32 @@
     function obterGelados() { return GM_getValue(CHAVE_GELADOS, {}); }
     function obterEmContato() { return GM_getValue(CHAVE_EM_CONTATO, {}); }
 
+    // v0.57.37: guardas/deletes por URL exata deixavam variante do
+    // mesmo anúncio escapar — anotação automática com URL variante
+    // recriava em Interesse depois do movimento pra em contato/
+    // gelada, com carimbo novo, e vencia a deduplicação (print
+    // 23/12: histórico registrava o movimento, card ficava no XR).
+    // Toda entrada de mover/salvar/ocultar normaliza a chave pelo
+    // id canônico nas quatro listas antes de qualquer guarda.
+    function normalizarChaveAnuncio(url) {
+        const limpa = cleanAdUrl(url);
+        const id = extrairAdId(url);
+        if (!id) return limpa;
+        [CHAVE_NOTAS, CHAVE_OCULTOS, CHAVE_EM_CONTATO, CHAVE_GELADOS].forEach(chave => {
+            const dict = GM_getValue(chave, {}) || {};
+            let mudou = false;
+            Object.keys(dict).forEach(u => {
+                if (u !== limpa && extrairAdId(u) === id) {
+                    if (!dict[limpa]) dict[limpa] = dict[u];
+                    delete dict[u];
+                    mudou = true;
+                }
+            });
+            if (mudou) GM_setValue(chave, dict);
+        });
+        return limpa;
+    }
+
     // =====================================================================
     // UMA LISTA SÓ (v0.57.36, pedido dele): anúncio existe em UMA lista
     // apenas — Interesse, Ocultos, Em Contato ou Gelada. A duplicação
@@ -296,7 +322,12 @@
             const novos = { notas: {}, ocultos: {}, contato: {}, gelados: {} };
             let removidas = 0;
             grupos.forEach(entradas => {
-                entradas.sort((a, b) => (b.carimbo - a.carimbo) || (b.prioridade - a.prioridade));
+                // v0.57.37: gelada/em contato nunca perdem pra
+                // interesse/ocultos em duplicata — retorno explícito
+                // apaga a origem, então duplicata é sempre caminho
+                // automático/aba velha recriando a nota.
+                const nivel = e => (e.nome === 'gelados' || e.nome === 'contato') ? 1 : 0;
+                entradas.sort((a, b) => (nivel(b) - nivel(a)) || (b.carimbo - a.carimbo) || (b.prioridade - a.prioridade));
                 const venc = entradas[0];
                 removidas += entradas.length - 1;
                 const item = { ...venc.item };
@@ -1564,6 +1595,7 @@
     // BANCO DE DADOS LOCAL
     // =====================================================================
     function salvarOculto(url, dados, opcoes) {
+        url = normalizarChaveAnuncio(url);
         // v0.57.33: gelado nunca é desfeito por caminho automático
         // (change de campo destruído no redesenho, refresh, sync).
         // Só Ocultar explícito (opcoes.descongelar) tira da gelada.
@@ -1628,7 +1660,7 @@
             vendedor: vendedorValido,
             tituloOriginal: dados.tituloOriginal || (ocultos[url] && ocultos[url].tituloOriginal) || (notas[url] && notas[url].tituloOriginal) || '',
             modeloSalvo: dados.modeloSalvo || (ocultos[url] && ocultos[url].modeloSalvo) || (notas[url] && notas[url].modeloSalvo) || '',
-            listaEm: agoraLista()
+            listaEm: (opcoes && opcoes.descongelar) || !ocultos[url] || !ocultos[url].listaEm ? agoraLista() : ocultos[url].listaEm
         };
         GM_setValue(CHAVE_OCULTOS, ocultos);
 
@@ -1647,6 +1679,7 @@
     }
 
     function removerOculto(url) {
+        url = normalizarChaveAnuncio(url);
         const ocultos = obterOcultos();
         const itemOculto = ocultos[url];
         if (itemOculto) {
@@ -1706,6 +1739,7 @@
     // ficam no registro e no histórico. Voltar: Interesse ou Ocultos.
     // =====================================================================
     function gelarAnuncio(url, dados, motivo) {
+        url = normalizarChaveAnuncio(url);
         dados = dados || {};
         const notas = obterNotas(), ocultos = obterOcultos(), gelados = obterGelados(), emContatoG = obterEmContato();
         const atual = gelados[url] || emContatoG[url] || notas[url] || ocultos[url] || {};
@@ -1743,6 +1777,7 @@
     }
 
     function descongelarAnuncio(url, destino) {
+        url = normalizarChaveAnuncio(url);
         const gelados = obterGelados();
         const item = gelados[url];
         if (!item) return null;
@@ -1787,6 +1822,7 @@
     // normal. Grupo entre excluídos e gelada nas Listas.
     // =====================================================================
     function moverParaEmContato(url, dados, motivo) {
+        url = normalizarChaveAnuncio(url);
         dados = dados || {};
         const notas = obterNotas(), ocultos = obterOcultos(), gelados = obterGelados(), emContato = obterEmContato();
         const atual = emContato[url] || gelados[url] || notas[url] || ocultos[url] || {};
@@ -1830,6 +1866,7 @@
     }
 
     function sairEmContato(url, destino) {
+        url = normalizarChaveAnuncio(url);
         const emContato = obterEmContato();
         const item = emContato[url];
         if (!item) return null;
@@ -1869,6 +1906,7 @@
     let AVALIACAO_ATUAL = { url: '', texto: '' };
 
     function salvarNota(url, texto, dados, opcoes) {
+        url = normalizarChaveAnuncio(url);
         // v0.57.33: idem salvarOculto — anotação automática/change
         // tardio atualiza a observação do gelado, nunca descongela.
         const geladosGuardaNota = obterGelados();
@@ -1983,7 +2021,9 @@
             vendedor: vendedorValido,
             tituloOriginal: tituloOriginal || '',
             modeloSalvo: modeloSalvo || '',
-            listaEm: agoraLista()
+            // v0.57.37: refresh/anotação automática preserva o
+            // carimbo do movimento; só salvamento explícito renova.
+            listaEm: (opcoes && opcoes.descongelar) || !notas[url] || !notas[url].listaEm ? agoraLista() : notas[url].listaEm
         };
         GM_setValue(CHAVE_NOTAS, notas);
         const ocultosNota = obterOcultos();
