@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.42
+// @version      0.57.43
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar) e histórico de vereditos estável (v0.57.22: o processador da grade não trata mais os links de referência dos vereditos salvos, dentro do painel de compra, como cards — era ele que colapsava os itens ~2s depois de abrir a lista; e o pré-preenchimento ao recarregar só usa modelo salvo/título/diálogo do anúncio aberto, descartando modelo velho sem correspondência em vez de abrir um aparelho padrão) e vereditos sem confirmação (v0.57.23: excluir veredito salvo e limpar o histórico do modelo apagam direto no clique, sem prompt OK/Cancelar, com feedback na barra de notificações) e motor fase 2 (v0.57.24: vereditos e bases de revenda sobem pro banco Neon e sincronizam — salvar/excluir/limpar/base enviam com o mesmo token do sync, abrir o painel busca e funde por id/data, exclusão vira tombstone e limpar grava marca temporal pra nada ressuscitar; offline continua local com fila pra próxima abertura) e QR do token (v0.57.25: menu do Tampermonkey mostra QR local do token de sincronização pra ler com a câmera do iPhone e colar no garimpo/outro navegador, sem cavar o armazenamento do Tampermonkey; fecha sozinho em 60s e o token em texto não aparece na tela) e rolagem da lista (v0.57.26: filhos da coluna rolável do painel principal não encolhem mais — mesma correção da v0.57.20 no painel de compra, que faltava no #janela-conteudo —, rolagem contida no painel sem vazar pra página do Facebook, grupos abertos e posição de rolagem preservados entre redesenhos da lista, que antes fechavam o grupo, colapsavam a altura e jogavam a rolagem de volta) e verificação de salvos no motor (v0.57.27: a leitura pelo celular não se provou — casca vazia no www e mbasic sem sessão —, então quem verifica é o PC: "Verificar salvos" em Listas → Interesse roda em 3 trilhas desencontradas com botão Parar, para tudo em checkpoint/limitação, e empurra ativo/vendido/excluído/não confirmado pro motor com origem pc pros selos do Mini Helper; pedido feito no celular aparece como notificação e destaque no botão, sem varredura automática) e limpeza de miniaturas (v0.57.28: botão em Listas limpa só o cache local de miniaturas de vendidos/excluídos/ocultos e esses grupos não voltam a cachear; anúncio, observação, estado e histórico ficam; nenhuma imagem vai pra servidor/banco) e miniatura some do card (v0.57.29: limpar também marca localmente vendidos/excluídos/ocultos pra foto não renderizar nem pela URL do Facebook — antes o card caía pra URL gravada e a foto continuava visível; ativos de Interesse mantêm foto) e miniaturas prontinhas na sincronização (v0.57.30: toda sincronização mantém as miniaturas sozinha — Interesse ativo ganha a que falta e atualiza a que mudou de foto, sem rebaixar a que não mudou; oculto, vendido e excluído perdem cache e foto do card automaticamente, sem ressuscitar; busca de imagem faltante em ritmo leve, uma por vez; aviso só quando algo mudou; nenhuma imagem vai pra servidor/banco) e foto de salvo antigo (v0.57.31: salvo de Interesse com URL de foto gravada mas morta no CDN — típico de anúncio salvo em versão antiga — agora cai pra busca do og:image na página do anúncio na mesma rodada, em vez de ficar sem imagem pra sempre; falha de um não bloqueia os outros, teto por rodada continua na próxima e o resumo avisa quantos ficaram sem imagem recuperável) e lista gelada (v0.57.32: grupo 🧊 GELADA nas Listas, abaixo de vendidos/excluídos, pra anúncio que não responde ou foi denunciado — botão 🧊 no card da grade, nas listas e no Item Aberto move pra gelada direto, sem prompt, com motivo/data no histórico; gelado some da grade como oculto, perde miniatura como vendido/excluído/oculto, sincroniza pro motor/Mini Helper no mesmo pacote e volta pra Interesse/Ocultos pelos botões do card) e gelada que não desfaz (v0.57.33: redesenho da lista destruía o campo de observação focado, o evento change disparava salvarNota com o texto velho e o anúncio gelado voltava pra Interesse segundos depois da sincronização — agora salvar/ocultar automático nunca descongela; só Salvar Interesse, Salvar na observação e Ocultar explícitos tiram da gelada, e pacote/servidor tratam gelado como vencedor sobre Interesse/Ocultos; e redesenho na hora: gelar/descongelar redesenha a lista sem atualizar a página — grupo GELADA nasce aberto, contadores Interesse/Ocultos atualizam junto e o card sai da lista atual, mantendo rolagem e grupos abertos) e lista em contato (v0.57.34: grupo 💬 EM CONTATO verde WhatsApp nas Listas, entre excluídos e gelada, pra separar quem ele está esperando resposta — botão 💬 no card da grade, nas listas e no Item Aberto move direto sem prompt, com data/motivo no histórico; diferente da gelada, em contato é espera ativa: continua visível na grade com selo/borda verde e miniatura normal; volta pra Interesse/Ocultos ou vai pra gelada pelos botões do card, sincroniza pro motor/Mini Helper no mesmo pacote) e mover sem expandir + observação que salva (v0.57.35: mover pra gelada/em contato ou voltar não expande mais o grupo destino nem rola a lista — só feedback mínimo, notificação na barra, contador do grupo e card saindo da lista atual, grupo destino continua fechado salvo se já estava aberto manualmente, revertendo o grupo-nasce-aberto da v0.57.33/34; e Salvar na observação da calculadora tem o mesmo efeito completo de Salvar Interesse — anúncio não salvo, oculto, gelado ou em contato entra/volta pra Interesse com título do modelo, observação do veredito, sincronização e contadores/listas redesenhados na hora sem expandir grupo) e uma lista só (v0.57.36: anúncio existe em UMA lista apenas — Interesse, Ocultos, Em Contato ou Gelada; entrar numa sai de todas as outras, duplicata pré-existente é limpa na abertura mantendo o movimento mais novo, chave canônica pelo id do anúncio junta variantes de URL, e pacote/servidor/Mini Helper devolvem um registro só) e mover que fica (v0.57.37: mover pra em contato/gelada registrava no histórico mas o card continuava em Interesse — guardas e deletes por URL exata deixavam variante do mesmo anúncio escapar e anotação automática recriava a nota com carimbo novo vencendo a deduplicação; agora toda entrada de mover/salvar/ocultar normaliza a chave pelo id canônico nas quatro listas, refresh automático não renova o carimbo do movimento e gelada/em contato vencem interesse/ocultos em qualquer duplicata) e observação que não apaga (v0.57.38: clicar no card da conversa/mover pra em contato ou gelada com campo vazio gravava observação vazia por cima da existente — agora observação vazia nunca vence preenchida em clique, mover, sync, import ou servidor; só edição explícita dele ou Salvar na observação da calculadora muda o texto, entre preenchidas vence a explícita mais nova, e observação vazia na lista é restaurada da cópia do banco unificado ao sincronizar/abrir) e grupo que não se perde (v0.57.39: mover pra em contato/gelada a partir da página do anúncio gravava query "geral" por cima do grupo de pesquisa salvo e o anúncio caía no grupo GERAL ao voltar pra Interesse — agora query "geral"/vazia nunca sobrescreve grupo salvo em mover, salvar, ocultar, sync, import ou banco; voltar pra Interesse volta pro grupo original e registro que caiu em GERAL é restaurado do banco/histórico/modelo salvo ao sincronizar) e verificação das três listas (v0.57.40: "Verificar salvos" cobre Interesse + Em Contato + Gelada — contador soma as três, resumo quebra ativo/vendido/excluído por lista destacando gelado/em contato que virou vendido/excluído, selos sobem pro motor/Mini Helper e pedido do celular cobre as três; anúncio não muda de lista sozinho, só ganha selo) e status na casa (v0.57.41: Interesse é a casa única — contato 💬 e gelada 🧊 viram status do registro agrupado por modelo, com statusEm/denunciadoEm, migração automática das listas legadas, barra de filtro Todos/Interesse/💬/🧊/Vendidos/Excluídos com contadores, filtro aglomerado ordenado por statusEm com dias sem resposta, fila de denúncia na gelada, ações em lote com confirmação, pacote de sync com todos os registros da casa em anuncios_salvos + subconjuntos legados e merge por status mais novo) e anotação do celular (v0.57.42: compartilhar do Facebook no iPhone abre o garimpo na anotação do anúncio pelo Atalho; anotação salva no celular e anúncio criado lá como Interesse são baixados/mesclados do motor antes de cada sync, sem apagar status/grupo/observação).
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar) e histórico de vereditos estável (v0.57.22: o processador da grade não trata mais os links de referência dos vereditos salvos, dentro do painel de compra, como cards — era ele que colapsava os itens ~2s depois de abrir a lista; e o pré-preenchimento ao recarregar só usa modelo salvo/título/diálogo do anúncio aberto, descartando modelo velho sem correspondência em vez de abrir um aparelho padrão) e vereditos sem confirmação (v0.57.23: excluir veredito salvo e limpar o histórico do modelo apagam direto no clique, sem prompt OK/Cancelar, com feedback na barra de notificações) e motor fase 2 (v0.57.24: vereditos e bases de revenda sobem pro banco Neon e sincronizam — salvar/excluir/limpar/base enviam com o mesmo token do sync, abrir o painel busca e funde por id/data, exclusão vira tombstone e limpar grava marca temporal pra nada ressuscitar; offline continua local com fila pra próxima abertura) e QR do token (v0.57.25: menu do Tampermonkey mostra QR local do token de sincronização pra ler com a câmera do iPhone e colar no garimpo/outro navegador, sem cavar o armazenamento do Tampermonkey; fecha sozinho em 60s e o token em texto não aparece na tela) e rolagem da lista (v0.57.26: filhos da coluna rolável do painel principal não encolhem mais — mesma correção da v0.57.20 no painel de compra, que faltava no #janela-conteudo —, rolagem contida no painel sem vazar pra página do Facebook, grupos abertos e posição de rolagem preservados entre redesenhos da lista, que antes fechavam o grupo, colapsavam a altura e jogavam a rolagem de volta) e verificação de salvos no motor (v0.57.27: a leitura pelo celular não se provou — casca vazia no www e mbasic sem sessão —, então quem verifica é o PC: "Verificar salvos" em Listas → Interesse roda em 3 trilhas desencontradas com botão Parar, para tudo em checkpoint/limitação, e empurra ativo/vendido/excluído/não confirmado pro motor com origem pc pros selos do Mini Helper; pedido feito no celular aparece como notificação e destaque no botão, sem varredura automática) e limpeza de miniaturas (v0.57.28: botão em Listas limpa só o cache local de miniaturas de vendidos/excluídos/ocultos e esses grupos não voltam a cachear; anúncio, observação, estado e histórico ficam; nenhuma imagem vai pra servidor/banco) e miniatura some do card (v0.57.29: limpar também marca localmente vendidos/excluídos/ocultos pra foto não renderizar nem pela URL do Facebook — antes o card caía pra URL gravada e a foto continuava visível; ativos de Interesse mantêm foto) e miniaturas prontinhas na sincronização (v0.57.30: toda sincronização mantém as miniaturas sozinha — Interesse ativo ganha a que falta e atualiza a que mudou de foto, sem rebaixar a que não mudou; oculto, vendido e excluído perdem cache e foto do card automaticamente, sem ressuscitar; busca de imagem faltante em ritmo leve, uma por vez; aviso só quando algo mudou; nenhuma imagem vai pra servidor/banco) e foto de salvo antigo (v0.57.31: salvo de Interesse com URL de foto gravada mas morta no CDN — típico de anúncio salvo em versão antiga — agora cai pra busca do og:image na página do anúncio na mesma rodada, em vez de ficar sem imagem pra sempre; falha de um não bloqueia os outros, teto por rodada continua na próxima e o resumo avisa quantos ficaram sem imagem recuperável) e lista gelada (v0.57.32: grupo 🧊 GELADA nas Listas, abaixo de vendidos/excluídos, pra anúncio que não responde ou foi denunciado — botão 🧊 no card da grade, nas listas e no Item Aberto move pra gelada direto, sem prompt, com motivo/data no histórico; gelado some da grade como oculto, perde miniatura como vendido/excluído/oculto, sincroniza pro motor/Mini Helper no mesmo pacote e volta pra Interesse/Ocultos pelos botões do card) e gelada que não desfaz (v0.57.33: redesenho da lista destruía o campo de observação focado, o evento change disparava salvarNota com o texto velho e o anúncio gelado voltava pra Interesse segundos depois da sincronização — agora salvar/ocultar automático nunca descongela; só Salvar Interesse, Salvar na observação e Ocultar explícitos tiram da gelada, e pacote/servidor tratam gelado como vencedor sobre Interesse/Ocultos; e redesenho na hora: gelar/descongelar redesenha a lista sem atualizar a página — grupo GELADA nasce aberto, contadores Interesse/Ocultos atualizam junto e o card sai da lista atual, mantendo rolagem e grupos abertos) e lista em contato (v0.57.34: grupo 💬 EM CONTATO verde WhatsApp nas Listas, entre excluídos e gelada, pra separar quem ele está esperando resposta — botão 💬 no card da grade, nas listas e no Item Aberto move direto sem prompt, com data/motivo no histórico; diferente da gelada, em contato é espera ativa: continua visível na grade com selo/borda verde e miniatura normal; volta pra Interesse/Ocultos ou vai pra gelada pelos botões do card, sincroniza pro motor/Mini Helper no mesmo pacote) e mover sem expandir + observação que salva (v0.57.35: mover pra gelada/em contato ou voltar não expande mais o grupo destino nem rola a lista — só feedback mínimo, notificação na barra, contador do grupo e card saindo da lista atual, grupo destino continua fechado salvo se já estava aberto manualmente, revertendo o grupo-nasce-aberto da v0.57.33/34; e Salvar na observação da calculadora tem o mesmo efeito completo de Salvar Interesse — anúncio não salvo, oculto, gelado ou em contato entra/volta pra Interesse com título do modelo, observação do veredito, sincronização e contadores/listas redesenhados na hora sem expandir grupo) e uma lista só (v0.57.36: anúncio existe em UMA lista apenas — Interesse, Ocultos, Em Contato ou Gelada; entrar numa sai de todas as outras, duplicata pré-existente é limpa na abertura mantendo o movimento mais novo, chave canônica pelo id do anúncio junta variantes de URL, e pacote/servidor/Mini Helper devolvem um registro só) e mover que fica (v0.57.37: mover pra em contato/gelada registrava no histórico mas o card continuava em Interesse — guardas e deletes por URL exata deixavam variante do mesmo anúncio escapar e anotação automática recriava a nota com carimbo novo vencendo a deduplicação; agora toda entrada de mover/salvar/ocultar normaliza a chave pelo id canônico nas quatro listas, refresh automático não renova o carimbo do movimento e gelada/em contato vencem interesse/ocultos em qualquer duplicata) e observação que não apaga (v0.57.38: clicar no card da conversa/mover pra em contato ou gelada com campo vazio gravava observação vazia por cima da existente — agora observação vazia nunca vence preenchida em clique, mover, sync, import ou servidor; só edição explícita dele ou Salvar na observação da calculadora muda o texto, entre preenchidas vence a explícita mais nova, e observação vazia na lista é restaurada da cópia do banco unificado ao sincronizar/abrir) e grupo que não se perde (v0.57.39: mover pra em contato/gelada a partir da página do anúncio gravava query "geral" por cima do grupo de pesquisa salvo e o anúncio caía no grupo GERAL ao voltar pra Interesse — agora query "geral"/vazia nunca sobrescreve grupo salvo em mover, salvar, ocultar, sync, import ou banco; voltar pra Interesse volta pro grupo original e registro que caiu em GERAL é restaurado do banco/histórico/modelo salvo ao sincronizar) e verificação das três listas (v0.57.40: "Verificar salvos" cobre Interesse + Em Contato + Gelada — contador soma as três, resumo quebra ativo/vendido/excluído por lista destacando gelado/em contato que virou vendido/excluído, selos sobem pro motor/Mini Helper e pedido do celular cobre as três; anúncio não muda de lista sozinho, só ganha selo) e status na casa (v0.57.41: Interesse é a casa única — contato 💬 e gelada 🧊 viram status do registro agrupado por modelo, com statusEm/denunciadoEm, migração automática das listas legadas, barra de filtro Todos/Interesse/💬/🧊/Vendidos/Excluídos com contadores, filtro aglomerado ordenado por statusEm com dias sem resposta, fila de denúncia na gelada, ações em lote com confirmação, pacote de sync com todos os registros da casa em anuncios_salvos + subconjuntos legados e merge por status mais novo) e anotação do celular (v0.57.42: compartilhar do Facebook no iPhone abre o garimpo na anotação do anúncio pelo Atalho; anotação salva no celular e anúncio criado lá como Interesse são baixados/mesclados do motor antes de cada sync, sem apagar status/grupo/observação) e clique sem delay (v0.57.43: ação nos cards grava só na lista local e responde na hora — card colapsa/sai, contadores atualizam; migração de status roda uma vez por sessão, reconciliação do banco unificado vira trabalho de fundo coalescido após inatividade curta ou ao sair de perto, com flush antes de exportar/sincronizar/verificar/coletar; nuvem espera ~50s sem interação ou sair da aba/janela, teto de 4 min, botão manual continua imediato; redesenho da lista e varredura da grade coalescidos em rajada).
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -663,7 +663,12 @@
     // resolve uma-lista-só (contato/gelada vencem ocultos; interesse x
     // ocultos vence o movimento mais novo). Só grava se mudou.
     let migrandoStatusCasa = false;
-    function migrarStatusCasa() {
+    // v0.57.43: migração completa uma vez por sessão (abertura);
+    // forçada só em importação/pacote. Antes rodava a cada ação via
+    // normalizarChaveAnuncio/sincronizarBanco e era o delay do clique.
+    let migracaoStatusCasaFeita = false;
+    function migrarStatusCasa(forcar) {
+        if (migracaoStatusCasaFeita && !forcar) return { migrados: 0, total: 0, cache: true };
         if (migrandoStatusCasa) return { migrados: 0, total: Object.keys(obterNotas()).length };
         migrandoStatusCasa = true;
         try {
@@ -730,28 +735,33 @@
                 }
                 if (registroOculto) novosOcultos[registroOculto.url] = registroOculto.item;
             });
-            // Comparação estável (ordem de chaves não é mudança), senão
-            // a migração gravaria/sincronizaria a cada abertura.
-            const estavel = (v) => JSON.stringify(v, (k, valor) =>
-                valor && typeof valor === 'object' && !Array.isArray(valor)
-                    ? Object.fromEntries(Object.entries(valor).sort(([a], [b]) => a.localeCompare(b)))
-                    : valor);
+            // v0.57.43: mudança detectada por registro (JSON direto,
+            // sem o stringify estável recursivo ordenado dos dicts
+            // inteiros). Ordem de chaves diferente pode gravar à toa
+            // uma vez — inofensivo; conteúdo igual não grava.
+            const dictMudou = (antes, depois) => {
+                const chavesAntes = Object.keys(antes), chavesDepois = Object.keys(depois);
+                if (chavesAntes.length !== chavesDepois.length) return true;
+                return chavesDepois.some(u => !(u in antes) ||
+                    JSON.stringify(antes[u]) !== JSON.stringify(depois[u]));
+            };
             let mudou = false;
-            if (estavel(notas) !== estavel(novasNotas)) { GM_setValue(CHAVE_NOTAS, novasNotas); mudou = true; }
-            if (estavel(ocultos) !== estavel(novosOcultos)) { GM_setValue(CHAVE_OCULTOS, novosOcultos); mudou = true; }
+            if (dictMudou(notas, novasNotas)) { GM_setValue(CHAVE_NOTAS, novasNotas); mudou = true; }
+            if (dictMudou(ocultos, novosOcultos)) { GM_setValue(CHAVE_OCULTOS, novosOcultos); mudou = true; }
             if (Object.keys(geladosLegado).length) { GM_setValue(CHAVE_GELADOS, {}); mudou = true; }
             if (Object.keys(contatoLegado).length) { GM_setValue(CHAVE_EM_CONTATO, {}); mudou = true; }
             if (mudou) {
                 try { agendarSyncSalvos('migracao-status'); } catch (e) { /* sync é acessório */ }
             }
+            migracaoStatusCasaFeita = true;
             return { migrados, total: Object.keys(novasNotas).length, mudou };
         } finally { migrandoStatusCasa = false; }
     }
     // Nome antigo mantido: é o funil chamado na abertura, no
     // sincronizarBanco, na importação e antes do pacote — agora ele
     // migra status + limpa duplicata casa/ocultos numa passada só.
-    function limparDuplicatasListas() {
-        const resultado = migrarStatusCasa();
+    function limparDuplicatasListas(forcar) {
+        const resultado = migrarStatusCasa(forcar);
         return resultado.migrados || 0;
     }
     function obterTermosSalvos() { return GM_getValue(CHAVE_TERMOS, ''); }
@@ -2784,8 +2794,38 @@
         };
         return banco.itens[url];
     }
+    // v0.57.43 local-first: sincronizarBanco() NÃO reconcilia mais no
+    // clique. A lista local já foi gravada por quem chamou (fonte da
+    // verdade); o banco unificado é derivado e reconcilia em fundo:
+    // após ~2,5s sem ação (idle quando dá), ao sair de perto
+    // (hidden/blur/pagehide) ou forçado antes de exportar, montar
+    // pacote de sync, itensVendidosBanco, verificação e coleta.
+    let bancoPendente = false;
+    let bancoTimer = null;
+    function agendarReconciliacaoBanco() {
+        bancoPendente = true;
+        try { agendarSyncSalvos('local'); } catch (e) { /* sync é acessório */ }
+        clearTimeout(bancoTimer);
+        bancoTimer = setTimeout(() => {
+            bancoTimer = null;
+            const rodar = () => { if (bancoPendente) sincronizarBanco({ forcar: true }); };
+            if (typeof requestIdleCallback === 'function') {
+                requestIdleCallback(rodar, { timeout: 2000 });
+            } else rodar();
+        }, 2500);
+    }
+    function flushBancoPendente() {
+        if (!bancoPendente) return null;
+        return sincronizarBanco({ forcar: true });
+    }
     // Migração/sincronização: listas antigas -> banco, preservando coletados.
-    function sincronizarBanco() {
+    function sincronizarBanco(opcoes) {
+        if (!(opcoes && opcoes.forcar)) {
+            agendarReconciliacaoBanco();
+            return obterBanco();
+        }
+        clearTimeout(bancoTimer); bancoTimer = null;
+        bancoPendente = false;
         limparDuplicatasListas();
         const banco = obterBanco();
         // v0.54.2: reclassifica registros antigos (modelo era recorte do título).
@@ -2896,7 +2936,7 @@
         return { reg, novo: !jaExistia };
     }
     function itensVendidosBanco(dias) {
-        const banco = sincronizarBanco();
+        const banco = sincronizarBanco({ forcar: true });
         const limite = dias ? Date.now() - dias * 86400000 : 0;
         return Object.values(banco.itens)
             .filter(r => ['vendido', 'pendente', 'reservado'].includes(r.status))
@@ -3128,8 +3168,8 @@
             });
             GM_setValue(CHAVE_VEREDITOS_APARELHO, atuais);
         }
-        limparDuplicatasListas();
-        sincronizarBanco();
+        limparDuplicatasListas(true);
+        sincronizarBanco({ forcar: true });
         return mesclados;
     }
 
@@ -3278,7 +3318,7 @@
             atualizarProgressoVerificacao();
             return;
         }
-        sincronizarBanco();
+        sincronizarBanco({ forcar: true });
         const banco = obterBanco();
         Object.assign(v, { rodando: true, parar: false, total: alvos.length, feitos: 0,
             resgatados: 0, naoCelulares: 0, semModelo: 0, semDescricao: 0, erros: 0, resumo: '' });
@@ -3907,7 +3947,7 @@
             if (el) el.textContent = '⚠️ Abra uma busca/listagem do Marketplace pra coletar — nesta página (item aberto ou outra) a coleta não roda.';
             return;
         }
-        sincronizarBanco();
+        sincronizarBanco({ forcar: true });
         coletaVendidos.rodando = true;
         coletaVendidos.vistos = 0; coletaVendidos.novos = 0; coletaVendidos.atualizados = 0;
         coletaVendidos.examinados = 0; coletaVendidos.fila = [];
@@ -4706,8 +4746,8 @@
                 .map(i => ({ id: i.id, url: i.url, titulo: i.titulo, preco: i.preco, categoria: i.categoria, observacao: i.observacao }));
             return { total: lista.length, por_categoria: porCategoria, com_observacao: comObservacao, todos: lista };
         }
-        limparDuplicatasListas();
-        const bancoUnificado = sincronizarBanco();
+        limparDuplicatasListas(true);
+        const bancoUnificado = sincronizarBanco({ forcar: true });
         const casaDict = obterNotas();
         const contadoresCasa = contadoresStatusCasa(casaDict);
         const salvos = organizar(casaDict, 'texto', true);
@@ -4798,7 +4838,11 @@
     // banco) e uma checagem 30s após abrir a página. Só envia se o hash
     // do pacote mudou desde o último envio confirmado.
     // =====================================================================
-    const SYNC_DEBOUNCE_MS = 20000;
+    // v0.57.43: nuvem espera ~50s sem interação (cada ação reagenda)
+    // ou ele sair de perto (hidden/blur); teto de 4 min desde a
+    // primeira pendência pra não ficar velho demais interagindo.
+    const SYNC_DEBOUNCE_MS = 50000;
+    const SYNC_TETO_ESPERA_MS = 4 * 60 * 1000;
     const SYNC_INTERVALO_MIN_MS = 60000;
     const SYNC_CHECAGEM_PERIODICA_MS = 5 * 60 * 1000;
     const SYNC_RETRY_APOS_FALHA_MS = 15 * 60 * 1000;
@@ -4806,6 +4850,8 @@
     let syncEnviando = false;
     let syncSuprimirAgendamento = false;
     let syncUltimaFalhaEm = 0;
+    let syncPendente = false;
+    let syncPrimeiraPendenciaEm = 0;
     let syncConfigCache = null;
 
     function obterConfigSync() {
@@ -4881,7 +4927,12 @@
             if (syncSuprimirAgendamento) return;
             const cfg = obterConfigSync();
             if (!cfg.token || !cfg.auto) return;
+            if (!syncPendente) { syncPendente = true; syncPrimeiraPendenciaEm = Date.now(); }
             let espera = SYNC_DEBOUNCE_MS;
+            if (syncPrimeiraPendenciaEm) {
+                const ateTeto = SYNC_TETO_ESPERA_MS - (Date.now() - syncPrimeiraPendenciaEm);
+                espera = Math.min(espera, Math.max(0, ateTeto));
+            }
             if (cfg.ultimoEnvioEm) {
                 const desdeUltimo = Date.now() - cfg.ultimoEnvioEm;
                 if (desdeUltimo < SYNC_INTERVALO_MIN_MS) {
@@ -4985,6 +5036,7 @@
             // exportado_em muda a cada montagem: fora do hash, senão nunca pula.
             const hash = hashSync(corpo.replace(/"exportado_em":"[^"]*"/, '"exportado_em":""'));
             if (hash === cfg.ultimoHash) {
+                syncPendente = false; syncPrimeiraPendenciaEm = 0;
                 if (manual) {
                     notificar(`☁️ Salvos já sincronizados, sem mudança desde ${cfg.ultimoEnvioEm ? horaNotif(cfg.ultimoEnvioEm) : 'o último envio'}: ${pacote.anuncios_salvos.total} salvos · ${pacote.anuncios_ocultos.total} ocultos · ${(pacote.anuncios_gelados && pacote.anuncios_gelados.total) || 0} gelados · ${(pacote.anuncios_em_contato && pacote.anuncios_em_contato.total) || 0} em contato.`, 'info', { chave: 'sync-salvos' });
                 }
@@ -5010,27 +5062,28 @@
                     try {
                         if (resp.status >= 200 && resp.status < 300) {
                             syncUltimaFalhaEm = 0;
+                            syncPendente = false; syncPrimeiraPendenciaEm = 0;
                             salvarConfigSync({ ultimoHash: hash, ultimoEnvioEm: Date.now() });
                             notificar(`☁️ Salvos sincronizados às ${horaNotif(Date.now())}: ${totalSalvos} salvos · ${totalOcultos} ocultos · ${totalGelados} gelados · ${totalContato} em contato.`, 'sucesso', { chave: 'sync-salvos' });
                         } else if (resp.status === 401 || resp.status === 403) {
-                            syncUltimaFalhaEm = Date.now();
+                            syncUltimaFalhaEm = Date.now(); agendarSyncSalvos('retry');
                             notificar(`☁️ Token de sincronização recusado (HTTP ${resp.status}) — confira o token na configuração. Nada foi sincronizado.`, 'erro', { chave: 'sync-salvos' });
                         } else {
-                            syncUltimaFalhaEm = Date.now();
+                            syncUltimaFalhaEm = Date.now(); agendarSyncSalvos('retry');
                             notificar(`☁️ Falha na sincronização: HTTP ${resp.status}${resp.statusText ? ' ' + resp.statusText : ''}. Tenta de novo sozinho mais tarde.`, 'erro', { chave: 'sync-salvos' });
                         }
                     } catch (e) { /* feedback nunca quebra o Helper */ }
                 },
                 onerror: (resp) => {
                     syncEnviando = false;
-                    syncUltimaFalhaEm = Date.now();
+                    syncUltimaFalhaEm = Date.now(); agendarSyncSalvos('retry');
                     try {
                         notificar(`☁️ Falha de rede na sincronização${resp && resp.error ? ': ' + resp.error : ''}. Tenta de novo sozinho mais tarde.`, 'erro', { chave: 'sync-salvos' });
                     } catch (e) { /* feedback nunca quebra o Helper */ }
                 },
                 ontimeout: () => {
                     syncEnviando = false;
-                    syncUltimaFalhaEm = Date.now();
+                    syncUltimaFalhaEm = Date.now(); agendarSyncSalvos('retry');
                     try {
                         notificar('☁️ Sincronização sem resposta em 30s (timeout). Tenta de novo sozinho mais tarde.', 'erro', { chave: 'sync-salvos' });
                     } catch (e) { /* feedback nunca quebra o Helper */ }
@@ -5045,6 +5098,8 @@
     }
     function sincronizarSalvosAgora(origem) {
         try {
+            clearTimeout(syncTimer); syncTimer = null;
+            try { flushBancoPendente(); } catch (e) { /* pacote força de novo */ }
             try { manterMiniaturasNaSincronizacao('manual'); } catch (e) { /* acessório */ }
             const cfg = obterConfigSync();
             // Primeiro clique no botão sem token: abre a configuração e,
@@ -5181,7 +5236,7 @@
             const cfg = obterConfigSync();
             salvarConfigSync({ auto: !cfg.auto });
             notificar(cfg.auto
-                ? '☁️ Sincronização automática ligada: envia ~20s depois da última mudança, só se o conteúdo mudou.'
+                ? '☁️ Sincronização automática ligada: envia ~50s depois da última mudança, ou ao sair da aba/janela,, só se o conteúdo mudou.'
                 : '☁️ Sincronização automática desligada: só envia pelo botão ☁️ ou pelo menu do Tampermonkey.',
                 'info', { chave: 'sync-salvos' });
             if (cfg.auto) agendarSyncSalvos('ligou-auto');
@@ -5191,14 +5246,36 @@
     // após abrir a página (pega mudança de outra sessão/envio que falhou).
     // Sem token ou com automático desligado, não monta pacote nenhum.
     try {
-        const checarSyncPeriodico = () => {
+        const checarSyncPeriodico = (inicial) => {
             try {
                 const cfg = obterConfigSync();
-                if (cfg.token && cfg.auto) enviarSyncSalvos('periodico');
+                // v0.57.43: periódica só monta pacote se há pendência
+                // (a inicial de 30s pega envio que ficou de outra sessão).
+                if (cfg.token && cfg.auto && (inicial || syncPendente)) enviarSyncSalvos('periodico');
             } catch (e) { /* sync nunca quebra o Helper */ }
         };
-        setInterval(checarSyncPeriodico, SYNC_CHECAGEM_PERIODICA_MS);
-        setTimeout(checarSyncPeriodico, 30000);
+        setInterval(() => checarSyncPeriodico(false), SYNC_CHECAGEM_PERIODICA_MS);
+        setTimeout(() => checarSyncPeriodico(true), 30000);
+        // v0.57.43 "saiu de perto": flush do banco derivado + nuvem
+        // imediata se pendente (respeitando intervalo mínimo/retry;
+        // se ainda não pode, o timer agendado continua valendo).
+        const aoSairDePerto = () => {
+            try { flushBancoPendente(); } catch (e) { /* nunca trava a saída */ }
+            try {
+                const cfg = obterConfigSync();
+                if (!cfg.token || !cfg.auto || !syncPendente || syncEnviando) return;
+                const agora = Date.now();
+                const podeEnviar = (!cfg.ultimoEnvioEm || agora - cfg.ultimoEnvioEm >= SYNC_INTERVALO_MIN_MS) &&
+                    (!syncUltimaFalhaEm || agora - syncUltimaFalhaEm >= SYNC_RETRY_APOS_FALHA_MS);
+                if (podeEnviar) { clearTimeout(syncTimer); syncTimer = null; enviarSyncSalvos('saida'); }
+                else agendarSyncSalvos('saida');
+            } catch (e) { /* sync nunca quebra o Helper */ }
+        };
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') aoSairDePerto();
+        });
+        window.addEventListener('blur', aoSairDePerto);
+        window.addEventListener('pagehide', aoSairDePerto);
         // Pedido de verificação do celular (v0.57.27): avisa uma vez por
         // pedido e destaca o botão; nunca roda varredura sozinho.
         const checarPedidoVerificacao = async () => {
@@ -5539,15 +5616,29 @@
     // preservados pelo renderizarConteudoJanela), mas grupo destino
     // nasce/continua FECHADO, a menos que já estivesse aberto
     // manualmente. Reverte o "grupo nasce aberto" da v0.57.33/34.
-    function redesenharAposEmContato() {
+    // v0.57.43: contadores na hora; redesenho da lista inteira
+    // coalescido (rajada de cliques = um redesenho só, ~150ms após
+    // o último). Grupo destino continua sem expandir e rolagem/
+    // grupos abertos são preservados pelo renderizarConteudoJanela.
+    let redesenhoListaTimer = null;
+    function redesenharAposAcaoLista() {
         atualizarContadoresSubAbas();
-        renderizarConteudoJanela();
-        atualizarContadoresSubAbas();
+        clearTimeout(redesenhoListaTimer);
+        redesenhoListaTimer = setTimeout(() => {
+            redesenhoListaTimer = null;
+            renderizarConteudoJanela();
+            atualizarContadoresSubAbas();
+        }, 150);
     }
-    function redesenharAposGelada() {
-        atualizarContadoresSubAbas();
-        renderizarConteudoJanela();
-        atualizarContadoresSubAbas();
+    function redesenharAposEmContato() { redesenharAposAcaoLista(); }
+    function redesenharAposGelada() { redesenharAposAcaoLista(); }
+    // Feedback imediato no clique: o card da lista some já, sem
+    // esperar o redesenho coalescido.
+    function removerCardListaDoBotao(btn) {
+        try {
+            const card = btn && btn.closest && btn.closest('.fb-mp-card-lista');
+            if (card) card.remove();
+        } catch (e) { /* redesenho cobre */ }
     }
 
     function renderizarConteudoJanela() {
@@ -6198,6 +6289,7 @@
             ? `<input type="checkbox" class="chk-lote-status" data-url="${esc(url)}" ${selecionadosLote.has(url) ? 'checked' : ''} title="Selecionar pra ação em lote" style="margin-top: 4px; cursor: pointer;">`
             : '';
         const div = document.createElement('div');
+        div.className = 'fb-mp-card-lista';
         div.style.cssText = `display: flex; gap: 8px; padding: 6px; background: ${estaAbertoAgora ? '#182d4b' : '#242526'}; border-radius: 4px; border: 1px solid ${estaAbertoAgora ? '#0084ff' : (ehContato ? '#25D366' : (ehGelado ? '#7dd3fc' : (item.indisponivel ? tagCor : '#3e4042')))}; align-items: flex-start;`;
         div.innerHTML = `
             <div style="margin-top: 2px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center;">${htmlImagem(url, item, 40)}${checkboxHtml}</div>
@@ -6258,6 +6350,7 @@
                 const url = e.currentTarget.getAttribute('data-url');
                 const item = marcarDenunciado(url);
                 notificar(`🚩 Marcado como denunciado: ${(item && item.titulo) || 'sem título'}`, 'sucesso');
+                removerCardListaDoBotao(e.currentTarget);
                 redesenharAposGelada();
             };
         });
@@ -6333,7 +6426,8 @@
                 if (item) salvarOculto(url, { ...item, comentario: obsDeItem(item) }, { descongelar: true });
                 selecionadosLote.delete(url);
                 notificar(`Anúncio ocultado: ${(item && item.titulo) || 'sem título'}`, 'sucesso');
-                renderizarConteudoJanela();
+                removerCardListaDoBotao(e.currentTarget);
+                redesenharAposGelada();
                 processarAnuncios();
             };
         });
@@ -6343,7 +6437,8 @@
                 const tituloRestaurar = (obterOcultos()[urlRestaurar] || {}).titulo;
                 removerOculto(urlRestaurar);
                 notificar(`Anúncio restaurado pra Interesse: ${tituloRestaurar || 'sem título'}`, 'sucesso');
-                renderizarConteudoJanela();
+                removerCardListaDoBotao(e.currentTarget);
+                redesenharAposGelada();
                 processarAnuncios();
             };
         });
@@ -6354,6 +6449,7 @@
                 gelarAnuncio(url, item);
                 selecionadosLote.delete(url);
                 notificar(`🧊 Status gelada: ${item.titulo || 'sem título'}`, 'sucesso');
+                removerCardListaDoBotao(e.currentTarget);
                 redesenharAposGelada();
                 processarAnuncios();
             };
@@ -6365,6 +6461,7 @@
                 moverParaEmContato(url, item);
                 selecionadosLote.delete(url);
                 notificar(`💬 Em contato, esperando resposta: ${item.titulo || 'sem título'}`, 'sucesso');
+                removerCardListaDoBotao(e.currentTarget);
                 redesenharAposEmContato();
                 processarAnuncios();
             };
@@ -6375,6 +6472,7 @@
                 const item = mudarStatusCasa(url, 'interesse', { ...(obterNotas()[url] || {}) });
                 selecionadosLote.delete(url);
                 notificar(`↩️ Voltou pra Interesse: ${(item && item.titulo) || 'sem título'}`, 'sucesso');
+                removerCardListaDoBotao(e.currentTarget);
                 redesenharAposGelada();
                 processarAnuncios();
             };
@@ -6387,7 +6485,8 @@
                 sincronizarBanco();
                 selecionadosLote.delete(url);
                 notificar(`Registro excluído: ${tituloExcluir || 'sem título'}`, 'info');
-                renderizarConteudoJanela();
+                removerCardListaDoBotao(e.currentTarget);
+                redesenharAposGelada();
                 processarAnuncios();
             };
         });
@@ -8415,7 +8514,19 @@
         return cabecalhoDistanteEl;
     }
 
+    // v0.57.43: varredura da grade coalescida — rajada de ações/
+    // mutações vira uma passada só ~80ms após a última chamada.
+    // Quem precisa do efeito síncrono usa processarAnunciosAgora().
+    let processarGradeTimer = null;
     function processarAnuncios() {
+        clearTimeout(processarGradeTimer);
+        processarGradeTimer = setTimeout(() => {
+            processarGradeTimer = null;
+            executarModulo('filtros', 'filtros/ocultar da grade', processarAnunciosInterna);
+        }, 80);
+    }
+    function processarAnunciosAgora() {
+        clearTimeout(processarGradeTimer); processarGradeTimer = null;
         return executarModulo('filtros', 'filtros/ocultar da grade', processarAnunciosInterna);
     }
     function processarAnunciosInterna() {
