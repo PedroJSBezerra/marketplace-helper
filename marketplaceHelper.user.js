@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.28
+// @version      0.57.29
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar) e histórico de vereditos estável (v0.57.22: o processador da grade não trata mais os links de referência dos vereditos salvos, dentro do painel de compra, como cards — era ele que colapsava os itens ~2s depois de abrir a lista; e o pré-preenchimento ao recarregar só usa modelo salvo/título/diálogo do anúncio aberto, descartando modelo velho sem correspondência em vez de abrir um aparelho padrão) e vereditos sem confirmação (v0.57.23: excluir veredito salvo e limpar o histórico do modelo apagam direto no clique, sem prompt OK/Cancelar, com feedback na barra de notificações) e motor fase 2 (v0.57.24: vereditos e bases de revenda sobem pro banco Neon e sincronizam — salvar/excluir/limpar/base enviam com o mesmo token do sync, abrir o painel busca e funde por id/data, exclusão vira tombstone e limpar grava marca temporal pra nada ressuscitar; offline continua local com fila pra próxima abertura) e QR do token (v0.57.25: menu do Tampermonkey mostra QR local do token de sincronização pra ler com a câmera do iPhone e colar no garimpo/outro navegador, sem cavar o armazenamento do Tampermonkey; fecha sozinho em 60s e o token em texto não aparece na tela) e rolagem da lista (v0.57.26: filhos da coluna rolável do painel principal não encolhem mais — mesma correção da v0.57.20 no painel de compra, que faltava no #janela-conteudo —, rolagem contida no painel sem vazar pra página do Facebook, grupos abertos e posição de rolagem preservados entre redesenhos da lista, que antes fechavam o grupo, colapsavam a altura e jogavam a rolagem de volta) e verificação de salvos no motor (v0.57.27: a leitura pelo celular não se provou — casca vazia no www e mbasic sem sessão —, então quem verifica é o PC: "Verificar salvos" em Listas → Interesse roda em 3 trilhas desencontradas com botão Parar, para tudo em checkpoint/limitação, e empurra ativo/vendido/excluído/não confirmado pro motor com origem pc pros selos do Mini Helper; pedido feito no celular aparece como notificação e destaque no botão, sem varredura automática) e limpeza de miniaturas (v0.57.28: botão em Listas limpa só o cache local de miniaturas de vendidos/excluídos/ocultos e esses grupos não voltam a cachear; anúncio, observação, estado e histórico ficam; nenhuma imagem vai pra servidor/banco).
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar) e histórico de vereditos estável (v0.57.22: o processador da grade não trata mais os links de referência dos vereditos salvos, dentro do painel de compra, como cards — era ele que colapsava os itens ~2s depois de abrir a lista; e o pré-preenchimento ao recarregar só usa modelo salvo/título/diálogo do anúncio aberto, descartando modelo velho sem correspondência em vez de abrir um aparelho padrão) e vereditos sem confirmação (v0.57.23: excluir veredito salvo e limpar o histórico do modelo apagam direto no clique, sem prompt OK/Cancelar, com feedback na barra de notificações) e motor fase 2 (v0.57.24: vereditos e bases de revenda sobem pro banco Neon e sincronizam — salvar/excluir/limpar/base enviam com o mesmo token do sync, abrir o painel busca e funde por id/data, exclusão vira tombstone e limpar grava marca temporal pra nada ressuscitar; offline continua local com fila pra próxima abertura) e QR do token (v0.57.25: menu do Tampermonkey mostra QR local do token de sincronização pra ler com a câmera do iPhone e colar no garimpo/outro navegador, sem cavar o armazenamento do Tampermonkey; fecha sozinho em 60s e o token em texto não aparece na tela) e rolagem da lista (v0.57.26: filhos da coluna rolável do painel principal não encolhem mais — mesma correção da v0.57.20 no painel de compra, que faltava no #janela-conteudo —, rolagem contida no painel sem vazar pra página do Facebook, grupos abertos e posição de rolagem preservados entre redesenhos da lista, que antes fechavam o grupo, colapsavam a altura e jogavam a rolagem de volta) e verificação de salvos no motor (v0.57.27: a leitura pelo celular não se provou — casca vazia no www e mbasic sem sessão —, então quem verifica é o PC: "Verificar salvos" em Listas → Interesse roda em 3 trilhas desencontradas com botão Parar, para tudo em checkpoint/limitação, e empurra ativo/vendido/excluído/não confirmado pro motor com origem pc pros selos do Mini Helper; pedido feito no celular aparece como notificação e destaque no botão, sem varredura automática) e limpeza de miniaturas (v0.57.28: botão em Listas limpa só o cache local de miniaturas de vendidos/excluídos/ocultos e esses grupos não voltam a cachear; anúncio, observação, estado e histórico ficam; nenhuma imagem vai pra servidor/banco) e miniatura some do card (v0.57.29: limpar também marca localmente vendidos/excluídos/ocultos pra foto não renderizar nem pela URL do Facebook — antes o card caía pra URL gravada e a foto continuava visível; ativos de Interesse mantêm foto).
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -30,6 +30,7 @@
     const CHAVE_POS_JANELA = 'fb_mp_janela_pos_v1';
     const CHAVE_APENAS_INTERESSE = 'fb_mp_apenas_interesse_v1';
     const CHAVE_IMAGENS = 'fb_mp_imagens_v1';
+    const CHAVE_MINIATURAS_LIMPAS = 'fb_mp_miniaturas_limpas_v1';
     const CHAVE_ABA_PRINCIPAL = 'fb_mp_aba_principal_v3';
     const CHAVE_SUB_ABA_FILTROS = 'fb_mp_sub_aba_filtros_v1';
     const CHAVE_SUB_ABA_LISTAS = 'fb_mp_sub_aba_listas_v1';
@@ -948,6 +949,10 @@
     }
 
     function obterImagemExibicao(url, item) {
+        // v0.57.29: miniatura limpa não renderiza nem pela URL do
+        // Facebook gravada no anúncio (era isso que mantinha a foto
+        // visível depois de limpar só o cache local).
+        if (miniaturaEstaLimpa(url)) return '';
         const k = chaveImg(url);
         const cache = k ? cacheImagens()[k] : '';
         if (cache) return cache;
@@ -957,6 +962,9 @@
     }
 
     function htmlImagem(url, item, tam) {
+        if (miniaturaEstaLimpa(url)) {
+            return `<div style="width:${tam}px;height:${tam}px;border-radius:4px;background:#242526;flex-shrink:0;"></div>`;
+        }
         const src = obterImagemExibicao(url, item) || PLACEHOLDER_IMG;
         return `<img class="fbmh-img" data-fbmh-url="${esc(url)}" src="${esc(src)}" style="width:${tam}px;height:${tam}px;object-fit:cover;border-radius:4px;background:#3a3b3c;flex-shrink:0;">`;
     }
@@ -970,6 +978,7 @@
     }
 
     function atualizarImgsDaUrl(url, src) {
+        if (miniaturaEstaLimpa(url)) return;
         const janela = document.getElementById('janela-flutuante-mp');
         if (!janela) return;
         janela.querySelectorAll('img.fbmh-img').forEach(img => {
@@ -1036,9 +1045,12 @@
         });
     }
 
-    // v0.57.28: miniatura local só de Interesse ativo. Vendido, excluído
-    // e oculto não cacheiam (nem voltam a cachear depois da limpeza);
-    // nenhuma imagem é guardada em servidor/banco.
+    // v0.57.28/29: miniatura só de Interesse ativo. Vendido, excluído
+    // e oculto não cacheiam; ao limpar, ficam marcados localmente
+    // (CHAVE_MINIATURAS_LIMPAS) pra foto sumir do card e não voltar
+    // nem pela URL do Facebook gravada no anúncio, nem em redesenho
+    // ou sincronização. Se o anúncio voltar a Interesse ativo, a foto
+    // volta sozinha. Nenhuma imagem é guardada em servidor/banco.
     function grupoMiniaturaLimpavel(url) {
         const ocultos = obterOcultos();
         if (ocultos[url]) return 'ocultos';
@@ -1050,12 +1062,23 @@
         return null;
     }
 
+    function miniaturasLimpas() {
+        return GM_getValue(CHAVE_MINIATURAS_LIMPAS, {});
+    }
+
+    function miniaturaEstaLimpa(url) {
+        const k = chaveImg(url);
+        if (!k || !miniaturasLimpas()[k]) return false;
+        return !!grupoMiniaturaLimpavel(url);
+    }
+
     function limparMiniaturasEncerrados() {
         const alvos = new Map(); // chaveImg -> grupo
         const registrar = (url, grupo) => {
             const k = chaveImg(url);
             if (k && !alvos.has(k)) alvos.set(k, grupo);
         };
+        // Ocultos: todos os grupos da aba (GERAL incluído).
         Object.keys(obterOcultos()).forEach(url => registrar(url, 'ocultos'));
         Object.entries(obterNotas()).forEach(([url, nota]) => {
             const grupo = grupoMiniaturaLimpavel(url);
@@ -1063,21 +1086,29 @@
         });
         const contagem = { vendidos: 0, excluidos: 0, ocultos: 0 };
         const disco = GM_getValue(CHAVE_IMAGENS, {});
-        let limpas = 0;
+        const limpasFlag = miniaturasLimpas();
+        let novas = 0;
+        let cacheLimpo = 0;
         alvos.forEach((grupo, k) => {
-            let tinha = false;
-            if (disco[k]) { delete disco[k]; tinha = true; }
-            if (cacheImagens()[k]) { delete cacheImagens()[k]; tinha = true; }
-            if (imgPendentes[k]) { delete imgPendentes[k]; tinha = true; }
-            if (tinha) { limpas++; contagem[grupo]++; }
+            let tinhaCache = false;
+            if (disco[k]) { delete disco[k]; tinhaCache = true; }
+            if (cacheImagens()[k]) { delete cacheImagens()[k]; tinhaCache = true; }
+            if (imgPendentes[k]) { delete imgPendentes[k]; tinhaCache = true; }
+            if (tinhaCache) cacheLimpo++;
+            if (!limpasFlag[k]) {
+                limpasFlag[k] = true;
+                novas++;
+                contagem[grupo]++;
+            }
         });
         GM_setValue(CHAVE_IMAGENS, disco);
+        GM_setValue(CHAVE_MINIATURAS_LIMPAS, limpasFlag);
         cacheImg = disco;
-        notificar(limpas
-            ? `🧹 ${limpas} miniatura(s) limpa(s): ${contagem.vendidos} vendido(s), ${contagem.excluidos} excluído(s), ${contagem.ocultos} oculto(s). Anúncios e observações ficaram.`
-            : '🧹 Nenhuma miniatura de vendido/excluído/oculto no cache local.', 'info', { chave: 'miniaturas' });
+        notificar(novas
+            ? `🧹 ${novas} miniatura(s) limpa(s) e fora dos cards: ${contagem.vendidos} vendido(s), ${contagem.excluidos} excluído(s), ${contagem.ocultos} oculto(s). Anúncios e observações ficaram.`
+            : '🧹 Miniaturas de vendidos/excluídos/ocultos já estavam limpas — nenhuma foto desses grupos nos cards.', 'info', { chave: 'miniaturas' });
         renderizarConteudoJanela();
-        return { limpas, contagem };
+        return { limpas: novas, cacheLimpo, contagem };
     }
 
     function garantirImagemCache(url, srcUrl) {
@@ -4424,7 +4455,7 @@
                 <button id="${btnIdUpdate}" style="flex: 2; background: ${!isOculto && pedidoVerificacaoPendente ? '#b45309' : '#7c3aed'}; color: #fff; border: none; padding: 6px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer;" ${progressoLote.ativo ? 'disabled' : ''}>${isOculto ? '🔄 Atualizar Ocultos' : (pedidoVerificacaoPendente ? '📱 Verificar salvos (pedido do celular)' : '🔄 Verificar salvos')}</button>
                 <button id="btn-grade-${isOculto ? 'ocultos' : 'interesse'}" style="flex: 3; background: ${exibindoEstaNaGrade ? '#f57c00' : '#3a3b3c'}; color: #fff; border: 1px solid #3e4042; padding: 6px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer;" title="Exibir esta lista específica na grade principal">🖥️ ${exibindoEstaNaGrade ? 'Grade Filtrada Ativa' : 'Exibir na Grade'}</button>
             </div>
-            <button id="btn-limpar-miniaturas-${isOculto ? 'ocultos' : 'interesse'}" style="width: 100%; background: #3a3b3c; color: #e4e6eb; border: 1px solid #3e4042; padding: 6px; font-size: 11px; border-radius: 4px; cursor: pointer; margin-bottom: 4px;" title="Apaga só o cache local de miniaturas de vendidos, excluídos e ocultos. Não apaga anúncio, observação, estado nem histórico; ativos de Interesse mantêm a foto.">🧹 Limpar miniaturas (vendidos/excluídos/ocultos)</button>
+            <button id="btn-limpar-miniaturas-${isOculto ? 'ocultos' : 'interesse'}" style="width: 100%; background: #3a3b3c; color: #e4e6eb; border: 1px solid #3e4042; padding: 6px; font-size: 11px; border-radius: 4px; cursor: pointer; margin-bottom: 4px;" title="Limpa o cache local e tira a foto dos cards de vendidos, excluídos e ocultos (não volta nem pela URL do Facebook). Não apaga anúncio, observação, estado nem histórico; ativos de Interesse mantêm a foto.">🧹 Limpar miniaturas (vendidos/excluídos/ocultos)</button>
             ${htmlLog}
             <div id="container-grupos-sublista"></div>
         `;
