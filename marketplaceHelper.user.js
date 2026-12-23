@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.40
+// @version      0.57.41
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar) e histórico de vereditos estável (v0.57.22: o processador da grade não trata mais os links de referência dos vereditos salvos, dentro do painel de compra, como cards — era ele que colapsava os itens ~2s depois de abrir a lista; e o pré-preenchimento ao recarregar só usa modelo salvo/título/diálogo do anúncio aberto, descartando modelo velho sem correspondência em vez de abrir um aparelho padrão) e vereditos sem confirmação (v0.57.23: excluir veredito salvo e limpar o histórico do modelo apagam direto no clique, sem prompt OK/Cancelar, com feedback na barra de notificações) e motor fase 2 (v0.57.24: vereditos e bases de revenda sobem pro banco Neon e sincronizam — salvar/excluir/limpar/base enviam com o mesmo token do sync, abrir o painel busca e funde por id/data, exclusão vira tombstone e limpar grava marca temporal pra nada ressuscitar; offline continua local com fila pra próxima abertura) e QR do token (v0.57.25: menu do Tampermonkey mostra QR local do token de sincronização pra ler com a câmera do iPhone e colar no garimpo/outro navegador, sem cavar o armazenamento do Tampermonkey; fecha sozinho em 60s e o token em texto não aparece na tela) e rolagem da lista (v0.57.26: filhos da coluna rolável do painel principal não encolhem mais — mesma correção da v0.57.20 no painel de compra, que faltava no #janela-conteudo —, rolagem contida no painel sem vazar pra página do Facebook, grupos abertos e posição de rolagem preservados entre redesenhos da lista, que antes fechavam o grupo, colapsavam a altura e jogavam a rolagem de volta) e verificação de salvos no motor (v0.57.27: a leitura pelo celular não se provou — casca vazia no www e mbasic sem sessão —, então quem verifica é o PC: "Verificar salvos" em Listas → Interesse roda em 3 trilhas desencontradas com botão Parar, para tudo em checkpoint/limitação, e empurra ativo/vendido/excluído/não confirmado pro motor com origem pc pros selos do Mini Helper; pedido feito no celular aparece como notificação e destaque no botão, sem varredura automática) e limpeza de miniaturas (v0.57.28: botão em Listas limpa só o cache local de miniaturas de vendidos/excluídos/ocultos e esses grupos não voltam a cachear; anúncio, observação, estado e histórico ficam; nenhuma imagem vai pra servidor/banco) e miniatura some do card (v0.57.29: limpar também marca localmente vendidos/excluídos/ocultos pra foto não renderizar nem pela URL do Facebook — antes o card caía pra URL gravada e a foto continuava visível; ativos de Interesse mantêm foto) e miniaturas prontinhas na sincronização (v0.57.30: toda sincronização mantém as miniaturas sozinha — Interesse ativo ganha a que falta e atualiza a que mudou de foto, sem rebaixar a que não mudou; oculto, vendido e excluído perdem cache e foto do card automaticamente, sem ressuscitar; busca de imagem faltante em ritmo leve, uma por vez; aviso só quando algo mudou; nenhuma imagem vai pra servidor/banco) e foto de salvo antigo (v0.57.31: salvo de Interesse com URL de foto gravada mas morta no CDN — típico de anúncio salvo em versão antiga — agora cai pra busca do og:image na página do anúncio na mesma rodada, em vez de ficar sem imagem pra sempre; falha de um não bloqueia os outros, teto por rodada continua na próxima e o resumo avisa quantos ficaram sem imagem recuperável) e lista gelada (v0.57.32: grupo 🧊 GELADA nas Listas, abaixo de vendidos/excluídos, pra anúncio que não responde ou foi denunciado — botão 🧊 no card da grade, nas listas e no Item Aberto move pra gelada direto, sem prompt, com motivo/data no histórico; gelado some da grade como oculto, perde miniatura como vendido/excluído/oculto, sincroniza pro motor/Mini Helper no mesmo pacote e volta pra Interesse/Ocultos pelos botões do card) e gelada que não desfaz (v0.57.33: redesenho da lista destruía o campo de observação focado, o evento change disparava salvarNota com o texto velho e o anúncio gelado voltava pra Interesse segundos depois da sincronização — agora salvar/ocultar automático nunca descongela; só Salvar Interesse, Salvar na observação e Ocultar explícitos tiram da gelada, e pacote/servidor tratam gelado como vencedor sobre Interesse/Ocultos; e redesenho na hora: gelar/descongelar redesenha a lista sem atualizar a página — grupo GELADA nasce aberto, contadores Interesse/Ocultos atualizam junto e o card sai da lista atual, mantendo rolagem e grupos abertos) e lista em contato (v0.57.34: grupo 💬 EM CONTATO verde WhatsApp nas Listas, entre excluídos e gelada, pra separar quem ele está esperando resposta — botão 💬 no card da grade, nas listas e no Item Aberto move direto sem prompt, com data/motivo no histórico; diferente da gelada, em contato é espera ativa: continua visível na grade com selo/borda verde e miniatura normal; volta pra Interesse/Ocultos ou vai pra gelada pelos botões do card, sincroniza pro motor/Mini Helper no mesmo pacote) e mover sem expandir + observação que salva (v0.57.35: mover pra gelada/em contato ou voltar não expande mais o grupo destino nem rola a lista — só feedback mínimo, notificação na barra, contador do grupo e card saindo da lista atual, grupo destino continua fechado salvo se já estava aberto manualmente, revertendo o grupo-nasce-aberto da v0.57.33/34; e Salvar na observação da calculadora tem o mesmo efeito completo de Salvar Interesse — anúncio não salvo, oculto, gelado ou em contato entra/volta pra Interesse com título do modelo, observação do veredito, sincronização e contadores/listas redesenhados na hora sem expandir grupo) e uma lista só (v0.57.36: anúncio existe em UMA lista apenas — Interesse, Ocultos, Em Contato ou Gelada; entrar numa sai de todas as outras, duplicata pré-existente é limpa na abertura mantendo o movimento mais novo, chave canônica pelo id do anúncio junta variantes de URL, e pacote/servidor/Mini Helper devolvem um registro só) e mover que fica (v0.57.37: mover pra em contato/gelada registrava no histórico mas o card continuava em Interesse — guardas e deletes por URL exata deixavam variante do mesmo anúncio escapar e anotação automática recriava a nota com carimbo novo vencendo a deduplicação; agora toda entrada de mover/salvar/ocultar normaliza a chave pelo id canônico nas quatro listas, refresh automático não renova o carimbo do movimento e gelada/em contato vencem interesse/ocultos em qualquer duplicata) e observação que não apaga (v0.57.38: clicar no card da conversa/mover pra em contato ou gelada com campo vazio gravava observação vazia por cima da existente — agora observação vazia nunca vence preenchida em clique, mover, sync, import ou servidor; só edição explícita dele ou Salvar na observação da calculadora muda o texto, entre preenchidas vence a explícita mais nova, e observação vazia na lista é restaurada da cópia do banco unificado ao sincronizar/abrir) e grupo que não se perde (v0.57.39: mover pra em contato/gelada a partir da página do anúncio gravava query "geral" por cima do grupo de pesquisa salvo e o anúncio caía no grupo GERAL ao voltar pra Interesse — agora query "geral"/vazia nunca sobrescreve grupo salvo em mover, salvar, ocultar, sync, import ou banco; voltar pra Interesse volta pro grupo original e registro que caiu em GERAL é restaurado do banco/histórico/modelo salvo ao sincronizar) e verificação das três listas (v0.57.40: "Verificar salvos" cobre Interesse + Em Contato + Gelada — contador soma as três, resumo quebra ativo/vendido/excluído por lista destacando gelado/em contato que virou vendido/excluído, selos sobem pro motor/Mini Helper e pedido do celular cobre as três; anúncio não muda de lista sozinho, só ganha selo).
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar) e histórico de vereditos estável (v0.57.22: o processador da grade não trata mais os links de referência dos vereditos salvos, dentro do painel de compra, como cards — era ele que colapsava os itens ~2s depois de abrir a lista; e o pré-preenchimento ao recarregar só usa modelo salvo/título/diálogo do anúncio aberto, descartando modelo velho sem correspondência em vez de abrir um aparelho padrão) e vereditos sem confirmação (v0.57.23: excluir veredito salvo e limpar o histórico do modelo apagam direto no clique, sem prompt OK/Cancelar, com feedback na barra de notificações) e motor fase 2 (v0.57.24: vereditos e bases de revenda sobem pro banco Neon e sincronizam — salvar/excluir/limpar/base enviam com o mesmo token do sync, abrir o painel busca e funde por id/data, exclusão vira tombstone e limpar grava marca temporal pra nada ressuscitar; offline continua local com fila pra próxima abertura) e QR do token (v0.57.25: menu do Tampermonkey mostra QR local do token de sincronização pra ler com a câmera do iPhone e colar no garimpo/outro navegador, sem cavar o armazenamento do Tampermonkey; fecha sozinho em 60s e o token em texto não aparece na tela) e rolagem da lista (v0.57.26: filhos da coluna rolável do painel principal não encolhem mais — mesma correção da v0.57.20 no painel de compra, que faltava no #janela-conteudo —, rolagem contida no painel sem vazar pra página do Facebook, grupos abertos e posição de rolagem preservados entre redesenhos da lista, que antes fechavam o grupo, colapsavam a altura e jogavam a rolagem de volta) e verificação de salvos no motor (v0.57.27: a leitura pelo celular não se provou — casca vazia no www e mbasic sem sessão —, então quem verifica é o PC: "Verificar salvos" em Listas → Interesse roda em 3 trilhas desencontradas com botão Parar, para tudo em checkpoint/limitação, e empurra ativo/vendido/excluído/não confirmado pro motor com origem pc pros selos do Mini Helper; pedido feito no celular aparece como notificação e destaque no botão, sem varredura automática) e limpeza de miniaturas (v0.57.28: botão em Listas limpa só o cache local de miniaturas de vendidos/excluídos/ocultos e esses grupos não voltam a cachear; anúncio, observação, estado e histórico ficam; nenhuma imagem vai pra servidor/banco) e miniatura some do card (v0.57.29: limpar também marca localmente vendidos/excluídos/ocultos pra foto não renderizar nem pela URL do Facebook — antes o card caía pra URL gravada e a foto continuava visível; ativos de Interesse mantêm foto) e miniaturas prontinhas na sincronização (v0.57.30: toda sincronização mantém as miniaturas sozinha — Interesse ativo ganha a que falta e atualiza a que mudou de foto, sem rebaixar a que não mudou; oculto, vendido e excluído perdem cache e foto do card automaticamente, sem ressuscitar; busca de imagem faltante em ritmo leve, uma por vez; aviso só quando algo mudou; nenhuma imagem vai pra servidor/banco) e foto de salvo antigo (v0.57.31: salvo de Interesse com URL de foto gravada mas morta no CDN — típico de anúncio salvo em versão antiga — agora cai pra busca do og:image na página do anúncio na mesma rodada, em vez de ficar sem imagem pra sempre; falha de um não bloqueia os outros, teto por rodada continua na próxima e o resumo avisa quantos ficaram sem imagem recuperável) e lista gelada (v0.57.32: grupo 🧊 GELADA nas Listas, abaixo de vendidos/excluídos, pra anúncio que não responde ou foi denunciado — botão 🧊 no card da grade, nas listas e no Item Aberto move pra gelada direto, sem prompt, com motivo/data no histórico; gelado some da grade como oculto, perde miniatura como vendido/excluído/oculto, sincroniza pro motor/Mini Helper no mesmo pacote e volta pra Interesse/Ocultos pelos botões do card) e gelada que não desfaz (v0.57.33: redesenho da lista destruía o campo de observação focado, o evento change disparava salvarNota com o texto velho e o anúncio gelado voltava pra Interesse segundos depois da sincronização — agora salvar/ocultar automático nunca descongela; só Salvar Interesse, Salvar na observação e Ocultar explícitos tiram da gelada, e pacote/servidor tratam gelado como vencedor sobre Interesse/Ocultos; e redesenho na hora: gelar/descongelar redesenha a lista sem atualizar a página — grupo GELADA nasce aberto, contadores Interesse/Ocultos atualizam junto e o card sai da lista atual, mantendo rolagem e grupos abertos) e lista em contato (v0.57.34: grupo 💬 EM CONTATO verde WhatsApp nas Listas, entre excluídos e gelada, pra separar quem ele está esperando resposta — botão 💬 no card da grade, nas listas e no Item Aberto move direto sem prompt, com data/motivo no histórico; diferente da gelada, em contato é espera ativa: continua visível na grade com selo/borda verde e miniatura normal; volta pra Interesse/Ocultos ou vai pra gelada pelos botões do card, sincroniza pro motor/Mini Helper no mesmo pacote) e mover sem expandir + observação que salva (v0.57.35: mover pra gelada/em contato ou voltar não expande mais o grupo destino nem rola a lista — só feedback mínimo, notificação na barra, contador do grupo e card saindo da lista atual, grupo destino continua fechado salvo se já estava aberto manualmente, revertendo o grupo-nasce-aberto da v0.57.33/34; e Salvar na observação da calculadora tem o mesmo efeito completo de Salvar Interesse — anúncio não salvo, oculto, gelado ou em contato entra/volta pra Interesse com título do modelo, observação do veredito, sincronização e contadores/listas redesenhados na hora sem expandir grupo) e uma lista só (v0.57.36: anúncio existe em UMA lista apenas — Interesse, Ocultos, Em Contato ou Gelada; entrar numa sai de todas as outras, duplicata pré-existente é limpa na abertura mantendo o movimento mais novo, chave canônica pelo id do anúncio junta variantes de URL, e pacote/servidor/Mini Helper devolvem um registro só) e mover que fica (v0.57.37: mover pra em contato/gelada registrava no histórico mas o card continuava em Interesse — guardas e deletes por URL exata deixavam variante do mesmo anúncio escapar e anotação automática recriava a nota com carimbo novo vencendo a deduplicação; agora toda entrada de mover/salvar/ocultar normaliza a chave pelo id canônico nas quatro listas, refresh automático não renova o carimbo do movimento e gelada/em contato vencem interesse/ocultos em qualquer duplicata) e observação que não apaga (v0.57.38: clicar no card da conversa/mover pra em contato ou gelada com campo vazio gravava observação vazia por cima da existente — agora observação vazia nunca vence preenchida em clique, mover, sync, import ou servidor; só edição explícita dele ou Salvar na observação da calculadora muda o texto, entre preenchidas vence a explícita mais nova, e observação vazia na lista é restaurada da cópia do banco unificado ao sincronizar/abrir) e grupo que não se perde (v0.57.39: mover pra em contato/gelada a partir da página do anúncio gravava query "geral" por cima do grupo de pesquisa salvo e o anúncio caía no grupo GERAL ao voltar pra Interesse — agora query "geral"/vazia nunca sobrescreve grupo salvo em mover, salvar, ocultar, sync, import ou banco; voltar pra Interesse volta pro grupo original e registro que caiu em GERAL é restaurado do banco/histórico/modelo salvo ao sincronizar) e verificação das três listas (v0.57.40: "Verificar salvos" cobre Interesse + Em Contato + Gelada — contador soma as três, resumo quebra ativo/vendido/excluído por lista destacando gelado/em contato que virou vendido/excluído, selos sobem pro motor/Mini Helper e pedido do celular cobre as três; anúncio não muda de lista sozinho, só ganha selo) e status na casa (v0.57.41: Interesse é a casa única — contato 💬 e gelada 🧊 viram status do registro agrupado por modelo, com statusEm/denunciadoEm, migração automática das listas legadas, barra de filtro Todos/Interesse/💬/🧊/Vendidos/Excluídos com contadores, filtro aglomerado ordenado por statusEm com dias sem resposta, fila de denúncia na gelada, ações em lote com confirmação, pacote de sync com todos os registros da casa em anuncios_salvos + subconjuntos legados e merge por status mais novo).
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -26,12 +26,10 @@
     // =====================================================================
     const CHAVE_OCULTOS = 'fb_mp_ocultos_v15';
     const CHAVE_NOTAS = 'fb_mp_notas_v15';
-    // v0.57.32: lista gelada — anúncio que não responde ou foi
-    // denunciado sai de Interesse/Ocultos e mora aqui, grupo 🧊
-    // GELADA abaixo de vendidos/excluídos nas Listas.
+    // Chaves legadas (v0.57.32/34): gelada/em contato eram listas-casa;
+    // desde a v0.57.41 são status na casa (Interesse) e estas chaves só
+    // são lidas na migração/import antigo, depois ficam vazias.
     const CHAVE_GELADOS = 'fb_mp_gelados_v1';
-    // v0.57.34: lista em contato — esperando resposta (verde
-    // WhatsApp). Espera ativa: visível na grade com selo verde.
     const CHAVE_EM_CONTATO = 'fb_mp_em_contato_v1';
     const CHAVE_TERMOS = 'fb_mp_termos_exclusao_v1';
     const CHAVE_POS_JANELA = 'fb_mp_janela_pos_v1';
@@ -44,6 +42,7 @@
     const CHAVE_ABA_PRINCIPAL = 'fb_mp_aba_principal_v3';
     const CHAVE_SUB_ABA_FILTROS = 'fb_mp_sub_aba_filtros_v1';
     const CHAVE_SUB_ABA_LISTAS = 'fb_mp_sub_aba_listas_v1';
+    const CHAVE_FILTRO_STATUS_LISTA = 'fb_mp_filtro_status_lista_v1';
     const CHAVE_ULTIMO_LOG_GERAL = 'fb_mp_ultimo_log_geral_v1';
     const CHAVE_ULTIMO_LOG_INTERESSE = 'fb_mp_ultimo_log_interesse_v1';
     const CHAVE_ULTIMO_LOG_OCULTOS = 'fb_mp_ultimo_log_ocultos_v1';
@@ -237,8 +236,12 @@
 
     function obterOcultos() { return GM_getValue(CHAVE_OCULTOS, {}); }
     function obterNotas() { return GM_getValue(CHAVE_NOTAS, {}); }
-    function obterGelados() { return GM_getValue(CHAVE_GELADOS, {}); }
-    function obterEmContato() { return GM_getValue(CHAVE_EM_CONTATO, {}); }
+    // v0.57.41: gelada/contato não são mais listas-casa; são status do
+    // registro em Interesse. obterGelados/obterEmContato (abaixo, no
+    // bloco de status) devolvem só a visão filtrada da casa. As chaves
+    // legadas só são lidas cruas na migração/import e esvaziadas depois.
+    function obterGeladosLegado() { return GM_getValue(CHAVE_GELADOS, {}) || {}; }
+    function obterEmContatoLegado() { return GM_getValue(CHAVE_EM_CONTATO, {}) || {}; }
 
     // =====================================================================
     // OBSERVAÇÃO QUE NÃO APAGA (v0.57.38, print 23/12: clicar no card
@@ -284,7 +287,7 @@
     function observacaoExistente(url) {
         const id = extrairAdId(url);
         const candidatos = [];
-        [obterNotas(), obterOcultos(), obterEmContato(), obterGelados()].forEach(dict => {
+        [obterNotas(), obterOcultos()].forEach(dict => {
             Object.entries(dict || {}).forEach(([u, item]) => {
                 if (u === url || (id && extrairAdId(u) === id)) candidatos.push(item);
             });
@@ -321,7 +324,7 @@
     function queryExistente(url) {
         const id = extrairAdId(url);
         const candidatos = [];
-        [obterNotas(), obterOcultos(), obterEmContato(), obterGelados()].forEach(dict => {
+        [obterNotas(), obterOcultos()].forEach(dict => {
             Object.entries(dict || {}).forEach(([u, item]) => {
                 if (u === url || (id && extrairAdId(u) === id)) candidatos.push(item);
             });
@@ -367,29 +370,253 @@
         };
     }
 
+    // =====================================================================
+    // STATUS NA CASA (v0.57.41, arquitetura aprovada): registro único por
+    // id canônico; a casa é Interesse (CHAVE_NOTAS), agrupada por
+    // modelo/query. Contato 💬 e gelada 🧊 deixam de ser listas-casa e
+    // viram `status` do registro: 'interesse' (livre, sem tag) |
+    // 'contato' | 'gelada', com `statusEm` (entrada no status) e
+    // `denunciadoEm` (ou null). geladoMotivo/contatoMotivo e
+    // geladoEm/contatoEm legados são mantidos. Ocultos continua lista
+    // separada (não é status); vendido/excluído é estado de verificação
+    // (indisponivel/vendido), não status. Migração automática ao abrir:
+    // quem morava nas listas legadas em contato/gelada entra na casa com
+    // o status correspondente e statusEm = contatoEm/geladoEm/listaEm
+    // existente; grupo/query restaurado de banco/histórico/modelo
+    // (travas v0.57.38/39: observação vazia e query 'geral' nunca
+    // sobrescrevem). Depois da migração as chaves legadas ficam vazias.
+    // =====================================================================
+    const STATUS_CASA = ['interesse', 'contato', 'gelada'];
+    function statusCasaDe(item, listaLegada) {
+        const bruto = item && (item.status || item.status_casa || item.statusCasa);
+        const s = String(bruto || '').trim().toLowerCase();
+        if (s === 'contato' || s === 'em_contato' || s === 'em contato') return 'contato';
+        if (s === 'gelada' || s === 'gelado' || s === 'gelados') return 'gelada';
+        if (s === 'interesse') return 'interesse';
+        if (listaLegada === 'contato' || listaLegada === 'em_contato') return 'contato';
+        if (listaLegada === 'gelada' || listaLegada === 'gelados') return 'gelada';
+        return 'interesse';
+    }
+    function statusEmDe(item, status) {
+        if (!item) return 0;
+        const st = status || statusCasaDe(item);
+        const candidatos = [item.statusEm, item.status_em,
+            st === 'contato' ? (item.contatoEm || item.contato_em) : null,
+            st === 'gelada' ? (item.geladoEm || item.gelado_em) : null,
+            item.listaEm, item.lista_em];
+        for (const v of candidatos) {
+            const t = Date.parse(v || '');
+            if (t) return t;
+        }
+        return 0;
+    }
+    function denunciadoEmDe(item) {
+        if (!item) return 0;
+        return Date.parse(item.denunciadoEm || item.denunciado_em || '') || 0;
+    }
+    function linkConversaDe(item) {
+        if (!item) return '';
+        for (const v of [item.threadUrl, item.conversaUrl, item.thread_url, item.conversa_url, item.linkConversa]) {
+            if (v && /^https?:\/\//.test(String(v))) return String(v);
+        }
+        return '';
+    }
+    // Registro da casa normalizado: texto/comentario sincronizados (a
+    // casa usa texto; subconjuntos legados leem comentario), status/
+    // statusEm/denunciadoEm sempre presentes, legados preservados.
+    function normalizarRegistroCasa(item, status, statusEmMs) {
+        const base = { ...(item || {}) };
+        const st = status || statusCasaDe(base);
+        const obs = obsDeItem(base);
+        const emMs = statusEmMs || statusEmDe(base, st);
+        const emIso = emMs ? new Date(emMs).toISOString() : null;
+        base.texto = obs;
+        base.comentario = obs;
+        base.status = st;
+        base.statusEm = emIso;
+        base.denunciadoEm = denunciadoEmDe(base) ? new Date(denunciadoEmDe(base)).toISOString() : null;
+        base.geladoMotivo = base.geladoMotivo || base.gelado_motivo || '';
+        base.contatoMotivo = base.contatoMotivo || base.contato_motivo || '';
+        if (st === 'gelada') base.geladoEm = emIso || base.geladoEm || base.gelado_em || null;
+        else base.geladoEm = base.geladoEm || base.gelado_em || null;
+        if (st === 'contato') base.contatoEm = emIso || base.contatoEm || base.contato_em || null;
+        else base.contatoEm = base.contatoEm || base.contato_em || null;
+        delete base.gelado_motivo; delete base.contato_motivo;
+        delete base.gelado_em; delete base.contato_em;
+        delete base.status_em; delete base.denunciado_em; delete base.status_casa;
+        const conversa = linkConversaDe(base);
+        if (conversa) base.threadUrl = conversa;
+        if (!base.query) base.query = 'geral';
+        if (!Array.isArray(base.historico)) base.historico = [];
+        return base;
+    }
+    // Funde candidatos do mesmo id canônico num registro só da casa.
+    // Status mais novo (statusEm) vence; empate: gelada > contato >
+    // interesse (duplicata legada nunca derruba espera/gelada, v0.57.37).
+    // Observação/grupo: travas v0.57.38/39 intactas. copiaBanco (banco
+    // unificado) só recupera observação/grupo/modelo, nunca status.
+    function fundirRegistrosCasa(candidatos, copiaBanco) {
+        const lista = (candidatos || []).filter(c => c && c.item && typeof c.item === 'object');
+        if (!lista.length) return null;
+        const prioridade = { interesse: 1, contato: 2, gelada: 3 };
+        const anotados = lista.map(c => {
+            const status = statusCasaDe(c.item, c.lista);
+            return { ...c, status, em: statusEmDe(c.item, status) };
+        });
+        anotados.sort((a, b) => (b.em - a.em) || (prioridade[b.status] - prioridade[a.status]));
+        const venc = anotados[0];
+        // Base: do mais velho pro vencedor, preenchendo o que falta;
+        // campo preenchido do vencedor manda.
+        const fundido = {};
+        [...anotados].reverse().forEach(c => {
+            Object.entries(c.item).forEach(([k, v]) => {
+                if (v !== undefined && v !== null && v !== '') fundido[k] = v;
+            });
+        });
+        Object.entries(venc.item).forEach(([k, v]) => {
+            if (v !== undefined && v !== null && v !== '') fundido[k] = v;
+        });
+        const historico = [];
+        [...anotados].reverse().forEach(c => (c.item.historico || []).forEach(h => {
+            if (!historico.includes(h)) historico.push(h);
+        }));
+        if (copiaBanco && Array.isArray(copiaBanco.historico)) {
+            copiaBanco.historico.forEach(h => { if (!historico.includes(h)) historico.push(h); });
+        }
+        fundido.historico = historico;
+        const melhorObs = melhorObservacao([...lista.map(c => c.item), copiaBanco]);
+        fundido.texto = melhorObs.texto;
+        fundido.comentario = melhorObs.texto;
+        fundido.obsEm = melhorObs.em ? new Date(melhorObs.em).toISOString() : (fundido.obsEm || null);
+        fundido.observacaoApagadaEm = melhorObs.apagadaEm ? new Date(melhorObs.apagadaEm).toISOString() : null;
+        fundido.query = queryValidaDe(...lista.map(c => c.item), copiaBanco)
+            || queryRecuperavel(fundido, copiaBanco) || fundido.query || 'geral';
+        if (!queryValidaDe(fundido.query)) fundido.query = 'geral';
+        if (anotados.some(c => c.item.vendido)) { fundido.vendido = true; fundido.indisponivel = true; }
+        else if (anotados.some(c => c.item.indisponivel) && venc.item.indisponivel) fundido.indisponivel = true;
+        const denunciadoMs = Math.max(0, ...lista.map(c => denunciadoEmDe(c.item)));
+        fundido.denunciadoEm = denunciadoMs ? new Date(denunciadoMs).toISOString() : null;
+        const conversa = lista.map(c => linkConversaDe(c.item)).find(Boolean) || linkConversaDe(copiaBanco);
+        if (conversa) fundido.threadUrl = conversa;
+        if (!fundido.modeloSalvo && copiaBanco && copiaBanco.modeloSalvo) fundido.modeloSalvo = copiaBanco.modeloSalvo;
+        if (!fundido.tituloOriginal && copiaBanco && copiaBanco.tituloOriginal) fundido.tituloOriginal = copiaBanco.tituloOriginal;
+        return normalizarRegistroCasa(fundido, venc.status, venc.em);
+    }
+    function obterGelados() {
+        const saida = {};
+        Object.entries(obterNotas()).forEach(([url, item]) => {
+            if (statusCasaDe(item) === 'gelada') saida[url] = item;
+        });
+        return saida;
+    }
+    function obterEmContato() {
+        const saida = {};
+        Object.entries(obterNotas()).forEach(([url, item]) => {
+            if (statusCasaDe(item) === 'contato') saida[url] = item;
+        });
+        return saida;
+    }
+    function contadoresStatusCasa(notas) {
+        const dict = notas || obterNotas();
+        const cont = { todos: 0, interesse: 0, contato: 0, gelada: 0, vendidos: 0, excluidos: 0 };
+        Object.values(dict || {}).forEach(item => {
+            if (!item || typeof item !== 'object') return;
+            cont.todos++;
+            cont[statusCasaDe(item)]++;
+            if (item.indisponivel) {
+                const vendido = item.vendido === true ||
+                    (item.historico && item.historico.some(h => String(h).includes('VENDIDO')));
+                if (vendido) cont.vendidos++; else cont.excluidos++;
+            }
+        });
+        return cont;
+    }
+    // Filtro aglomerado da barra de status (puro, testável): contato/
+    // gelada/vendidos/excluídos juntam todos os modelos e ordenam por
+    // statusEm mais antigo primeiro (quem espera há mais tempo no topo).
+    function filtrarCasaPorStatus(entradas, filtro) {
+        const lista = (entradas || []).filter(e => e && e.item);
+        const ehVendido = (item) => item.vendido === true ||
+            (item.historico && item.historico.some(h => String(h).includes('VENDIDO')));
+        let saida;
+        if (filtro === 'contato' || filtro === 'gelada' || filtro === 'interesse') {
+            saida = lista.filter(e => statusCasaDe(e.item) === filtro);
+        } else if (filtro === 'vendidos') {
+            saida = lista.filter(e => e.item.indisponivel && ehVendido(e.item));
+        } else if (filtro === 'excluidos') {
+            saida = lista.filter(e => e.item.indisponivel && !ehVendido(e.item));
+        } else {
+            saida = lista.slice();
+        }
+        if (['contato', 'gelada', 'vendidos', 'excluidos'].includes(filtro)) {
+            const carimbo = (e) => statusEmDe(e.item) || carimboMovimento(e.item) || 0;
+            saida.sort((a, b) => (carimbo(a) - carimbo(b)) ||
+                String(a.item.titulo || '').localeCompare(String(b.item.titulo || ''), 'pt-BR'));
+        }
+        return saida;
+    }
+    // Agrupa por modelo/query; GERAL só genuíno e sempre por último.
+    // Dentro do grupo: statusEm antigo primeiro nos filtros de status;
+    // nos demais, criação mais nova primeiro (como hoje).
+    function agruparCasaPorModelo(entradas, ordenarPorStatusEm) {
+        const mapa = new Map();
+        (entradas || []).forEach(e => {
+            const q = queryValidaDe(e.item) ? String(e.item.query).trim().toUpperCase() : 'GERAL';
+            if (!mapa.has(q)) mapa.set(q, []);
+            mapa.get(q).push(e);
+        });
+        const grupos = [...mapa.entries()].map(([nome, itens]) => {
+            const ordenados = itens.slice();
+            if (ordenarPorStatusEm) {
+                const carimbo = (e) => statusEmDe(e.item) || carimboMovimento(e.item) || 0;
+                ordenados.sort((a, b) => carimbo(a) - carimbo(b));
+            } else {
+                ordenados.sort((a, b) => obterCriacaoTimestamp(b.item) - obterCriacaoTimestamp(a.item));
+            }
+            return { nome, itens: ordenados };
+        });
+        grupos.sort((a, b) => {
+            if (a.nome === 'GERAL') return 1;
+            if (b.nome === 'GERAL') return -1;
+            return a.nome.localeCompare(b.nome, 'pt-BR');
+        });
+        return grupos;
+    }
+    function diasSemResposta(item, agoraMs) {
+        const em = statusEmDe(item);
+        if (!em) return null;
+        return Math.max(0, Math.floor(((agoraMs || Date.now()) - em) / 86400000));
+    }
+    function dataCurtaStatus(iso) {
+        const t = Date.parse(iso || '');
+        if (!t) return '';
+        return new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+    }
+
     // v0.57.37: guardas/deletes por URL exata deixavam variante do
-    // mesmo anúncio escapar — anotação automática com URL variante
-    // recriava em Interesse depois do movimento pra em contato/
-    // gelada, com carimbo novo, e vencia a deduplicação (print
-    // 23/12: histórico registrava o movimento, card ficava no XR).
-    // Toda entrada de mover/salvar/ocultar normaliza a chave pelo
-    // id canônico nas quatro listas antes de qualquer guarda.
+    // mesmo anúncio escapar. Toda entrada de mover/salvar/ocultar
+    // normaliza a chave pelo id canônico (casa + ocultos) antes de
+    // qualquer guarda; a migração de status roda antes, então variante
+    // legada em contato/gelada já virou registro da casa.
     function normalizarChaveAnuncio(url) {
+        try { migrarStatusCasa(); } catch (e) { /* migração nunca trava a ação */ }
         const limpa = cleanAdUrl(url);
         const id = extrairAdId(url);
         if (!id) return limpa;
-        [CHAVE_NOTAS, CHAVE_OCULTOS, CHAVE_EM_CONTATO, CHAVE_GELADOS].forEach(chave => {
+        [CHAVE_NOTAS, CHAVE_OCULTOS].forEach(chave => {
             const dict = GM_getValue(chave, {}) || {};
             let mudou = false;
             Object.keys(dict).forEach(u => {
                 if (u !== limpa && extrairAdId(u) === id) {
                     if (!dict[limpa]) dict[limpa] = dict[u];
-                    else {
-                        // Variante com observação não some na normalização.
+                    else if (chave === CHAVE_NOTAS) {
+                        dict[limpa] = fundirRegistrosCasa([
+                            { url: limpa, item: dict[limpa] }, { url: u, item: dict[u] }
+                        ]) || dict[limpa];
+                    } else {
                         const melhor = melhorObservacao([dict[limpa], dict[u]]);
                         if (melhor.texto) {
-                            if (dict[limpa].texto !== undefined) dict[limpa].texto = melhor.texto;
-                            else dict[limpa].comentario = melhor.texto;
+                            dict[limpa].comentario = melhor.texto;
                             if (melhor.em) dict[limpa].obsEm = new Date(melhor.em).toISOString();
                         }
                         dict[limpa].historico = [...new Set([...(dict[limpa].historico || []), ...(dict[u].historico || [])])];
@@ -404,29 +631,19 @@
         return limpa;
     }
 
-    // =====================================================================
-    // UMA LISTA SÓ (v0.57.36, pedido dele): anúncio existe em UMA lista
-    // apenas — Interesse, Ocultos, Em Contato ou Gelada. A duplicação
-    // vinha de: chave = URL crua (variante do mesmo anúncio escapava),
-    // salvo x oculto sem vencedor definido e nenhuma limpeza de
-    // duplicata pré-existente. Trava central: agrupa pelo id canônico,
-    // vence o movimento mais novo (listaEm/geladoEm/contatoEm/histórico),
-    // empate gelada/em contato > ocultos > interesse, histórico fundido.
-    // Roda na abertura, no sincronizarBanco (funil de todo mover/salvar/
-    // ocultar), na importação e antes de montar pacote de sync/export.
-    // =====================================================================
     const LISTAS_UNICAS = [
         ['notas', CHAVE_NOTAS, 1], ['ocultos', CHAVE_OCULTOS, 2],
         ['contato', CHAVE_EM_CONTATO, 3], ['gelados', CHAVE_GELADOS, 4]
     ];
     function carimboMovimento(item) {
         let maior = 0;
-        [item && item.listaEm, item && item.geladoEm, item && item.contatoEm].forEach(v => {
+        [item && item.listaEm, item && item.geladoEm, item && item.contatoEm,
+         item && item.statusEm, item && item.status_em].forEach(v => {
             const t = Date.parse(v || '');
             if (t && t > maior) maior = t;
         });
         ((item && item.historico) || []).forEach(h => {
-            const m = String(h).match(/^\[(\d{2})\/(\d{2}) (\d{2}):(\d{2})\].*(Movido|Saiu da lista|VENDIDO|Registrado)/);
+            const m = String(h).match(/^\[(\d{2})\/(\d{2}) (\d{2}):(\d{2})\].*(Movido|Saiu da lista|VENDIDO|Registrado|status|Denunciado)/i);
             if (!m) return;
             const agora = new Date();
             let t = new Date(agora.getFullYear(), +m[2] - 1, +m[1], +m[3], +m[4]).getTime();
@@ -440,56 +657,102 @@
         ultimoCarimboLista = Math.max(Date.now(), ultimoCarimboLista + 1);
         return new Date(ultimoCarimboLista).toISOString();
     }
-    let limpandoDuplicatas = false;
-    function limparDuplicatasListas() {
-        if (limpandoDuplicatas) return 0;
-        limpandoDuplicatas = true;
+    // Migração automática (idempotente, roda na abertura e no funil
+    // limparDuplicatasListas/sincronizarBanco): listas legadas em
+    // contato/gelada viram status na casa; duplicata casa x ocultos
+    // resolve uma-lista-só (contato/gelada vencem ocultos; interesse x
+    // ocultos vence o movimento mais novo). Só grava se mudou.
+    let migrandoStatusCasa = false;
+    function migrarStatusCasa() {
+        if (migrandoStatusCasa) return { migrados: 0, total: Object.keys(obterNotas()).length };
+        migrandoStatusCasa = true;
         try {
-            const dicts = {};
-            LISTAS_UNICAS.forEach(([nome, chave]) => { dicts[nome] = GM_getValue(chave, {}) || {}; });
-            const grupos = new Map();
-            LISTAS_UNICAS.forEach(([nome, , prioridade]) => {
-                Object.entries(dicts[nome]).forEach(([url, item]) => {
-                    if (!item || typeof item !== 'object') return;
-                    const id = extrairAdId(url);
-                    const chaveGrupo = id ? 'i' + id : 'u' + url;
-                    if (!grupos.has(chaveGrupo)) grupos.set(chaveGrupo, []);
-                    grupos.get(chaveGrupo).push({ nome, prioridade, url, item, carimbo: carimboMovimento(item) });
+            const notas = obterNotas(), ocultos = obterOcultos();
+            const geladosLegado = obterGeladosLegado(), contatoLegado = obterEmContatoLegado();
+            let copiaBancoPorId = {};
+            try {
+                const banco = GM_getValue(CHAVE_BANCO, null);
+                Object.entries((banco && banco.itens) || {}).forEach(([u, r]) => {
+                    copiaBancoPorId[extrairAdId(u) || u] = r;
                 });
+            } catch (e) { /* banco é só cópia de recuperação */ }
+            const grupos = new Map(); // chave canônica -> {casa:[], ocultos:[]}
+            const registrar = (url, item, lista) => {
+                if (!item || typeof item !== 'object') return;
+                const id = extrairAdId(url);
+                const chave = id ? 'i' + id : 'u' + cleanAdUrl(url);
+                if (!grupos.has(chave)) grupos.set(chave, { casa: [], ocultos: [] });
+                const alvo = lista === 'ocultos' ? grupos.get(chave).ocultos : grupos.get(chave).casa;
+                alvo.push({ url: cleanAdUrl(url), item, lista });
+            };
+            Object.entries(notas).forEach(([url, item]) => registrar(url, item, 'interesse'));
+            Object.entries(contatoLegado).forEach(([url, item]) => registrar(url, item, 'contato'));
+            Object.entries(geladosLegado).forEach(([url, item]) => registrar(url, item, 'gelada'));
+            Object.entries(ocultos).forEach(([url, item]) => registrar(url, item, 'ocultos'));
+            const novasNotas = {}, novosOcultos = {};
+            let migrados = 0;
+            grupos.forEach((grupo, chave) => {
+                const id = chave.startsWith('i') ? chave.slice(1) : null;
+                const copia = id ? copiaBancoPorId[id] : null;
+                let registroCasa = grupo.casa.length ? fundirRegistrosCasa(grupo.casa, copia) : null;
+                let registroOculto = null;
+                if (grupo.ocultos.length) {
+                    const ordenados = grupo.ocultos.slice()
+                        .sort((a, b) => carimboMovimento(b.item) - carimboMovimento(a.item));
+                    registroOculto = { ...ordenados[0].item };
+                    const melhorObs = melhorObservacao(grupo.ocultos.map(c => c.item));
+                    if (melhorObs.texto) registroOculto.comentario = melhorObs.texto;
+                    registroOculto.query = queryValidaDe(...grupo.ocultos.map(c => c.item), copia)
+                        || registroOculto.query || 'geral';
+                    registroOculto = { url: ordenados[0].url, item: registroOculto };
+                }
+                if (registroCasa && registroOculto) {
+                    const statusCasa = statusCasaDe(registroCasa);
+                    const carimboCasa = statusEmDe(registroCasa) || carimboMovimento(registroCasa);
+                    const carimboOculto = carimboMovimento(registroOculto.item);
+                    if (statusCasa === 'interesse' && carimboOculto > carimboCasa) {
+                        registroCasa = null; // oculto mais novo vence interesse livre
+                    } else {
+                        // Casa vence, mas observação/grupo do oculto não somem.
+                        registroCasa = fundirRegistrosCasa([
+                            { url: grupo.casa[0].url, item: registroCasa },
+                            { url: registroOculto.url, item: { ...registroOculto.item, texto: registroOculto.item.comentario }, lista: statusCasa }
+                        ]) || registroCasa;
+                        registroCasa = normalizarRegistroCasa(registroCasa, statusCasa,
+                            statusEmDe(registroCasa, statusCasa));
+                        registroOculto = null;
+                    }
+                }
+                if (registroCasa) {
+                    const urlCasa = cleanAdUrl((grupo.casa.find(c => statusCasaDe(c.item, c.lista) === statusCasaDe(registroCasa)) || grupo.casa[0]).url);
+                    novasNotas[urlCasa] = registroCasa;
+                    if (grupo.casa.some(c => c.lista === 'contato' || c.lista === 'gelada')) migrados++;
+                }
+                if (registroOculto) novosOcultos[registroOculto.url] = registroOculto.item;
             });
-            const novos = { notas: {}, ocultos: {}, contato: {}, gelados: {} };
-            let removidas = 0;
-            grupos.forEach(entradas => {
-                // v0.57.37: gelada/em contato nunca perdem pra
-                // interesse/ocultos em duplicata — retorno explícito
-                // apaga a origem, então duplicata é sempre caminho
-                // automático/aba velha recriando a nota.
-                const nivel = e => (e.nome === 'gelados' || e.nome === 'contato') ? 1 : 0;
-                entradas.sort((a, b) => (nivel(b) - nivel(a)) || (b.carimbo - a.carimbo) || (b.prioridade - a.prioridade));
-                const venc = entradas[0];
-                removidas += entradas.length - 1;
-                const item = { ...venc.item };
-                const historico = [];
-                [...entradas].reverse().forEach(e => (e.item.historico || []).forEach(h => {
-                    if (!historico.includes(h)) historico.push(h);
-                }));
-                if (historico.length) item.historico = historico;
-                if (entradas.some(e => e.item.vendido)) { item.vendido = true; item.indisponivel = true; }
-                const melhorObs = melhorObservacao(entradas.map(e => e.item));
-                if (venc.nome === 'notas') item.texto = melhorObs.texto;
-                else item.comentario = melhorObs.texto;
-                item.obsEm = melhorObs.em ? new Date(melhorObs.em).toISOString() : (item.obsEm || null);
-                item.observacaoApagadaEm = melhorObs.apagadaEm ? new Date(melhorObs.apagadaEm).toISOString() : null;
-                item.query = queryValidaDe(item, ...entradas.map(e => e.item)) || item.query || 'geral';
-                const maiorCarimbo = Math.max(...entradas.map(e => e.carimbo));
-                if (maiorCarimbo) item.listaEm = new Date(maiorCarimbo).toISOString();
-                novos[venc.nome][cleanAdUrl(venc.url)] = item;
-            });
-            LISTAS_UNICAS.forEach(([nome, chave]) => {
-                if (JSON.stringify(dicts[nome]) !== JSON.stringify(novos[nome])) GM_setValue(chave, novos[nome]);
-            });
-            return removidas;
-        } finally { limpandoDuplicatas = false; }
+            // Comparação estável (ordem de chaves não é mudança), senão
+            // a migração gravaria/sincronizaria a cada abertura.
+            const estavel = (v) => JSON.stringify(v, (k, valor) =>
+                valor && typeof valor === 'object' && !Array.isArray(valor)
+                    ? Object.fromEntries(Object.entries(valor).sort(([a], [b]) => a.localeCompare(b)))
+                    : valor);
+            let mudou = false;
+            if (estavel(notas) !== estavel(novasNotas)) { GM_setValue(CHAVE_NOTAS, novasNotas); mudou = true; }
+            if (estavel(ocultos) !== estavel(novosOcultos)) { GM_setValue(CHAVE_OCULTOS, novosOcultos); mudou = true; }
+            if (Object.keys(geladosLegado).length) { GM_setValue(CHAVE_GELADOS, {}); mudou = true; }
+            if (Object.keys(contatoLegado).length) { GM_setValue(CHAVE_EM_CONTATO, {}); mudou = true; }
+            if (mudou) {
+                try { agendarSyncSalvos('migracao-status'); } catch (e) { /* sync é acessório */ }
+            }
+            return { migrados, total: Object.keys(novasNotas).length, mudou };
+        } finally { migrandoStatusCasa = false; }
+    }
+    // Nome antigo mantido: é o funil chamado na abertura, no
+    // sincronizarBanco, na importação e antes do pacote — agora ele
+    // migra status + limpa duplicata casa/ocultos numa passada só.
+    function limparDuplicatasListas() {
+        const resultado = migrarStatusCasa();
+        return resultado.migrados || 0;
     }
     function obterTermosSalvos() { return GM_getValue(CHAVE_TERMOS, ''); }
     function obterApenasInteresse() { return GM_getValue(CHAVE_APENAS_INTERESSE, false); }
@@ -1585,7 +1848,6 @@
             // 2) Interesse ativo: garante/atualiza; sem fonte, busca.
             const notas = obterNotas();
             const ocultos = obterOcultos();
-            const emContatoMini = obterEmContato();
             const fontesTela = coletarImagensDaTela();
             const limpasFlag = miniaturasLimpas();
             let flagMudou = false;
@@ -1593,7 +1855,8 @@
             const tarefasBusca = []; // url
             const novasUrlsImagem = {}; // url -> src fresco pra gravar na nota
 
-            Object.entries({ ...notas, ...emContatoMini }).forEach(([url, nota]) => {
+            Object.entries(notas).forEach(([url, nota]) => {
+                if (statusCasaDe(nota) === 'gelada') return; // gelada perde miniatura
                 if (!nota || nota.indisponivel || ocultos[url]) return;
                 const k = chaveImg(url);
                 if (!k) return;
@@ -1659,7 +1922,7 @@
                 const src = await buscarImagemAnuncio(url);
                 if (src && !urlImagemExpirada(src) && !grupoMiniaturaLimpavel(url)) {
                     novasUrlsImagem[url] = src;
-                    const notaBusca = obterNotas()[url] || obterEmContato()[url];
+                    const notaBusca = obterNotas()[url];
                     const resultado = await garantirImagemCache(url, src,
                         { identidadeAnterior: identidadeImagem((notaBusca && notaBusca.imagem) || '') });
                     if (resultado === 'adicionada') cont.adicionadas++;
@@ -1691,18 +1954,16 @@
             const urlsParaGravar = Object.keys(novasUrlsImagem);
             if (urlsParaGravar.length) {
                 const notasAtuais = obterNotas();
-                const contatoAtuais = obterEmContato();
-                let gravou = false, gravouContato = false;
+                let gravou = false;
                 urlsParaGravar.forEach(url => {
-                    const alvo = notasAtuais[url] || contatoAtuais[url];
+                    const alvo = notasAtuais[url];
                     if (alvo && !alvo.indisponivel && alvo.imagem !== novasUrlsImagem[url]) {
                         alvo.imagem = novasUrlsImagem[url];
-                        if (notasAtuais[url]) gravou = true; else gravouContato = true;
+                        gravou = true;
                     }
                 });
                 if (gravou) GM_setValue(CHAVE_NOTAS, notasAtuais);
-                if (gravouContato) GM_setValue(CHAVE_EM_CONTATO, contatoAtuais);
-                if (gravou || gravouContato) urlsImagemAlteradas = true;
+                if (gravou) urlsImagemAlteradas = true;
             }
 
             const totalMudancas = cont.adicionadas + cont.atualizadas + cont.limpas;
@@ -1730,381 +1991,322 @@
     // =====================================================================
     // BANCO DE DADOS LOCAL
     // =====================================================================
+    // =====================================================================
+    // MOVER = TROCAR STATUS NA CASA (v0.57.41): 💬/🧊/↩️ não mudam o
+    // anúncio de grupo de modelo nem de casa — só o status/statusEm do
+    // registro em Interesse. Ocultar continua indo pra Ocultos (lista
+    // separada); voltar de Ocultos entra com status interesse. Salvar
+    // observação explícito (descongelar) = status interesse + título-
+    // modelo. Anotação automática/change tardio em contato/gelada só
+    // atualiza observação/campos e NUNCA troca o status (v0.57.33/38).
+    // =====================================================================
+    function mudarStatusCasa(url, novoStatus, dados, motivo, opcoes) {
+        url = normalizarChaveAnuncio(url);
+        dados = dados || {};
+        opcoes = opcoes || {};
+        const status = STATUS_CASA.includes(novoStatus) ? novoStatus : 'interesse';
+        const notas = obterNotas(), ocultos = obterOcultos();
+        const atual = notas[url] || ocultos[url] || {};
+        const jaEstava = !!notas[url] && statusCasaDe(atual) === status;
+        const comentario = preservarObservacao(
+            (dados.comentario && String(dados.comentario).trim()) ? dados.comentario : dados.texto, url, dados);
+        const historico = [...(dados.historico || atual.historico || [])];
+        const agora = agoraLista();
+        if (!opcoes.semHistorico && !jaEstava) {
+            if (status === 'contato') historico.push(`[${dataFormatada()}] 💬 Status em contato (${motivo || dados.contatoMotivo || atual.contatoMotivo || 'esperando resposta'})`);
+            else if (status === 'gelada') historico.push(`[${dataFormatada()}] 🧊 Status gelada (${motivo || dados.geladoMotivo || atual.geladoMotivo || 'não responde / denunciado'})`);
+            else historico.push(`[${dataFormatada()}] ↩️ Status interesse (livre)`);
+        }
+        const registro = normalizarRegistroCasa({
+            ...atual,
+            titulo: dados.titulo || atual.titulo || 'Anúncio sem título',
+            preco: formatarETratarPreco(dados.preco || atual.preco || ''),
+            localizacao: dados.localizacao || atual.localizacao || '',
+            imagem: dados.imagem || atual.imagem || '',
+            texto: comentario,
+            ...carimbosObs(dados, atual, comentario),
+            query: preservarQuery(dados.query, url, atual),
+            indisponivel: dados.indisponivel !== undefined ? dados.indisponivel : !!atual.indisponivel,
+            vendido: dados.vendido !== undefined ? dados.vendido : !!atual.vendido,
+            statusPreco: dados.statusPreco || atual.statusPreco || 'igual',
+            historico,
+            vendedor: dados.vendedor || atual.vendedor || null,
+            tituloOriginal: dados.tituloOriginal || atual.tituloOriginal || '',
+            modeloSalvo: dados.modeloSalvo || atual.modeloSalvo || '',
+            geladoMotivo: status === 'gelada'
+                ? (motivo || dados.geladoMotivo || atual.geladoMotivo || 'não responde / denunciado')
+                : (atual.geladoMotivo || dados.geladoMotivo || ''),
+            contatoMotivo: status === 'contato'
+                ? (motivo || dados.contatoMotivo || atual.contatoMotivo || 'esperando resposta')
+                : (atual.contatoMotivo || dados.contatoMotivo || ''),
+            denunciadoEm: atual.denunciadoEm || dados.denunciadoEm || null,
+            threadUrl: linkConversaDe(dados) || linkConversaDe(atual) || '',
+            listaEm: jaEstava ? (atual.listaEm || agora) : agora
+        }, status, jaEstava ? (statusEmDe(atual, status) || Date.parse(agora)) : Date.parse(agora));
+        notas[url] = registro;
+        GM_setValue(CHAVE_NOTAS, notas);
+        if (ocultos[url]) { delete ocultos[url]; GM_setValue(CHAVE_OCULTOS, ocultos); }
+        if (status === 'gelada') {
+            marcarMiniaturaLimpa(url);
+        } else {
+            const k = chaveImg(url);
+            if (k && miniaturasLimpas()[k] && !registro.indisponivel) {
+                const limpasFlag = miniaturasLimpas();
+                delete limpasFlag[k];
+                GM_setValue(CHAVE_MINIATURAS_LIMPAS, limpasFlag);
+            }
+            if (!registro.indisponivel && registro.imagem) garantirImagemCache(url, registro.imagem);
+        }
+        if (!opcoes.semSincronizarBanco) sincronizarBanco();
+        return registro;
+    }
+    // Fila de denúncia (filtro Gelada): só marca denunciadoEm, sem
+    // denúncia automática — ele denuncia no Facebook e marca aqui.
+    function marcarDenunciado(url, opcoes) {
+        url = normalizarChaveAnuncio(url);
+        const notas = obterNotas();
+        const item = notas[url];
+        if (!item) return null;
+        if (denunciadoEmDe(item)) return item;
+        item.denunciadoEm = agoraLista();
+        item.historico = [...(item.historico || []), `[${dataFormatada()}] 🚩 Denunciado (marcado manualmente)`];
+        notas[url] = normalizarRegistroCasa(item, statusCasaDe(item), statusEmDe(item));
+        GM_setValue(CHAVE_NOTAS, notas);
+        if (!(opcoes && opcoes.semSincronizarBanco)) sincronizarBanco();
+        return notas[url];
+    }
+    const ROTULO_DESTINO_LOTE = {
+        interesse: 'Interesse', contato: '💬 Em contato',
+        gelada: '🧊 Gelada', ocultos: 'Ocultos'
+    };
+    function montarTextoConfirmacaoLote(urls, destino) {
+        const notas = obterNotas(), ocultos = obterOcultos();
+        const nomes = (urls || []).map(url => {
+            const item = notas[url] || ocultos[url] || {};
+            return `- ${item.titulo || 'Anúncio sem título'}`;
+        });
+        return `Mover ${nomes.length} selecionado(s) pra ${ROTULO_DESTINO_LOTE[destino] || destino}?\n\n${nomes.join('\n')}`;
+    }
+    // Aplicar lote (sem confirmação aqui — quem chama confirma antes
+    // mostrando a lista de nomes): um sincronizarBanco só no fim.
+    function aplicarLoteStatus(urls, destino) {
+        const lista = [...new Set(urls || [])];
+        let aplicados = 0;
+        lista.forEach(url => {
+            const notas = obterNotas(), ocultos = obterOcultos();
+            const item = notas[url] || ocultos[url];
+            if (!item) return;
+            if (destino === 'ocultos') {
+                salvarOculto(url, { ...item, comentario: obsDeItem(item) },
+                    { descongelar: true, semSincronizarBanco: true });
+            } else {
+                mudarStatusCasa(url, destino, { ...item }, null, { semSincronizarBanco: true });
+            }
+            aplicados++;
+        });
+        if (aplicados) sincronizarBanco();
+        return aplicados;
+    }
+    function confirmarEAplicarLote(urls, destino, confirmarFn) {
+        const lista = [...new Set(urls || [])];
+        if (!lista.length) return 0;
+        const confirmar = confirmarFn || ((texto) => confirm(texto));
+        if (!confirmar(montarTextoConfirmacaoLote(lista, destino))) return 0;
+        return aplicarLoteStatus(lista, destino);
+    }
+
     function salvarOculto(url, dados, opcoes) {
         url = normalizarChaveAnuncio(url);
-        // v0.57.33: gelado nunca é desfeito por caminho automático
-        // (change de campo destruído no redesenho, refresh, sync).
-        // Só Ocultar explícito (opcoes.descongelar) tira da gelada.
-        const geladosGuarda = obterGelados();
-        if (geladosGuarda[url] && !(opcoes && opcoes.descongelar)) {
-            if (dados && dados.comentario && dados.comentario.trim()) {
-                geladosGuarda[url].comentario = dados.comentario;
-                Object.assign(geladosGuarda[url], carimbosObs(dados, geladosGuarda[url], dados.comentario));
-                GM_setValue(CHAVE_GELADOS, geladosGuarda);
+        dados = dados || {};
+        const notas = obterNotas(), ocultos = obterOcultos();
+        const casaAtual = notas[url];
+        // Automático nunca tira contato/gelada da casa (v0.57.33): só
+        // Ocultar explícito (descongelar) move pra Ocultos.
+        if (casaAtual && statusCasaDe(casaAtual) !== 'interesse' && !(opcoes && opcoes.descongelar)) {
+            const textoNovo = (dados.comentario && String(dados.comentario).trim()) ? dados.comentario : dados.texto;
+            if (textoNovo && String(textoNovo).trim()) {
+                casaAtual.texto = textoNovo;
+                casaAtual.comentario = textoNovo;
+                Object.assign(casaAtual, carimbosObs(dados, casaAtual, textoNovo));
+                notas[url] = normalizarRegistroCasa(casaAtual, statusCasaDe(casaAtual), statusEmDe(casaAtual));
+                GM_setValue(CHAVE_NOTAS, notas);
+            } else if (opcoes && opcoes.apagarObservacao) {
+                casaAtual.texto = ''; casaAtual.comentario = '';
+                casaAtual.observacaoApagadaEm = new Date().toISOString();
+                notas[url] = normalizarRegistroCasa(casaAtual, statusCasaDe(casaAtual), statusEmDe(casaAtual));
+                GM_setValue(CHAVE_NOTAS, notas);
             }
-            const notasGuarda = obterNotas(), ocultosGuarda = obterOcultos();
-            if (notasGuarda[url]) { delete notasGuarda[url]; GM_setValue(CHAVE_NOTAS, notasGuarda); }
-            if (ocultosGuarda[url]) { delete ocultosGuarda[url]; GM_setValue(CHAVE_OCULTOS, ocultosGuarda); }
-            sincronizarBanco();
+            if (ocultos[url]) { delete ocultos[url]; GM_setValue(CHAVE_OCULTOS, ocultos); }
+            if (!(opcoes && opcoes.semSincronizarBanco)) sincronizarBanco();
             return;
         }
-        const contatoGuardaOculto = obterEmContato();
-        if (contatoGuardaOculto[url] && !(opcoes && opcoes.descongelar)) {
-            if (dados && dados.comentario && dados.comentario.trim()) {
-                contatoGuardaOculto[url].comentario = dados.comentario;
-                Object.assign(contatoGuardaOculto[url], carimbosObs(dados, contatoGuardaOculto[url], dados.comentario));
-                GM_setValue(CHAVE_EM_CONTATO, contatoGuardaOculto);
-            }
-            const notasG2 = obterNotas(), ocultosG2 = obterOcultos();
-            if (notasG2[url]) { delete notasG2[url]; GM_setValue(CHAVE_NOTAS, notasG2); }
-            if (ocultosG2[url]) { delete ocultosG2[url]; GM_setValue(CHAVE_OCULTOS, ocultosG2); }
-            sincronizarBanco();
-            return;
-        }
-        const ocultos = obterOcultos();
-        const notas = obterNotas();
-        const comentarioExistente = preservarObservacao(dados.comentario, url, opcoes);
-
-        const queryUrl = obterQueryAtualDaUrl();
-        let queryValida = preservarQuery(queryValidaDe(queryUrl) || dados.query, url, notas[url] || ocultos[url]);
-
-        const historicoExistente = (notas[url] && notas[url].historico) ? notas[url].historico : ((ocultos[url] && ocultos[url].historico) ? ocultos[url].historico : []);
+        const atual = ocultos[url] || casaAtual || {};
+        const comentarioExistente = preservarObservacao(
+            (dados.comentario && String(dados.comentario).trim()) ? dados.comentario : dados.texto, url, opcoes);
+        const queryValida = preservarQuery(queryValidaDe(obterQueryAtualDaUrl()) || dados.query, url, atual);
+        const historicoExistente = dados.historico || atual.historico || [];
         let tituloValido = dados.titulo;
         if (!tituloValido || tituloValido.trim() === '' || tituloValido === 'Anúncio Marketplace') {
-            if (ocultos[url] && ocultos[url].titulo && ocultos[url].titulo !== 'Anúncio Marketplace') {
-                tituloValido = ocultos[url].titulo;
-            } else if (notas[url] && notas[url].titulo && notas[url].titulo !== 'Anúncio Marketplace') {
-                tituloValido = notas[url].titulo;
-            }
+            tituloValido = (atual.titulo && atual.titulo !== 'Anúncio Marketplace') ? atual.titulo : tituloValido;
         }
-        const modeloSalvoOculto = dados.modeloSalvo || (ocultos[url] && ocultos[url].modeloSalvo) || (notas[url] && notas[url].modeloSalvo) || '';
+        const modeloSalvoOculto = dados.modeloSalvo || atual.modeloSalvo || '';
         if (modeloSalvoOculto && tituloValido && tituloValido.trim() !== modeloSalvoOculto) {
             tituloValido = modeloSalvoOculto;
         }
-        const precoTratado = formatarETratarPreco(dados.preco || (ocultos[url] ? ocultos[url].preco : ''));
-        const vendedorValido = dados.vendedor || (ocultos[url] ? ocultos[url].vendedor : (notas[url] ? notas[url].vendedor : null));
-
         ocultos[url] = {
             titulo: tituloValido && tituloValido.trim() !== '' ? tituloValido : 'Anúncio sem título',
-            preco: precoTratado,
-            localizacao: dados.localizacao || (ocultos[url] ? ocultos[url].localizacao : ''),
-            imagem: dados.imagem || (ocultos[url] ? ocultos[url].imagem : ''),
+            preco: formatarETratarPreco(dados.preco || atual.preco || ''),
+            localizacao: dados.localizacao || atual.localizacao || '',
+            imagem: dados.imagem || atual.imagem || '',
             comentario: comentarioExistente,
-            ...carimbosObs(dados, ocultos[url] || notas[url], comentarioExistente),
+            ...carimbosObs(dados, atual, comentarioExistente),
             query: queryValida,
-            indisponivel: dados.indisponivel || false,
-            vendido: dados.vendido !== undefined ? dados.vendido : (ocultos[url] ? ocultos[url].vendido : false),
-            statusPreco: dados.statusPreco || (ocultos[url] ? ocultos[url].statusPreco : 'igual'),
+            indisponivel: dados.indisponivel !== undefined ? dados.indisponivel : !!atual.indisponivel,
+            vendido: dados.vendido !== undefined ? dados.vendido : !!atual.vendido,
+            statusPreco: dados.statusPreco || atual.statusPreco || 'igual',
             historico: historicoExistente,
-            vendedor: vendedorValido,
-            tituloOriginal: dados.tituloOriginal || (ocultos[url] && ocultos[url].tituloOriginal) || (notas[url] && notas[url].tituloOriginal) || '',
-            modeloSalvo: dados.modeloSalvo || (ocultos[url] && ocultos[url].modeloSalvo) || (notas[url] && notas[url].modeloSalvo) || '',
+            vendedor: dados.vendedor || atual.vendedor || null,
+            tituloOriginal: dados.tituloOriginal || atual.tituloOriginal || '',
+            modeloSalvo: modeloSalvoOculto,
+            geladoMotivo: atual.geladoMotivo || dados.geladoMotivo || '',
+            contatoMotivo: atual.contatoMotivo || dados.contatoMotivo || '',
+            denunciadoEm: atual.denunciadoEm || dados.denunciadoEm || null,
+            threadUrl: linkConversaDe(dados) || linkConversaDe(atual) || '',
             listaEm: (opcoes && opcoes.descongelar) || !ocultos[url] || !ocultos[url].listaEm ? agoraLista() : ocultos[url].listaEm
         };
         GM_setValue(CHAVE_OCULTOS, ocultos);
-
-        if (notas[url]) {
-            delete notas[url];
-            GM_setValue(CHAVE_NOTAS, notas);
-        }
-        const geladosOculto = obterGelados();
-        if (geladosOculto[url]) { delete geladosOculto[url]; GM_setValue(CHAVE_GELADOS, geladosOculto); }
-        const contatoOculto = obterEmContato();
-        if (contatoOculto[url]) { delete contatoOculto[url]; GM_setValue(CHAVE_EM_CONTATO, contatoOculto); }
-        // v0.57.30: ocultou, a miniatura sai na hora (cache + card);
-        // a manutenção da sincronização mantém assim.
+        if (notas[url]) { delete notas[url]; GM_setValue(CHAVE_NOTAS, notas); }
         marcarMiniaturaLimpa(url);
-        sincronizarBanco();
+        if (!(opcoes && opcoes.semSincronizarBanco)) sincronizarBanco();
     }
 
     function removerOculto(url) {
         url = normalizarChaveAnuncio(url);
         const ocultos = obterOcultos();
         const itemOculto = ocultos[url];
-        if (itemOculto) {
-            const notas = obterNotas();
-            notas[url] = {
-                texto: preservarObservacao(itemOculto.comentario, url),
-                obsEm: itemOculto.obsEm || null, observacaoApagadaEm: itemOculto.observacaoApagadaEm || null,
-                titulo: itemOculto.titulo,
-                preco: formatarETratarPreco(itemOculto.preco),
-                localizacao: itemOculto.localizacao || '',
-                imagem: itemOculto.imagem,
-                query: preservarQuery(itemOculto.query, url, itemOculto),
-                indisponivel: itemOculto.indisponivel || false,
-                vendido: itemOculto.vendido || false,
-                statusPreco: itemOculto.statusPreco || 'igual',
-                historico: itemOculto.historico || [],
-                vendedor: itemOculto.vendedor || null,
-                tituloOriginal: itemOculto.tituloOriginal || '',
-                modeloSalvo: itemOculto.modeloSalvo || '', listaEm: agoraLista()
-            };
-            GM_setValue(CHAVE_NOTAS, notas);
-        }
+        if (!itemOculto) return null;
+        const agora = agoraLista();
+        const notas = obterNotas();
+        notas[url] = normalizarRegistroCasa({
+            ...itemOculto,
+            texto: preservarObservacao(itemOculto.comentario, url),
+            preco: formatarETratarPreco(itemOculto.preco),
+            query: preservarQuery(itemOculto.query, url, itemOculto),
+            listaEm: agora
+        }, 'interesse', Date.parse(agora));
+        GM_setValue(CHAVE_NOTAS, notas);
         delete ocultos[url];
         GM_setValue(CHAVE_OCULTOS, ocultos);
-        // v0.57.30: voltou a Interesse — marca de limpa sai e, se
-        // estiver ativo, a miniatura é garantida de novo.
         const kRestaurado = chaveImg(url);
         if (kRestaurado && miniaturasLimpas()[kRestaurado]) {
             const limpasFlag = miniaturasLimpas();
             delete limpasFlag[kRestaurado];
             GM_setValue(CHAVE_MINIATURAS_LIMPAS, limpasFlag);
         }
-        if (itemOculto && !itemOculto.indisponivel && itemOculto.imagem) {
+        if (!itemOculto.indisponivel && itemOculto.imagem) {
             garantirImagemCache(url, itemOculto.imagem);
         }
+        sincronizarBanco();
+        return notas[url];
     }
 
     function excluirDeTodasListas(url) {
-        LISTAS_UNICAS.forEach(([, chave]) => {
+        const id = extrairAdId(url);
+        [CHAVE_NOTAS, CHAVE_OCULTOS, CHAVE_EM_CONTATO, CHAVE_GELADOS].forEach(chave => {
             const dict = GM_getValue(chave, {}) || {};
             let mudou = false;
             Object.keys(dict).forEach(u => {
-                if (u === url || (extrairAdId(u) && extrairAdId(u) === extrairAdId(url))) { delete dict[u]; mudou = true; }
+                if (u === url || (id && extrairAdId(u) === id)) { delete dict[u]; mudou = true; }
             });
             if (mudou) GM_setValue(chave, dict);
         });
         marcarMiniaturaLimpa(url);
     }
-    function excluirOcultoPermanentemente(url) { excluirDeTodasListas(url); }
-
-    function excluirNotaPermanentemente(url) { excluirDeTodasListas(url); }
-
-    // =====================================================================
-    // LISTA GELADA (v0.57.32) — anúncio que não responde ou foi
-    // denunciado: sai de Interesse/Ocultos, some da grade como oculto,
-    // perde a miniatura e fica no grupo 🧊 GELADA, abaixo de
-    // vendidos/excluídos. Gelar é direto, sem prompt; motivo/data
-    // ficam no registro e no histórico. Voltar: Interesse ou Ocultos.
-    // =====================================================================
-    function gelarAnuncio(url, dados, motivo) {
-        url = normalizarChaveAnuncio(url);
-        dados = dados || {};
-        const notas = obterNotas(), ocultos = obterOcultos(), gelados = obterGelados(), emContatoG = obterEmContato();
-        const atual = gelados[url] || emContatoG[url] || notas[url] || ocultos[url] || {};
-        const comentario = preservarObservacao(
-            (dados.comentario && dados.comentario.trim()) ? dados.comentario : dados.texto, url, dados);
-        const historico = [...(dados.historico || atual.historico || [])];
-        const motivoFinal = motivo || dados.geladoMotivo || atual.geladoMotivo || 'não responde / denunciado';
-        historico.push(`[${dataFormatada()}] 🧊 Movido pra lista gelada (${motivoFinal})`);
-        gelados[url] = {
-            titulo: dados.titulo || atual.titulo || 'Anúncio sem título',
-            preco: formatarETratarPreco(dados.preco || atual.preco || ''),
-            localizacao: dados.localizacao || atual.localizacao || '',
-            imagem: dados.imagem || atual.imagem || '',
-            comentario,
-            ...carimbosObs(dados, atual, comentario),
-            query: preservarQuery(dados.query, url, atual),
-            indisponivel: dados.indisponivel !== undefined ? dados.indisponivel : !!atual.indisponivel,
-            vendido: dados.vendido !== undefined ? dados.vendido : !!atual.vendido,
-            statusPreco: dados.statusPreco || atual.statusPreco || 'igual',
-            historico,
-            vendedor: dados.vendedor || atual.vendedor || null,
-            tituloOriginal: dados.tituloOriginal || atual.tituloOriginal || '',
-            modeloSalvo: dados.modeloSalvo || atual.modeloSalvo || '',
-            geladoMotivo: motivoFinal,
-            geladoEm: agoraLista(),
-            listaEm: agoraLista()
-        };
-        GM_setValue(CHAVE_GELADOS, gelados);
-        if (notas[url]) { delete notas[url]; GM_setValue(CHAVE_NOTAS, notas); }
-        if (ocultos[url]) { delete ocultos[url]; GM_setValue(CHAVE_OCULTOS, ocultos); }
-        if (emContatoG[url]) { delete emContatoG[url]; GM_setValue(CHAVE_EM_CONTATO, emContatoG); }
-        marcarMiniaturaLimpa(url);
-        sincronizarBanco();
-        return gelados[url];
-    }
-
-    function descongelarAnuncio(url, destino) {
-        url = normalizarChaveAnuncio(url);
-        const gelados = obterGelados();
-        const item = gelados[url];
-        if (!item) return null;
-        const historico = [...(item.historico || []),
-            `[${dataFormatada()}] 🧊 Saiu da lista gelada pra ${destino === 'ocultos' ? 'Ocultos' : 'Interesse'}`];
-        delete gelados[url];
-        GM_setValue(CHAVE_GELADOS, gelados);
-        if (destino === 'contato') {
-            moverParaEmContato(url, { ...item, historico });
-        } else if (destino === 'ocultos') {
-            salvarOculto(url, { ...item, historico });
-        } else {
-            const notas = obterNotas();
-            notas[url] = {
-                texto: preservarObservacao(item.comentario, url), obsEm: item.obsEm || null,
-                observacaoApagadaEm: item.observacaoApagadaEm || null, titulo: item.titulo,
-                preco: formatarETratarPreco(item.preco), localizacao: item.localizacao || '',
-                imagem: item.imagem, query: preservarQuery(item.query, url, item),
-                indisponivel: !!item.indisponivel, vendido: !!item.vendido,
-                statusPreco: item.statusPreco || 'igual', historico,
-                vendedor: item.vendedor || null, tituloOriginal: item.tituloOriginal || '',
-                modeloSalvo: item.modeloSalvo || '', listaEm: agoraLista()
-            };
-            GM_setValue(CHAVE_NOTAS, notas);
-            const k = chaveImg(url);
-            if (k && miniaturasLimpas()[k]) {
-                const limpasFlag = miniaturasLimpas();
-                delete limpasFlag[k];
-                GM_setValue(CHAVE_MINIATURAS_LIMPAS, limpasFlag);
-            }
-            if (!item.indisponivel && item.imagem) garantirImagemCache(url, item.imagem);
-            sincronizarBanco();
-        }
-        return item;
-    }
-
+    function excluirOcultoPermanentemente(url) { excluirDeTodasListas(url); sincronizarBanco(); }
+    function excluirNotaPermanentemente(url) { excluirDeTodasListas(url); sincronizarBanco(); }
     function excluirGeladoPermanentemente(url) { excluirDeTodasListas(url); sincronizarBanco(); }
-
-    // =====================================================================
-    // LISTA EM CONTATO (v0.57.34) — esperando resposta, verde WhatsApp.
-    // Mesmo princípio da gelada, com a diferença da espera ativa: o
-    // anúncio NÃO some da grade (selo/borda verde 💬) e a miniatura é
-    // normal. Grupo entre excluídos e gelada nas Listas.
-    // =====================================================================
-    function moverParaEmContato(url, dados, motivo) {
-        url = normalizarChaveAnuncio(url);
-        dados = dados || {};
-        const notas = obterNotas(), ocultos = obterOcultos(), gelados = obterGelados(), emContato = obterEmContato();
-        const atual = emContato[url] || gelados[url] || notas[url] || ocultos[url] || {};
-        const comentario = preservarObservacao(
-            (dados.comentario && dados.comentario.trim()) ? dados.comentario : dados.texto, url, dados);
-        const historico = [...(dados.historico || atual.historico || [])];
-        const motivoFinal = motivo || dados.contatoMotivo || atual.contatoMotivo || 'esperando resposta';
-        historico.push(`[${dataFormatada()}] 💬 Movido pra lista em contato (${motivoFinal})`);
-        emContato[url] = {
-            titulo: dados.titulo || atual.titulo || 'Anúncio sem título',
-            preco: formatarETratarPreco(dados.preco || atual.preco || ''),
-            localizacao: dados.localizacao || atual.localizacao || '',
-            imagem: dados.imagem || atual.imagem || '',
-            comentario,
-            ...carimbosObs(dados, atual, comentario),
-            query: preservarQuery(dados.query, url, atual),
-            indisponivel: dados.indisponivel !== undefined ? dados.indisponivel : !!atual.indisponivel,
-            vendido: dados.vendido !== undefined ? dados.vendido : !!atual.vendido,
-            statusPreco: dados.statusPreco || atual.statusPreco || 'igual',
-            historico,
-            vendedor: dados.vendedor || atual.vendedor || null,
-            tituloOriginal: dados.tituloOriginal || atual.tituloOriginal || '',
-            modeloSalvo: dados.modeloSalvo || atual.modeloSalvo || '',
-            contatoMotivo: motivoFinal,
-            contatoEm: agoraLista(),
-            listaEm: agoraLista()
-        };
-        GM_setValue(CHAVE_EM_CONTATO, emContato);
-        if (notas[url]) { delete notas[url]; GM_setValue(CHAVE_NOTAS, notas); }
-        if (ocultos[url]) { delete ocultos[url]; GM_setValue(CHAVE_OCULTOS, ocultos); }
-        if (gelados[url]) { delete gelados[url]; GM_setValue(CHAVE_GELADOS, gelados); }
-        const kC = chaveImg(url);
-        if (kC && miniaturasLimpas()[kC] && !emContato[url].indisponivel) {
-            const limpasFlag = miniaturasLimpas();
-            delete limpasFlag[kC];
-            GM_setValue(CHAVE_MINIATURAS_LIMPAS, limpasFlag);
-        }
-        if (!emContato[url].indisponivel && emContato[url].imagem) garantirImagemCache(url, emContato[url].imagem);
-        sincronizarBanco();
-        return emContato[url];
-    }
-
-    function sairEmContato(url, destino) {
-        url = normalizarChaveAnuncio(url);
-        const emContato = obterEmContato();
-        const item = emContato[url];
-        if (!item) return null;
-        if (destino === 'gelada') {
-            gelarAnuncio(url, item);
-            return item;
-        }
-        const historico = [...(item.historico || []),
-            `[${dataFormatada()}] 💬 Saiu da lista em contato pra ${destino === 'ocultos' ? 'Ocultos' : 'Interesse'}`];
-        delete emContato[url];
-        GM_setValue(CHAVE_EM_CONTATO, emContato);
-        if (destino === 'ocultos') {
-            salvarOculto(url, { ...item, historico }, { descongelar: true });
-        } else {
-            const notas = obterNotas();
-            notas[url] = {
-                texto: preservarObservacao(item.comentario, url), obsEm: item.obsEm || null,
-                observacaoApagadaEm: item.observacaoApagadaEm || null, titulo: item.titulo,
-                preco: formatarETratarPreco(item.preco), localizacao: item.localizacao || '',
-                imagem: item.imagem, query: preservarQuery(item.query, url, item),
-                indisponivel: !!item.indisponivel, vendido: !!item.vendido,
-                statusPreco: item.statusPreco || 'igual', historico,
-                vendedor: item.vendedor || null, tituloOriginal: item.tituloOriginal || '',
-                modeloSalvo: item.modeloSalvo || '', listaEm: agoraLista()
-            };
-            GM_setValue(CHAVE_NOTAS, notas);
-            sincronizarBanco();
-        }
-        return item;
-    }
-
     function excluirEmContatoPermanentemente(url) { excluirDeTodasListas(url); sincronizarBanco(); }
 
+    // Nomes antigos mantidos (grade/listas/Item Aberto chamam assim):
+    // agora só trocam o status dentro da casa.
+    function gelarAnuncio(url, dados, motivo) {
+        return mudarStatusCasa(url, 'gelada', dados, motivo);
+    }
+    function moverParaEmContato(url, dados, motivo) {
+        return mudarStatusCasa(url, 'contato', dados, motivo);
+    }
+    function descongelarAnuncio(url, destino) {
+        url = normalizarChaveAnuncio(url);
+        const item = obterNotas()[url];
+        if (!item || statusCasaDe(item) !== 'gelada') return null;
+        if (destino === 'ocultos') {
+            salvarOculto(url, { ...item, comentario: obsDeItem(item) }, { descongelar: true });
+            return item;
+        }
+        return mudarStatusCasa(url, destino === 'contato' ? 'contato' : 'interesse', { ...item });
+    }
+    function sairEmContato(url, destino) {
+        url = normalizarChaveAnuncio(url);
+        const item = obterNotas()[url];
+        if (!item || statusCasaDe(item) !== 'contato') return null;
+        if (destino === 'ocultos') {
+            salvarOculto(url, { ...item, comentario: obsDeItem(item) }, { descongelar: true });
+            return item;
+        }
+        return mudarStatusCasa(url, destino === 'gelada' ? 'gelada' : 'interesse', { ...item });
+    }
+
     // v0.57.10: veredito atual do painel de avaliação (item aberto).
-    // Observação salva vazia nesse item é preenchida com o veredito
-    // ("vale/pago R$X se resto ok (base ... − ...)") pra leitura rápida
-    // na navegação/listas, em vez de apagar a nota.
     let AVALIACAO_ATUAL = { url: '', texto: '' };
 
     function salvarNota(url, texto, dados, opcoes) {
         url = normalizarChaveAnuncio(url);
-        // v0.57.33: idem salvarOculto — anotação automática/change
-        // tardio atualiza a observação do gelado, nunca descongela.
-        const geladosGuardaNota = obterGelados();
-        if (geladosGuardaNota[url] && !(opcoes && opcoes.descongelar)) {
-            if (texto && texto.trim()) {
-                geladosGuardaNota[url].comentario = texto;
-                Object.assign(geladosGuardaNota[url], carimbosObs(dados, geladosGuardaNota[url], texto));
-                GM_setValue(CHAVE_GELADOS, geladosGuardaNota);
-            } else if (opcoes && opcoes.apagarObservacao) {
-                geladosGuardaNota[url].comentario = '';
-                geladosGuardaNota[url].observacaoApagadaEm = new Date().toISOString();
-                GM_setValue(CHAVE_GELADOS, geladosGuardaNota);
-            }
-            const notasGuarda = obterNotas(), ocultosGuarda = obterOcultos();
-            if (notasGuarda[url]) { delete notasGuarda[url]; GM_setValue(CHAVE_NOTAS, notasGuarda); }
-            if (ocultosGuarda[url]) { delete ocultosGuarda[url]; GM_setValue(CHAVE_OCULTOS, ocultosGuarda); }
-            sincronizarBanco();
-            return;
-        }
-        const contatoGuardaNota = obterEmContato();
-        if (contatoGuardaNota[url] && !(opcoes && opcoes.descongelar)) {
-            if (texto && texto.trim()) {
-                contatoGuardaNota[url].comentario = texto;
-                Object.assign(contatoGuardaNota[url], carimbosObs(dados, contatoGuardaNota[url], texto));
-                GM_setValue(CHAVE_EM_CONTATO, contatoGuardaNota);
-            } else if (opcoes && opcoes.apagarObservacao) {
-                contatoGuardaNota[url].comentario = '';
-                contatoGuardaNota[url].observacaoApagadaEm = new Date().toISOString();
-                GM_setValue(CHAVE_EM_CONTATO, contatoGuardaNota);
-            }
-            const notasG3 = obterNotas(), ocultosG3 = obterOcultos();
-            if (notasG3[url]) { delete notasG3[url]; GM_setValue(CHAVE_NOTAS, notasG3); }
-            if (ocultosG3[url]) { delete ocultosG3[url]; GM_setValue(CHAVE_OCULTOS, ocultosG3); }
-            sincronizarBanco();
-            return;
-        }
         dados = dados || {};
         texto = texto || '';
+        const notas = obterNotas();
+        const ocultos = obterOcultos();
+        const casaAtual = notas[url];
+        // Contato/gelada + salvamento automático: preserva status,
+        // atualiza observação (vazia nunca apaga) e campos de refresh.
+        if (casaAtual && statusCasaDe(casaAtual) !== 'interesse' && !(opcoes && opcoes.descongelar)) {
+            const atualizado = { ...casaAtual };
+            if (texto && texto.trim()) {
+                atualizado.texto = texto;
+                atualizado.comentario = texto;
+                Object.assign(atualizado, carimbosObs(dados, casaAtual, texto));
+            } else if (opcoes && opcoes.apagarObservacao) {
+                atualizado.texto = ''; atualizado.comentario = '';
+                atualizado.observacaoApagadaEm = new Date().toISOString();
+            }
+            if (dados.titulo && dados.titulo.trim() && dados.titulo !== 'Anúncio Marketplace' &&
+                !(atualizado.modeloSalvo && dados.titulo.trim() !== atualizado.modeloSalvo)) {
+                atualizado.titulo = dados.titulo;
+            }
+            if (dados.preco) atualizado.preco = formatarETratarPreco(dados.preco);
+            if (dados.localizacao) atualizado.localizacao = dados.localizacao;
+            if (dados.imagem) atualizado.imagem = dados.imagem;
+            if (dados.vendedor) atualizado.vendedor = dados.vendedor;
+            if (dados.indisponivel !== undefined) atualizado.indisponivel = dados.indisponivel;
+            if (dados.vendido !== undefined) atualizado.vendido = dados.vendido;
+            if (dados.statusPreco) atualizado.statusPreco = dados.statusPreco;
+            if (dados.historico && dados.historico.length >= (atualizado.historico || []).length) {
+                atualizado.historico = dados.historico;
+            }
+            atualizado.query = preservarQuery(dados.query, url, casaAtual);
+            notas[url] = normalizarRegistroCasa(atualizado, statusCasaDe(casaAtual), statusEmDe(casaAtual));
+            GM_setValue(CHAVE_NOTAS, notas);
+            if (ocultos[url]) { delete ocultos[url]; GM_setValue(CHAVE_OCULTOS, ocultos); }
+            sincronizarBanco();
+            return notas[url];
+        }
         if (!texto.trim() && !(opcoes && opcoes.apagarObservacao)) {
-            // v0.57.38: campo vazio/velho não apaga observação
-            // existente nem tira o anúncio da lista. Com observação
-            // guardada, ela é o texto; sem nenhuma, só salvamento
-            // explícito (descongelar) cria a nota vazia.
             const existenteObs = observacaoExistente(url).texto;
             if (existenteObs) texto = existenteObs;
             else if (AVALIACAO_ATUAL.url === url && AVALIACAO_ATUAL.texto) texto = AVALIACAO_ATUAL.texto;
             else if (!(opcoes && opcoes.descongelar)) return;
         }
-        const notas = obterNotas();
-        const ocultos = obterOcultos();
         const precoTratado = formatarETratarPreco(dados.preco || (notas[url] ? notas[url].preco : ''));
-
         if (!texto.trim() && opcoes && opcoes.apagarObservacao) {
-            // Limpeza explícita dele no campo: apaga o texto, grava
-            // o carimbo pra sync/import não ressuscitar, e mantém
-            // o anúncio na lista onde está.
             const agoraApagada = new Date().toISOString();
             if (ocultos[url]) {
                 ocultos[url].comentario = '';
@@ -2112,18 +2314,15 @@
                 GM_setValue(CHAVE_OCULTOS, ocultos);
             }
             if (notas[url]) {
-                notas[url].texto = '';
+                notas[url].texto = ''; notas[url].comentario = '';
                 notas[url].observacaoApagadaEm = agoraApagada;
                 GM_setValue(CHAVE_NOTAS, notas);
             }
             sincronizarBanco();
             return;
         }
-
-        // v0.57.35: anotação automática em oculto só atualiza o
-        // comentário e continua oculto; salvamento EXPLÍCITO
-        // (Salvar Interesse / Salvar na observação, descongelar)
-        // tira de Ocultos e entra em Interesse, igual gelada/contato.
+        // Anotação automática em oculto só atualiza o comentário e
+        // continua oculto; explícito (descongelar) entra na casa.
         if (ocultos[url] && !(opcoes && opcoes.descongelar)) {
             ocultos[url].comentario = texto;
             Object.assign(ocultos[url], carimbosObs(dados, ocultos[url], texto));
@@ -2131,26 +2330,20 @@
             sincronizarBanco();
             return;
         }
-
         let tituloValido = dados.titulo;
         if (!tituloValido || tituloValido.trim() === '' || tituloValido === 'Anúncio Marketplace') {
             if (notas[url] && notas[url].titulo && notas[url].titulo !== 'Anúncio Marketplace') {
                 tituloValido = notas[url].titulo;
+            } else if (ocultos[url] && ocultos[url].titulo && ocultos[url].titulo !== 'Anúncio Marketplace') {
+                tituloValido = ocultos[url].titulo;
             }
         }
-        // v0.57.19: salvar com modelo definido na calculadora grava o
-        // nome do modelo como título (ex.: "Redmi Note 12 4G" no lugar
-        // de "Celular"); o título original fica em tituloOriginal e no
-        // histórico. Só nos salvamentos explícitos (Salvar Interesse /
-        // Salvar na observação) — refresh automático não reescreve
-        // título de anúncio já salvo.
-        let tituloOriginal = dados.tituloOriginal || (notas[url] && notas[url].tituloOriginal) || '';
-        let modeloSalvo = dados.modeloSalvo || (notas[url] && notas[url].modeloSalvo) || '';
+        let tituloOriginal = dados.tituloOriginal || (notas[url] && notas[url].tituloOriginal) ||
+            (ocultos[url] && ocultos[url].tituloOriginal) || '';
+        let modeloSalvo = dados.modeloSalvo || (notas[url] && notas[url].modeloSalvo) ||
+            (ocultos[url] && ocultos[url].modeloSalvo) || '';
         const modeloTitulo = dados.tituloDoModelo ? String(dados.tituloDoModelo).trim() : '';
         if (!modeloTitulo && modeloSalvo && tituloValido && tituloValido.trim() !== modeloSalvo) {
-            // Já salvo com título-modelo: anotar na grade/refresh com o
-            // título do card não desfaz. Editar o título à mão limpa
-            // modeloSalvo antes (prompt da lista), então é respeitado.
             if (!tituloOriginal) tituloOriginal = tituloValido.trim();
             tituloValido = modeloSalvo;
         }
@@ -2161,16 +2354,10 @@
             tituloValido = modeloTitulo;
             modeloSalvo = modeloTitulo;
         }
-
-        const queryUrl = obterQueryAtualDaUrl();
-        // v0.57.39: salvar de volta pra Interesse (Salvar Interesse /
-        // Salvar na observação) a partir de em contato/gelada/ocultos
-        // preserva o grupo original — query da página aberta é
-        // "geral" e não pode derrubar o card no GERAL.
-        let queryOrigem = preservarQuery(queryValidaDe(queryUrl) || dados.query, url, notas[url] || ocultos[url]);
-
-        const historicoExistente = dados.historico || (notas[url] && notas[url].historico ? notas[url].historico
-            : ((obterEmContato()[url] || {}).historico || (obterGelados()[url] || {}).historico || (ocultos[url] || {}).historico || []));
+        const queryOrigem = preservarQuery(queryValidaDe(obterQueryAtualDaUrl()) || dados.query,
+            url, notas[url] || ocultos[url]);
+        const historicoExistente = dados.historico || (notas[url] && notas[url].historico) ||
+            (ocultos[url] && ocultos[url].historico) || [];
         if (historicoExistente.length === 0 && precoTratado) {
             historicoExistente.push(`[${dataFormatada()}] Registrado por ${precoTratado}`);
         }
@@ -2178,37 +2365,35 @@
             !historicoExistente.some(h => String(h).includes('Título original do anúncio:'))) {
             historicoExistente.push(`[${dataFormatada()}] Título original do anúncio: ${tituloOriginal}`);
         }
-
-        const vendedorValido = dados.vendedor || (notas[url] ? notas[url].vendedor : (ocultos[url] ? ocultos[url].vendedor : null));
-
-        notas[url] = {
+        const explicito = !!(opcoes && opcoes.descongelar);
+        const agora = agoraLista();
+        const atualCasa = notas[url] || ocultos[url] || {};
+        notas[url] = normalizarRegistroCasa({
+            ...atualCasa,
             texto: texto,
             ...carimbosObs(dados, notas[url] || ocultos[url], texto),
             titulo: tituloValido && tituloValido.trim() !== '' ? tituloValido : 'Anúncio sem título',
             preco: precoTratado,
-            localizacao: dados.localizacao || (notas[url] ? notas[url].localizacao : ''),
-            imagem: dados.imagem || (notas[url] ? notas[url].imagem : ''),
+            localizacao: dados.localizacao || atualCasa.localizacao || '',
+            imagem: dados.imagem || atualCasa.imagem || '',
             query: queryOrigem,
-            indisponivel: dados.indisponivel !== undefined ? dados.indisponivel : (notas[url] ? notas[url].indisponivel : false),
-            vendido: dados.vendido !== undefined ? dados.vendido : (notas[url] ? notas[url].vendido : false),
-            statusPreco: dados.statusPreco || (notas[url] ? notas[url].statusPreco : 'igual'),
+            indisponivel: dados.indisponivel !== undefined ? dados.indisponivel : !!atualCasa.indisponivel,
+            vendido: dados.vendido !== undefined ? dados.vendido : !!atualCasa.vendido,
+            statusPreco: dados.statusPreco || atualCasa.statusPreco || 'igual',
             historico: historicoExistente,
-            vendedor: vendedorValido,
+            vendedor: dados.vendedor || atualCasa.vendedor || null,
             tituloOriginal: tituloOriginal || '',
             modeloSalvo: modeloSalvo || '',
-            // v0.57.37: refresh/anotação automática preserva o
-            // carimbo do movimento; só salvamento explícito renova.
-            listaEm: (opcoes && opcoes.descongelar) || !notas[url] || !notas[url].listaEm ? agoraLista() : notas[url].listaEm
-        };
+            denunciadoEm: atualCasa.denunciadoEm || dados.denunciadoEm || null,
+            threadUrl: linkConversaDe(dados) || linkConversaDe(atualCasa) || '',
+            listaEm: explicito || !notas[url] || !notas[url].listaEm ? agora : notas[url].listaEm
+        }, 'interesse', explicito || !casaAtual ? Date.parse(agora) : (statusEmDe(casaAtual) || Date.parse(agora)));
         GM_setValue(CHAVE_NOTAS, notas);
         const ocultosNota = obterOcultos();
         if (ocultosNota[url]) { delete ocultosNota[url]; GM_setValue(CHAVE_OCULTOS, ocultosNota); }
-        const geladosNota = obterGelados();
-        if (geladosNota[url]) { delete geladosNota[url]; GM_setValue(CHAVE_GELADOS, geladosNota); }
-        const contatoNota = obterEmContato();
-        if (contatoNota[url]) { delete contatoNota[url]; GM_setValue(CHAVE_EM_CONTATO, contatoNota); }
         garantirImagemCache(url, dados.imagem);
         sincronizarBanco();
+        return notas[url];
     }
 
     const timersNota = {};
@@ -2538,6 +2723,28 @@
         const cls = classificarMarcaModelo(titulo, descricao || dados.observacao || atual.observacao || '');
         const origens = new Set([...(atual.origens || []), ...(dados.origens || [])]);
         const statusNovo = dados.status || atual.status || 'ativo';
+        // v0.57.41: status da casa mora em statusCasa no banco (status
+        // aqui é verificação ativo/vendido/excluído). Merge: statusEm
+        // mais novo vence; coleta sem statusCasa não mexe no guardado.
+        const statusCasaDados = dados.statusCasa || dados.status_casa ||
+            ((dados.origens || []).includes('gelado') ? 'gelada'
+                : (dados.origens || []).includes('contato') ? 'contato' : null);
+        const statusEmDadosMs = Date.parse(dados.statusEm || dados.status_em ||
+            (statusCasaDados === 'gelada' ? dados.geladoEm : statusCasaDados === 'contato' ? dados.contatoEm : '') || '') || 0;
+        const statusCasaAtual = atual.statusCasa ||
+            ((atual.origens || []).includes('gelado') ? 'gelada'
+                : (atual.origens || []).includes('contato') ? 'contato' : null);
+        const statusEmAtualMs = Date.parse(atual.statusEm ||
+            (statusCasaAtual === 'gelada' ? atual.geladoEm : statusCasaAtual === 'contato' ? atual.contatoEm : '') || '') || 0;
+        const dadosVencemStatus = !!statusCasaDados &&
+            (!statusCasaAtual || statusEmDadosMs >= statusEmAtualMs);
+        // Quem foi pra Ocultos não guarda statusCasa velho no banco.
+        const foiPraOcultos = (dados.origens || []).includes('descartado') && !statusCasaDados;
+        const statusCasaFinal = foiPraOcultos ? null
+            : dadosVencemStatus ? statusCasaDados : statusCasaAtual;
+        const statusEmFinalMs = foiPraOcultos ? 0
+            : dadosVencemStatus ? statusEmDadosMs : statusEmAtualMs;
+        const denunciadoMs = Math.max(denunciadoEmDe(dados), denunciadoEmDe(atual));
         const historico = [...new Set([...(atual.historico || []), ...(dados.historico || [])])];
         banco.itens[url] = {
             id: (String(url).match(/\/item\/(\d+)/) || [])[1] || atual.id || null,
@@ -2568,6 +2775,10 @@
             geladoEm: dados.geladoEm || atual.geladoEm || null,
             contatoMotivo: dados.contatoMotivo || atual.contatoMotivo || '',
             contatoEm: dados.contatoEm || atual.contatoEm || null,
+            statusCasa: statusCasaFinal || null,
+            statusEm: statusEmFinalMs ? new Date(statusEmFinalMs).toISOString() : null,
+            denunciadoEm: denunciadoMs ? new Date(denunciadoMs).toISOString() : null,
+            threadUrl: linkConversaDe(dados) || linkConversaDe(atual) || '',
             verificadoEm: dados.verificadoEm || atual.verificadoEm || null,
             verificacaoResultado: dados.verificacaoResultado || atual.verificacaoResultado || null
         };
@@ -2588,11 +2799,10 @@
             });
             banco.classificadorVersao = 4;
         }
-        const notas = obterNotas(), ocultos = obterOcultos(), gelados = obterGelados(), emContatoB = obterEmContato();
-        // v0.57.38 recuperação: observação vazia na lista volta da
-        // cópia do banco unificado (ex.: XR em contato do print —
-        // o texto ainda morava no banco/overlay). Limpeza explícita
-        // mais nova (observacaoApagadaEm) não ressuscita.
+        const notas = obterNotas(), ocultos = obterOcultos();
+        // v0.57.38 recuperação: observação vazia na casa volta da cópia
+        // do banco unificado; limpeza explícita mais nova não ressuscita.
+        // v0.57.39: quem caiu em GERAL volta pro grupo do banco/histórico/modelo.
         {
             const obsBanco = {};
             const copiaBanco = {};
@@ -2600,17 +2810,14 @@
                 copiaBanco[extrairAdId(u) || u] = r;
                 if (obsDeItem(r)) obsBanco[extrairAdId(u) || u] = r;
             });
-            // v0.57.39: quem caiu em GERAL pelo bug volta pro grupo
-            // certo da cópia do banco/histórico/modelo salvo.
-            [notas, ocultos, gelados, emContatoB].forEach(dict => {
+            [notas, ocultos].forEach(dict => {
                 Object.entries(dict || {}).forEach(([url, d]) => {
                     if (queryValidaDe(d)) return;
                     const rec = queryRecuperavel(d, copiaBanco[extrairAdId(url) || url]);
                     if (rec) d.query = rec;
                 });
             });
-            [[CHAVE_NOTAS, notas, 'texto'], [CHAVE_OCULTOS, ocultos, 'comentario'],
-             [CHAVE_GELADOS, gelados, 'comentario'], [CHAVE_EM_CONTATO, emContatoB, 'comentario']
+            [[CHAVE_NOTAS, notas, 'texto'], [CHAVE_OCULTOS, ocultos, 'comentario']
             ].forEach(([chave, dict, campo]) => {
                 let mudou = false;
                 Object.entries(dict || {}).forEach(([url, d]) => {
@@ -2620,6 +2827,7 @@
                     const melhor = melhorObservacao([d, copia]);
                     if (!melhor.texto) return;
                     d[campo] = melhor.texto;
+                    if (campo === 'texto') d.comentario = melhor.texto;
                     if (melhor.em) d.obsEm = new Date(melhor.em).toISOString();
                     mudou = true;
                 });
@@ -2627,42 +2835,41 @@
             });
         }
         GM_setValue(CHAVE_NOTAS, notas); GM_setValue(CHAVE_OCULTOS, ocultos);
-        GM_setValue(CHAVE_GELADOS, gelados); GM_setValue(CHAVE_EM_CONTATO, emContatoB);
-        Object.entries(notas).forEach(([url, d]) => mesclarRegistroBanco(banco, url, {
-            titulo: d.titulo, preco: d.preco, cidade: d.localizacao, status: statusDoItemLista(d),
-            origens: ['salvo'], observacao: d.texto || '', obsEm: d.obsEm || null, observacaoApagadaEm: d.observacaoApagadaEm || null, query: d.query, historico: d.historico,
-            tituloOriginal: d.tituloOriginal || '', modeloSalvo: d.modeloSalvo || '',
-            vendedor: d.vendedor, imagem: d.imagem, ultimaVezVisto: banco.itens[url] ? banco.itens[url].ultimaVezVisto : undefined
-        }));
+        Object.entries(notas).forEach(([url, d]) => {
+            const st = statusCasaDe(d);
+            mesclarRegistroBanco(banco, url, {
+                titulo: d.titulo, preco: d.preco, cidade: d.localizacao, status: statusDoItemLista(d),
+                origens: st === 'gelada' ? ['salvo', 'gelado'] : st === 'contato' ? ['salvo', 'contato'] : ['salvo'],
+                observacao: d.texto || '', obsEm: d.obsEm || null, observacaoApagadaEm: d.observacaoApagadaEm || null,
+                query: d.query, historico: d.historico,
+                tituloOriginal: d.tituloOriginal || '', modeloSalvo: d.modeloSalvo || '',
+                geladoMotivo: d.geladoMotivo || '', geladoEm: d.geladoEm || null,
+                contatoMotivo: d.contatoMotivo || '', contatoEm: d.contatoEm || null,
+                statusCasa: st, statusEm: d.statusEm || null,
+                denunciadoEm: d.denunciadoEm || null, threadUrl: linkConversaDe(d),
+                vendedor: d.vendedor, imagem: d.imagem,
+                ultimaVezVisto: banco.itens[url] ? banco.itens[url].ultimaVezVisto : undefined
+            });
+        });
         Object.entries(ocultos).forEach(([url, d]) => mesclarRegistroBanco(banco, url, {
             titulo: d.titulo, preco: d.preco, cidade: d.localizacao, status: statusDoItemLista(d),
             origens: ['descartado'], observacao: d.comentario || '', obsEm: d.obsEm || null, observacaoApagadaEm: d.observacaoApagadaEm || null, query: d.query, historico: d.historico,
             tituloOriginal: d.tituloOriginal || '', modeloSalvo: d.modeloSalvo || '',
+            denunciadoEm: d.denunciadoEm || null, threadUrl: linkConversaDe(d),
             vendedor: d.vendedor, imagem: d.imagem, ultimaVezVisto: banco.itens[url] ? banco.itens[url].ultimaVezVisto : undefined
         }));
-        Object.entries(gelados).forEach(([url, d]) => mesclarRegistroBanco(banco, url, {
-            titulo: d.titulo, preco: d.preco, cidade: d.localizacao, status: statusDoItemLista(d),
-            origens: ['gelado'], observacao: d.comentario || '', obsEm: d.obsEm || null, observacaoApagadaEm: d.observacaoApagadaEm || null, query: d.query, historico: d.historico,
-            tituloOriginal: d.tituloOriginal || '', modeloSalvo: d.modeloSalvo || '',
-            geladoMotivo: d.geladoMotivo || '', geladoEm: d.geladoEm || null,
-            vendedor: d.vendedor, imagem: d.imagem, ultimaVezVisto: banco.itens[url] ? banco.itens[url].ultimaVezVisto : undefined
-        }));
-        Object.entries(emContatoB).forEach(([url, d]) => mesclarRegistroBanco(banco, url, {
-            titulo: d.titulo, preco: d.preco, cidade: d.localizacao, status: statusDoItemLista(d),
-            origens: ['contato'], observacao: d.comentario || '', obsEm: d.obsEm || null, observacaoApagadaEm: d.observacaoApagadaEm || null, query: d.query, historico: d.historico,
-            tituloOriginal: d.tituloOriginal || '', modeloSalvo: d.modeloSalvo || '',
-            contatoMotivo: d.contatoMotivo || '', contatoEm: d.contatoEm || null,
-            vendedor: d.vendedor, imagem: d.imagem, ultimaVezVisto: banco.itens[url] ? banco.itens[url].ultimaVezVisto : undefined
-        }));
-        // Item que saiu das listas e nunca foi coletado sai do banco (exclusão permanente respeitada).
+        // Item que saiu da casa/ocultos e nunca foi coletado sai do banco.
         Object.keys(banco.itens).forEach(url => {
             const r = banco.itens[url];
-            const nasListas = notas[url] || ocultos[url] || gelados[url] || emContatoB[url];
+            const nasListas = notas[url] || ocultos[url];
             if (!nasListas) {
                 r.origens = (r.origens || []).filter(o => o === 'coletado');
                 if (r.origens.length === 0) delete banco.itens[url];
             } else {
-                r.origens = (r.origens || []).filter(o => o === 'coletado' || (o === 'salvo' && notas[url]) || (o === 'descartado' && ocultos[url]) || (o === 'gelado' && gelados[url]) || (o === 'contato' && emContatoB[url]));
+                const st = notas[url] ? statusCasaDe(notas[url]) : null;
+                r.origens = (r.origens || []).filter(o => o === 'coletado' ||
+                    (o === 'salvo' && notas[url]) || (o === 'descartado' && ocultos[url]) ||
+                    (o === 'gelado' && st === 'gelada') || (o === 'contato' && st === 'contato'));
             }
         });
         salvarBanco(banco);
@@ -2675,16 +2882,16 @@
         const reg = mesclarRegistroBanco(banco, url, { ...dados, origens: ['coletado'] });
         salvarBanco(banco);
         if (dados.status === 'vendido') {
-            const notas = obterNotas(), ocultos = obterOcultos(), geladosCol = obterGelados(), contatoCol = obterEmContato();
+            const notas = obterNotas(), ocultos = obterOcultos();
             let mudou = false;
-            [notas, ocultos, geladosCol, contatoCol].forEach(dict => {
+            [notas, ocultos].forEach(dict => {
                 if (dict[url] && !dict[url].vendido) {
                     dict[url].vendido = true; dict[url].indisponivel = true;
                     dict[url].historico = [...(dict[url].historico || []), `[${dataFormatada()}] Marcado como VENDIDO (coleta)`];
                     mudou = true;
                 }
             });
-            if (mudou) { GM_setValue(CHAVE_NOTAS, notas); GM_setValue(CHAVE_OCULTOS, ocultos); GM_setValue(CHAVE_GELADOS, geladosCol); GM_setValue(CHAVE_EM_CONTATO, contatoCol); }
+            if (mudou) { GM_setValue(CHAVE_NOTAS, notas); GM_setValue(CHAVE_OCULTOS, ocultos); }
         }
         return { reg, novo: !jaExistia };
     }
@@ -2754,6 +2961,134 @@
         baixarArquivo(`vendidos-marketplace-${dias ? dias + 'dias-' : ''}${new Date().toISOString().slice(0, 10)}.tsv`, tsv, 'text/tab-separated-values;charset=utf-8');
         return itens.length;
     }
+    // Merge de registros vindos de fora (import/sync) na casa/ocultos:
+    // status mais novo (statusEm) vence, observação vazia e query
+    // 'geral' nunca sobrescrevem (travas v0.57.38/39). Pacote antigo
+    // com listas separadas em contato/gelada funde virando status.
+    function mesclarImportadosCasaOcultos(casaCandidatos, ocultosCandidatos) {
+        let mesclados = 0;
+        const notas = obterNotas(), ocultos = obterOcultos();
+        const porIdCasa = new Map();
+        (casaCandidatos || []).forEach(c => {
+            if (!c || !c.url || !c.item) return;
+            const chave = extrairAdId(c.url) || cleanAdUrl(c.url);
+            if (!porIdCasa.has(chave)) porIdCasa.set(chave, []);
+            porIdCasa.get(chave).push({ url: cleanAdUrl(c.url), item: c.item, lista: c.lista });
+        });
+        porIdCasa.forEach(candidatos => {
+            const url = candidatos[0].url;
+            const id = extrairAdId(url);
+            const urlLocal = Object.keys(notas).find(u => u === url || (id && extrairAdId(u) === id));
+            const urlOcultoLocal = Object.keys(ocultos).find(u => u === url || (id && extrairAdId(u) === id));
+            const importado = fundirRegistrosCasa(candidatos);
+            if (!importado) return;
+            if (urlLocal) {
+                notas[urlLocal] = fundirRegistrosCasa([
+                    { url: urlLocal, item: notas[urlLocal] },
+                    { url, item: importado }
+                ]) || notas[urlLocal];
+                mesclados++;
+            } else if (urlOcultoLocal) {
+                const carimboImportado = statusEmDe(importado) || carimboMovimento(importado);
+                const carimboOculto = carimboMovimento(ocultos[urlOcultoLocal]);
+                if (statusCasaDe(importado) !== 'interesse' || carimboImportado >= carimboOculto) {
+                    notas[url] = fundirRegistrosCasa([
+                        { url, item: importado },
+                        { url: urlOcultoLocal, item: { ...ocultos[urlOcultoLocal], texto: ocultos[urlOcultoLocal].comentario }, lista: 'interesse' }
+                    ]) || importado;
+                    // O candidato do oculto não pode rebaixar o status importado.
+                    notas[url] = normalizarRegistroCasa(notas[url], statusCasaDe(importado),
+                        statusEmDe(importado) || carimboImportado);
+                    delete ocultos[urlOcultoLocal];
+                    mesclados++;
+                }
+            } else {
+                notas[url] = importado;
+                mesclados++;
+            }
+        });
+        (ocultosCandidatos || []).forEach(c => {
+            if (!c || !c.url || !c.item) return;
+            const url = cleanAdUrl(c.url);
+            const id = extrairAdId(url);
+            const urlCasa = Object.keys(notas).find(u => u === url || (id && extrairAdId(u) === id));
+            const urlOculto = Object.keys(ocultos).find(u => u === url || (id && extrairAdId(u) === id));
+            if (urlCasa) {
+                const casa = notas[urlCasa];
+                const carimboOcultoImp = carimboMovimento(c.item);
+                const carimboCasa = statusEmDe(casa) || carimboMovimento(casa);
+                if (statusCasaDe(casa) === 'interesse' && carimboOcultoImp > carimboCasa) {
+                    ocultos[url] = { ...c.item, comentario: obsDeItem(c.item) || obsDeItem(casa) };
+                    delete notas[urlCasa];
+                    mesclados++;
+                }
+                return;
+            }
+            if (urlOculto) {
+                const melhorObs = melhorObservacao([ocultos[urlOculto], c.item]);
+                ocultos[urlOculto].comentario = melhorObs.texto;
+                if (melhorObs.em) ocultos[urlOculto].obsEm = new Date(melhorObs.em).toISOString();
+                ocultos[urlOculto].historico = [...new Set([
+                    ...(ocultos[urlOculto].historico || []), ...(c.item.historico || [])])];
+                ocultos[urlOculto].query = queryValidaDe(ocultos[urlOculto], c.item) ||
+                    ocultos[urlOculto].query || 'geral';
+                if (c.item.vendido) { ocultos[urlOculto].vendido = true; ocultos[urlOculto].indisponivel = true; }
+            } else {
+                ocultos[url] = { ...c.item, comentario: obsDeItem(c.item) };
+                mesclados++;
+            }
+        });
+        GM_setValue(CHAVE_NOTAS, notas);
+        GM_setValue(CHAVE_OCULTOS, ocultos);
+        return mesclados;
+    }
+    function registroDeItemPacote(item) {
+        const d = item || {};
+        return {
+            titulo: d.titulo || '', tituloOriginal: d.titulo_original || d.tituloOriginal || '',
+            modeloSalvo: d.modelo_salvo || d.modeloSalvo || '',
+            preco: d.preco || '', localizacao: d.localizacao || '',
+            query: d.categoria || d.query || 'geral',
+            texto: d.observacao || d.texto || d.comentario || '',
+            comentario: d.observacao || d.comentario || d.texto || '',
+            obsEm: d.observacao_em || d.obsEm || null,
+            observacaoApagadaEm: d.observacao_apagada_em || d.observacaoApagadaEm || null,
+            vendedor: d.vendedor || null, imagem: d.imagem || '',
+            vendido: !!d.vendido, indisponivel: !!d.indisponivel,
+            statusPreco: d.status_preco || d.statusPreco || 'igual',
+            historico: d.historico || [],
+            geladoMotivo: d.gelado_motivo || d.geladoMotivo || '',
+            geladoEm: d.gelado_em || d.geladoEm || null,
+            contatoMotivo: d.contato_motivo || d.contatoMotivo || '',
+            contatoEm: d.contato_em || d.contatoEm || null,
+            listaEm: d.lista_em || d.listaEm || null,
+            status: d.status || null,
+            statusEm: d.status_em || d.statusEm || null,
+            denunciadoEm: d.denunciado_em || d.denunciadoEm || null,
+            threadUrl: d.conversa_url || d.thread_url || d.threadUrl || ''
+        };
+    }
+    // Receber pacote de sync/export (novo ou antigo): anuncios_salvos é
+    // a casa toda com status por item; anuncios_em_contato/gelados são
+    // subconjuntos legados — no pacote antigo, são eles que trazem o
+    // status. Tudo funde por id canônico, status mais novo vence.
+    function fundirPacoteSalvos(pacote) {
+        if (!pacote || typeof pacote !== 'object') return 0;
+        const casa = [], ocultosLista = [];
+        const juntar = (listaPacote, lista) => {
+            ((listaPacote && listaPacote.todos) || []).forEach(item => {
+                if (item && item.url) casa.push({ url: item.url, item: registroDeItemPacote(item), lista });
+            });
+        };
+        juntar(pacote.anuncios_salvos, null);
+        juntar(pacote.anuncios_em_contato, 'contato');
+        juntar(pacote.anuncios_gelados, 'gelada');
+        ((pacote.anuncios_ocultos && pacote.anuncios_ocultos.todos) || []).forEach(item => {
+            if (item && item.url) ocultosLista.push({ url: item.url, item: registroDeItemPacote(item) });
+        });
+        if (!casa.length && !ocultosLista.length) return 0;
+        return mesclarImportadosCasaOcultos(casa, ocultosLista);
+    }
     // Importação mesclando sem duplicar (export novo ou backup antigo).
     function importarBancoJson(pacote) {
         let mesclados = 0;
@@ -2762,72 +3097,21 @@
         Object.entries(itensImp).forEach(([url, r]) => { mesclarRegistroBanco(banco, url, r); mesclados++; });
         salvarBanco(banco);
         const bruto = (pacote && pacote.dados_brutos_backup) || {};
-        // Gelada e em contato primeiro (v0.57.32/34): importado tira
-        // o anúncio de Interesse/Ocultos locais, e local não
-        // ressuscita vindo de backup antigo. Gelado x contato: o
-        // movimento mais novo (geladoEm x contatoEm) vence.
-        const geladosImp = bruto[CHAVE_GELADOS] || {};
-        const geladosAtuais = obterGelados();
-        Object.entries(geladosImp).forEach(([url, d]) => {
-            if (!geladosAtuais[url]) { geladosAtuais[url] = d; mesclados++; }
-            else {
-                const mObsG = melhorObservacao([geladosAtuais[url], d]);
-                geladosAtuais[url].comentario = mObsG.texto;
-                if (mObsG.em) geladosAtuais[url].obsEm = new Date(mObsG.em).toISOString();
-                geladosAtuais[url].historico = [...new Set([...(geladosAtuais[url].historico || []), ...(d.historico || [])])];
-                if (d.vendido) { geladosAtuais[url].vendido = true; geladosAtuais[url].indisponivel = true; }
-                if (String(d.geladoEm || '') > String(geladosAtuais[url].geladoEm || '')) geladosAtuais[url].geladoEm = d.geladoEm;
-            }
-        });
-        const contatoImp = bruto[CHAVE_EM_CONTATO] || {};
-        const contatoAtuais = obterEmContato();
-        Object.entries(contatoImp).forEach(([url, d]) => {
-            if (!contatoAtuais[url]) { contatoAtuais[url] = d; mesclados++; }
-            else {
-                const mObsC = melhorObservacao([contatoAtuais[url], d]);
-                contatoAtuais[url].comentario = mObsC.texto;
-                if (mObsC.em) contatoAtuais[url].obsEm = new Date(mObsC.em).toISOString();
-                contatoAtuais[url].historico = [...new Set([...(contatoAtuais[url].historico || []), ...(d.historico || [])])];
-                if (d.vendido) { contatoAtuais[url].vendido = true; contatoAtuais[url].indisponivel = true; }
-                if (String(d.contatoEm || '') > String(contatoAtuais[url].contatoEm || '')) contatoAtuais[url].contatoEm = d.contatoEm;
-            }
-        });
-        Object.keys({ ...geladosAtuais, ...contatoAtuais }).forEach(url => {
-            const g = geladosAtuais[url], c = contatoAtuais[url];
-            if (g && c) {
-                if (String(c.contatoEm || '') > String(g.geladoEm || '')) delete geladosAtuais[url];
-                else delete contatoAtuais[url];
-            }
-        });
-        GM_setValue(CHAVE_GELADOS, geladosAtuais);
-        GM_setValue(CHAVE_EM_CONTATO, contatoAtuais);
-        [CHAVE_NOTAS, CHAVE_OCULTOS].forEach(chave => {
-            const dictLocal = GM_getValue(chave, {});
-            let mudouLocal = false;
-            Object.keys({ ...geladosAtuais, ...contatoAtuais }).forEach(url => {
-                if (dictLocal[url]) { delete dictLocal[url]; mudouLocal = true; }
-            });
-            if (mudouLocal) GM_setValue(chave, dictLocal);
-        });
-        [[CHAVE_NOTAS, bruto[CHAVE_NOTAS]], [CHAVE_OCULTOS, bruto[CHAVE_OCULTOS]]].forEach(([chave, dictImp]) => {
-            if (!dictImp) return;
-            const atual = GM_getValue(chave, {});
-            Object.entries(dictImp).forEach(([url, d]) => {
-                if (geladosAtuais[url] || contatoAtuais[url]) { delete atual[url]; return; }
-                if (!atual[url]) { atual[url] = d; mesclados++; }
-                else {
-                    const mObsI = melhorObservacao([atual[url], d]);
-                    if (chave === CHAVE_NOTAS) atual[url].texto = mObsI.texto;
-                    else atual[url].comentario = mObsI.texto;
-                    if (mObsI.em) atual[url].obsEm = new Date(mObsI.em).toISOString();
-                    atual[url].historico = [...new Set([...(atual[url].historico || []), ...(d.historico || [])])];
-                    if (d.vendido) { atual[url].vendido = true; atual[url].indisponivel = true; }
-                }
-            });
-            GM_setValue(chave, atual);
-        });
-        // Vereditos por aparelho (v0.57.16): mescla por id de registro,
-        // sem duplicar e sem apagar os que já estão aqui.
+        const temBrutoListas = [CHAVE_NOTAS, CHAVE_OCULTOS, CHAVE_GELADOS, CHAVE_EM_CONTATO]
+            .some(chave => bruto[chave] && Object.keys(bruto[chave]).length);
+        if (temBrutoListas) {
+            // Backup bruto: notas já podem trazer status; contato/gelada
+            // legados viram status na fusão. Sem anuncios_* duplicado.
+            const casa = [], ocultosLista = [];
+            Object.entries(bruto[CHAVE_NOTAS] || {}).forEach(([url, d]) => casa.push({ url, item: d, lista: null }));
+            Object.entries(bruto[CHAVE_EM_CONTATO] || {}).forEach(([url, d]) => casa.push({ url, item: d, lista: 'contato' }));
+            Object.entries(bruto[CHAVE_GELADOS] || {}).forEach(([url, d]) => casa.push({ url, item: d, lista: 'gelada' }));
+            Object.entries(bruto[CHAVE_OCULTOS] || {}).forEach(([url, d]) => ocultosLista.push({ url, item: d }));
+            mesclados += mesclarImportadosCasaOcultos(casa, ocultosLista);
+        } else {
+            mesclados += fundirPacoteSalvos(pacote);
+        }
+        // Vereditos por aparelho (v0.57.16): mescla por id de registro.
         const vereditosImp = (pacote && pacote.vereditos_aparelho) || bruto[CHAVE_VEREDITOS_APARELHO] || {};
         if (vereditosImp && typeof vereditosImp === 'object') {
             const atuais = obterVereditosAparelho();
@@ -3548,14 +3832,36 @@
     function flushColeta() {
         if (!coletaVendidos.bancoMemoria) return;
         salvarBanco(coletaVendidos.bancoMemoria);
-        // v0.57.33: dicionário em memória de antes do gelar não
-        // ressuscita o anúncio em Interesse/Ocultos no flush.
-        Object.keys(obterGelados()).forEach(url => {
-            if (coletaVendidos.notasMemoria) delete coletaVendidos.notasMemoria[url];
-            if (coletaVendidos.ocultosMemoria) delete coletaVendidos.ocultosMemoria[url];
-        });
-        if (coletaVendidos.notasMemoria) GM_setValue(CHAVE_NOTAS, coletaVendidos.notasMemoria);
-        if (coletaVendidos.ocultosMemoria) GM_setValue(CHAVE_OCULTOS, coletaVendidos.ocultosMemoria);
+        // v0.57.41: dicionário em memória de antes de um mover não
+        // desfaz status/observação/grupo atuais da casa nem ressuscita
+        // oculto que voltou pra casa (e vice-versa). Só o vendido/
+        // indisponível da coleta entra por cima do registro atual.
+        if (coletaVendidos.notasMemoria) {
+            const notasAtuais = obterNotas();
+            Object.entries(coletaVendidos.notasMemoria).forEach(([url, memoria]) => {
+                if (notasAtuais[url] && memoria.vendido && !notasAtuais[url].vendido) {
+                    notasAtuais[url].vendido = true;
+                    notasAtuais[url].indisponivel = true;
+                    notasAtuais[url].historico = [...new Set([
+                        ...(notasAtuais[url].historico || []), ...(memoria.historico || [])])];
+                }
+            });
+            GM_setValue(CHAVE_NOTAS, notasAtuais);
+        }
+        if (coletaVendidos.ocultosMemoria) {
+            const ocultosAtuais = obterOcultos();
+            const notasAtuais = obterNotas();
+            Object.entries(coletaVendidos.ocultosMemoria).forEach(([url, memoria]) => {
+                if (notasAtuais[url]) return; // voltou pra casa durante a coleta
+                if (ocultosAtuais[url] && memoria.vendido && !ocultosAtuais[url].vendido) {
+                    ocultosAtuais[url].vendido = true;
+                    ocultosAtuais[url].indisponivel = true;
+                    ocultosAtuais[url].historico = [...new Set([
+                        ...(ocultosAtuais[url].historico || []), ...(memoria.historico || [])])];
+                }
+            });
+            GM_setValue(CHAVE_OCULTOS, ocultosAtuais);
+        }
         coletaVendidos.pendentesGravar = 0;
         coletaVendidos.ultimoFlush = Date.now();
     }
@@ -3997,7 +4303,7 @@
     }
 
     function atualizarItemUnico(url, btnElement, callbackFinal = null, isOculto = false) {
-        const dicionario = isOculto === 'gelada' ? obterGelados() : (isOculto === 'contato' ? obterEmContato() : (isOculto ? obterOcultos() : obterNotas()));
+        const dicionario = isOculto === true ? obterOcultos() : obterNotas(); // casa toda (qualquer status) ou ocultos
         if (!dicionario[url]) {
             if (callbackFinal) callbackFinal(false, false, false);
             return;
@@ -4030,7 +4336,7 @@
                 return;
             }
 
-            const dictAtual = isOculto === 'gelada' ? obterGelados() : (isOculto === 'contato' ? obterEmContato() : (isOculto ? obterOcultos() : obterNotas()));
+            const dictAtual = isOculto === true ? obterOcultos() : obterNotas();
             let alterouPreco = false;
             let alterouStatus = false;
 
@@ -4089,18 +4395,12 @@
                         n.statusPreco = 'igual';
                     }
                 }
-                if (isOculto === 'gelada') {
-                    GM_setValue(CHAVE_GELADOS, dictAtual);
-                } else if (isOculto === 'contato') {
-                    GM_setValue(CHAVE_EM_CONTATO, dictAtual);
-                } else if (isOculto) {
-                    GM_setValue(CHAVE_OCULTOS, dictAtual);
-                } else {
-                    GM_setValue(CHAVE_NOTAS, dictAtual);
-                }
+                // Verificação só grava estado/preço: status da casa fica.
+                if (isOculto === true) GM_setValue(CHAVE_OCULTOS, dictAtual);
+                else GM_setValue(CHAVE_NOTAS, dictAtual);
             }
 
-            if (res.indisponivel || isOculto === 'gelada') marcarMiniaturaLimpa(url);
+            if (res.indisponivel || statusCasaDe(obterNotas()[url]) === 'gelada') marcarMiniaturaLimpa(url);
             else if (res.imagem) garantirImagemCache(url, res.imagem);
             renderizarSePossivel();
             if (callbackFinal) callbackFinal(alterouPreco, alterouStatus, false, false, false,
@@ -4131,7 +4431,7 @@
         let proximoIndex = 0;
         let concluidos = 0;
         const cont = { ativo: 0, vendido: 0, excluido: 0, nao_confirmado: 0 };
-        // v0.57.40: quebra por lista (Interesse/Em Contato/Gelada)
+        // v0.57.41: quebra por status da casa (Interesse/💬 contato/🧊 gelada)
         const listaPorUrl = opcoes.listaPorUrl || null;
         const contPorLista = {};
         const rotuloLista = { interesse: 'Interesse', contato: '💬 em contato', gelada: '🧊 gelada' };
@@ -4186,7 +4486,7 @@
                 primeira = false;
                 if (progressoLote.parar || motivoParada) break;
                 const url = urls[n];
-                const isOcultoItem = obterGelados()[url] ? 'gelada' : (obterEmContato()[url] ? 'contato' : !!obterOcultos()[url]);
+                const isOcultoItem = obterNotas()[url] ? false : !!obterOcultos()[url];
                 await new Promise(resolve => {
                     atualizarItemUnico(url, null, (foiPreco, foiStatus, erro, bloqueado, incerto, info) => {
                         concluidos++;
@@ -4277,19 +4577,11 @@
             });
     }
 
-    // v0.57.40: verificar cobre Interesse + Em Contato + Gelada —
-    // gelado também conta, pra ele saber se virou vendido/excluído.
-    // Uma lista só: dedupe pelo id canônico, gelada > em contato >
-    // interesse se alguma duplicata antiga escapar.
+    // Verificar cobre TODOS os status da casa (v0.57.40/41) — gelado
+    // também conta, pra ele saber se virou vendido/excluído; resumo
+    // quebrado por status, anúncio não troca de status sozinho.
     function atualizarSubListaInteresse() {
-        const porId = new Map();
-        const juntar = (dict, lista) => Object.keys(dict).forEach(url => {
-            porId.set(extrairAdId(url) || url, { url, lista });
-        });
-        juntar(obterNotas(), 'interesse');
-        juntar(obterEmContato(), 'contato');
-        juntar(obterGelados(), 'gelada');
-        const itens = [...porId.values()];
+        const itens = Object.entries(obterNotas()).map(([url, item]) => ({ url, lista: statusCasaDe(item) }));
         const listaPorUrl = {};
         itens.forEach(i => { listaPorUrl[i.url] = i.lista; });
         atualizarLoteLista(itens.map(i => i.url), 'btn-update-sub-interesse',
@@ -4361,10 +4653,12 @@
             if (v !== undefined) dados[k] = v;
         });
 
-        // ---- Exportação organizada (v53.2) ----
-        // Salvos = notas/interesse. Ocultos = lista de ocultos.
-        // Categoria = query da pesquisa de onde o anúncio veio.
-        function itemAnuncio(url, d, campoObs) {
+        // ---- Exportação organizada (v53.2; status na casa v0.57.41) ----
+        // anuncios_salvos = TODOS os registros da casa (Interesse),
+        // cada um com status/status_em/denunciado_em. anuncios_em_contato
+        // e anuncios_gelados seguem como subconjuntos legados (compat).
+        // Ocultos = lista separada, sem status. Categoria = query/modelo.
+        function itemAnuncio(url, d, campoObs, ehCasa) {
             d = d || {};
             const m = String(url).match(/\/item\/(\d+)/);
             return {
@@ -4389,11 +4683,15 @@
                 gelado_em: d.geladoEm || null,
                 contato_motivo: d.contatoMotivo || '',
                 contato_em: d.contatoEm || null,
+                status: ehCasa ? statusCasaDe(d) : null,
+                status_em: ehCasa ? (d.statusEm || null) : null,
+                denunciado_em: d.denunciadoEm || null,
+                conversa_url: linkConversaDe(d) || null,
                 lista_em: d.listaEm || null
             };
         }
-        function organizar(dict, campoObs) {
-            const lista = Object.entries(dict || {}).map(([url, d]) => itemAnuncio(url, d, campoObs));
+        function organizar(dict, campoObs, ehCasa) {
+            const lista = Object.entries(dict || {}).map(([url, d]) => itemAnuncio(url, d, campoObs, ehCasa));
             const porCategoria = {};
             lista.forEach(i => {
                 if (!porCategoria[i.categoria]) porCategoria[i.categoria] = [];
@@ -4406,14 +4704,12 @@
         }
         limparDuplicatasListas();
         const bancoUnificado = sincronizarBanco();
-        const geladosDict = obterGelados();
-        const contatoDict = obterEmContato();
-        const semEspeciais = (dict) => Object.fromEntries(
-            Object.entries(dict || {}).filter(([url]) => !geladosDict[url] && !contatoDict[url]));
-        const salvos = organizar(semEspeciais(obterNotas()), 'texto');
-        const ocultos = organizar(semEspeciais(obterOcultos()), 'comentario');
-        const gelados = organizar(geladosDict, 'comentario');
-        const emContato = organizar(contatoDict, 'comentario');
+        const casaDict = obterNotas();
+        const contadoresCasa = contadoresStatusCasa(casaDict);
+        const salvos = organizar(casaDict, 'texto', true);
+        const ocultos = organizar(obterOcultos(), 'comentario', false);
+        const gelados = organizar(obterGelados(), 'texto', true);
+        const emContato = organizar(obterEmContato(), 'texto', true);
 
         const agora = new Date();
         const pacote = {
@@ -4425,6 +4721,12 @@
                 total_anuncios_ocultos: ocultos.total,
                 total_anuncios_gelados: gelados.total,
                 total_anuncios_em_contato: emContato.total,
+                total_casa: contadoresCasa.todos,
+                total_status_interesse: contadoresCasa.interesse,
+                total_status_contato: contadoresCasa.contato,
+                total_status_gelada: contadoresCasa.gelada,
+                total_casa_vendidos: contadoresCasa.vendidos,
+                total_casa_excluidos: contadoresCasa.excluidos,
                 salvos_com_observacao: salvos.com_observacao.length,
                 ocultos_com_observacao: ocultos.com_observacao.length,
                 gelados_com_observacao: gelados.com_observacao.length,
@@ -5543,27 +5845,66 @@
 
     let destinosListaAtuais = [];
 
+    // v0.57.41: filtro de status da casa (Listas → Interesse) e seleção
+    // do lote. Mover troca status sem sair do grupo de modelo, sem
+    // expandir grupo; redesenho preserva scroll/grupos abertos.
+    const FILTROS_STATUS_LISTA = [
+        ['todos', 'Todos'], ['interesse', 'Interesse'],
+        ['contato', '💬 Em contato'], ['gelada', '🧊 Gelada'],
+        ['vendidos', 'Vendidos'], ['excluidos', 'Excluídos']
+    ];
+    const selecionadosLote = new Set();
+    function filtroStatusAtual() {
+        const salvo = GM_getValue(CHAVE_FILTRO_STATUS_LISTA, 'todos');
+        return FILTROS_STATUS_LISTA.some(([id]) => id === salvo) ? salvo : 'todos';
+    }
+    function atualizarBarraLote(conteudo) {
+        const span = conteudo.querySelector('#lote-status-contagem');
+        if (span) span.textContent = `${selecionadosLote.size} selecionado(s)`;
+        conteudo.querySelectorAll('.btn-lote-destino').forEach(btn => {
+            btn.disabled = selecionadosLote.size === 0;
+            btn.style.opacity = selecionadosLote.size === 0 ? '0.45' : '1';
+        });
+    }
+
     function renderizarGerenciadorLista(conteudo, isOculto = false) {
-        const dadosDict = obtainingData(isOculto ? obterOcultos() : obterNotas());
+        try { migrarStatusCasa(); } catch (e) { /* migração nunca trava a lista */ }
         const log = isOculto ? GM_getValue(CHAVE_ULTIMO_LOG_OCULTOS, null) : GM_getValue(CHAVE_ULTIMO_LOG_INTERESSE, null);
         const btnIdUpdate = isOculto ? 'btn-update-sub-ocultos' : 'btn-update-sub-interesse';
         const modoGradeEspecifico = GM_getValue(CHAVE_MODO_GRADE_ESPECIFICO, null);
         const exibindoEstaNaGrade = modoGradeEspecifico === (isOculto ? 'ocultos' : 'interesse');
+        const casaDict = obterNotas();
+        const contadores = contadoresStatusCasa(casaDict);
+        const filtro = isOculto ? 'todos' : filtroStatusAtual();
+        const filtroAglomerado = ['contato', 'gelada', 'vendidos', 'excluidos'].includes(filtro);
 
-        // v0.57.14: fonte única de feedback — o resultado da atualização
-        // já aparece na barra de notificações; aqui fica só uma linha de
-        // status discreta com o último registro, sem caixa duplicando os
-        // mesmos números. Sem registro, nada (sem ruído).
         const htmlLog = log ? `
             <div title="Última atualização desta lista" style="font-size: 10px; color: #8a8d91; padding: 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">📊 ${log.dataHora} · ${log.total} checados · ${log.excluidos} excluído(s) · ${log.vendidos} vendido(s) · ${log.alteradosPreco} preço(s) alterado(s)${log.incertos ? ` · ${log.incertos} sem confirmação` : ''}</div>
         ` : '';
+        const htmlFiltroStatus = isOculto ? '' : `
+            <div style="display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 4px;">
+                ${FILTROS_STATUS_LISTA.map(([id, rotulo]) => `
+                    <button class="btn-filtro-status" data-filtro-status="${id}" style="flex: 1 1 auto; background: ${filtro === id ? (id === 'contato' ? '#128C7E' : id === 'gelada' ? '#0369a1' : '#7c3aed') : '#3a3b3c'}; color: #fff; border: 1px solid ${filtro === id ? '#fff' : '#3e4042'}; padding: 4px 5px; font-size: 10px; font-weight: bold; border-radius: 4px; cursor: pointer; white-space: nowrap;">${rotulo} (${contadores[id]})</button>
+                `).join('')}
+            </div>
+            ${filtroAglomerado ? `
+            <div style="display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin-bottom: 4px; background: #1c1e21; border: 1px solid #3e4042; border-radius: 4px; padding: 4px;">
+                <span id="lote-status-contagem" style="font-size: 10px; color: #b0b3b8;">${selecionadosLote.size} selecionado(s)</span>
+                <span style="font-size: 10px; color: #b0b3b8;">mover selecionados pra:</span>
+                <button class="btn-lote-destino" data-destino="interesse" style="background: #7c3aed; color: #fff; border: none; padding: 3px 6px; font-size: 10px; font-weight: bold; border-radius: 4px; cursor: pointer;">Interesse</button>
+                <button class="btn-lote-destino" data-destino="contato" style="background: #128C7E; color: #fff; border: none; padding: 3px 6px; font-size: 10px; font-weight: bold; border-radius: 4px; cursor: pointer;">💬</button>
+                <button class="btn-lote-destino" data-destino="gelada" style="background: #0369a1; color: #fff; border: none; padding: 3px 6px; font-size: 10px; font-weight: bold; border-radius: 4px; cursor: pointer;">🧊</button>
+                <button class="btn-lote-destino" data-destino="ocultos" style="background: #ff9800; color: #fff; border: none; padding: 3px 6px; font-size: 10px; font-weight: bold; border-radius: 4px; cursor: pointer;">Ocultos</button>
+            </div>` : ''}
+        `;
 
         conteudo.innerHTML = `
             <div style="display: flex; gap: 4px; margin-bottom: 4px;">
-                <button id="${btnIdUpdate}" style="flex: 2; background: ${!isOculto && pedidoVerificacaoPendente ? '#b45309' : '#7c3aed'}; color: #fff; border: none; padding: 6px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer;" ${progressoLote.ativo ? 'disabled' : ''}>${isOculto ? '🔄 Atualizar Ocultos' : (pedidoVerificacaoPendente ? '📱 Verificar salvos (pedido do celular)' : '🔄 Verificar salvos')}</button>
+                <button id="${btnIdUpdate}" style="flex: 2; background: ${!isOculto && pedidoVerificacaoPendente ? '#b45309' : '#7c3aed'}; color: #fff; border: none; padding: 6px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer;" ${progressoLote.ativo ? 'disabled' : ''}>${isOculto ? '🔄 Atualizar Ocultos' : (pedidoVerificacaoPendente ? `📱 Verificar salvos (${contadores.todos}) (pedido do celular)` : `🔄 Verificar salvos (${contadores.todos})`)}</button>
                 <button id="btn-grade-${isOculto ? 'ocultos' : 'interesse'}" style="flex: 3; background: ${exibindoEstaNaGrade ? '#f57c00' : '#3a3b3c'}; color: #fff; border: 1px solid #3e4042; padding: 6px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer;" title="Exibir esta lista específica na grade principal">🖥️ ${exibindoEstaNaGrade ? 'Grade Filtrada Ativa' : 'Exibir na Grade'}</button>
             </div>
-            <button id="btn-limpar-miniaturas-${isOculto ? 'ocultos' : 'interesse'}" style="width: 100%; background: #3a3b3c; color: #e4e6eb; border: 1px solid #3e4042; padding: 6px; font-size: 11px; border-radius: 4px; cursor: pointer; margin-bottom: 4px;" title="Limpa agora o cache local e tira a foto dos cards de vendidos, excluídos e ocultos (não volta nem pela URL do Facebook). A sincronização já faz isso sozinha e também adiciona/atualiza as miniaturas do Interesse. Não apaga anúncio, observação, estado nem histórico.">🧹 Limpar miniaturas (vendidos/excluídos/ocultos/gelados)</button>
+            <button id="btn-limpar-miniaturas-${isOculto ? 'ocultos' : 'interesse'}" style="width: 100%; background: #3a3b3c; color: #e4e6eb; border: 1px solid #3e4042; padding: 6px; font-size: 11px; border-radius: 4px; cursor: pointer; margin-bottom: 4px;" title="Limpa agora o cache local e tira a foto dos cards de vendidos, excluídos, ocultos e gelados. A sincronização já faz isso sozinha. Não apaga anúncio, observação, status nem histórico.">🧹 Limpar miniaturas (vendidos/excluídos/ocultos/gelados)</button>
+            ${htmlFiltroStatus}
             ${htmlLog}
             <div id="container-grupos-sublista"></div>
         `;
@@ -5572,9 +5913,7 @@
             if (isOculto) atualizarSubListaOcultos();
             else atualizarSubListaInteresse();
         };
-
         document.getElementById(`btn-limpar-miniaturas-${isOculto ? 'ocultos' : 'interesse'}`).onclick = () => limparMiniaturasEncerrados();
-
         document.getElementById(`btn-grade-${isOculto ? 'ocultos' : 'interesse'}`).onclick = () => {
             const atual = GM_getValue(CHAVE_MODO_GRADE_ESPECIFICO, null);
             const alvo = isOculto ? 'ocultos' : 'interesse';
@@ -5583,85 +5922,82 @@
             processarAnuncios();
         };
 
-        if (dadosDict.length === 0 && Object.keys(obterGelados()).length === 0 && Object.keys(obterEmContato()).length === 0) {
-            document.getElementById('container-grupos-sublista').innerHTML = `<p style="text-align: center; color: #b0b3b8; font-size: 12px; margin-top: 15px;">Nenhum item ${isOculto ? 'ocultado' : 'de interesse'}.</p>`;
+        const containerGrupos = document.getElementById('container-grupos-sublista');
+        const urlAberta = extrairUrlAberto();
+        const entradas = obtainingData(isOculto ? obterOcultos() : casaDict);
+        destinosListaAtuais = agruparCasaPorModelo(
+            entradas.filter(e => !e.item.indisponivel), false).map(g => g.nome);
+
+        if (isOculto) {
+            if (entradas.length === 0) {
+                containerGrupos.innerHTML = '<p style="text-align: center; color: #b0b3b8; font-size: 12px; margin-top: 15px;">Nenhum item ocultado.</p>';
+                vincularEventosGeral(conteudo, isOculto);
+                return;
+            }
+            const vendidos = filtrarCasaPorStatus(entradas, 'vendidos');
+            const excluidos = filtrarCasaPorStatus(entradas, 'excluidos');
+            if (vendidos.length) renderizarGrupoDetalhes(containerGrupos, '🛑 ANÚNCIOS VENDIDOS', vendidos, '#2a1515', '#ff5252', '#b71c1c', urlAberta, isOculto);
+            if (excluidos.length) renderizarGrupoDetalhes(containerGrupos, '🗑️ EXCLUÍDOS / PAUSADOS', excluidos, '#211c1c', '#ffb74d', '#e65100', urlAberta, isOculto);
+            agruparCasaPorModelo(entradas.filter(e => !e.item.indisponivel), false).forEach(grupo => {
+                renderizarGrupoDetalhes(containerGrupos, `🔍 ${grupo.nome}`, grupo.itens, '#1c1e21', '#7c3aed', '#c62828', urlAberta, isOculto, true);
+            });
+            vincularEventosGeral(conteudo, isOculto);
             return;
         }
 
-        const containerGrupos = document.getElementById('container-grupos-sublista');
-        const urlAberta = extrairUrlAberto();
-        const grupos = {};
-        const vendidos = [];
-        const excluidos = [];
-
-        dadosDict.forEach(({ url, item }) => {
-            if (item.indisponivel) {
-                const ehVendido = item.vendido === true || (item.historico && item.historico.some(h => h.includes('VENDIDO')));
-                if (ehVendido) vendidos.push({ url, item });
-                else excluidos.push({ url, item });
-            } else {
-                const q = (item.query && item.query.trim() !== '') ? item.query.toUpperCase() : 'GERAL';
-                if (!grupos[q]) grupos[q] = [];
-                grupos[q].push({ url, item });
+        if (entradas.length === 0) {
+            containerGrupos.innerHTML = '<p style="text-align: center; color: #b0b3b8; font-size: 12px; margin-top: 15px;">Nenhum item de interesse.</p>';
+            vincularEventosGeral(conteudo, isOculto);
+            return;
+        }
+        const opcoesCard = { filtroStatus: filtro, mostrarCheckbox: filtroAglomerado };
+        if (filtroAglomerado) {
+            // Aglomerado de todos os modelos, agrupado por modelo dentro,
+            // statusEm mais antigo primeiro.
+            const filtradas = filtrarCasaPorStatus(entradas, filtro);
+            if (!filtradas.length) {
+                containerGrupos.innerHTML = `<p style="text-align: center; color: #b0b3b8; font-size: 12px; margin-top: 15px;">Nenhum anúncio neste filtro.</p>`;
             }
-        });
-
-        destinosListaAtuais = Object.keys(grupos);
-        vendidos.sort((a, b) => obterUltimaModificacaoTimestamp(b.item) - obterUltimaModificacaoTimestamp(a.item));
-        excluidos.sort((a, b) => obterUltimaModificacaoTimestamp(b.item) - obterUltimaModificacaoTimestamp(a.item));
-        Object.keys(grupos).forEach(q => grupos[q].sort((a, b) => obterCriacaoTimestamp(b.item) - obterCriacaoTimestamp(a.item)));
-
-        if (vendidos.length > 0) {
-            renderizarGrupoDetalhes(containerGrupos, '🛑 ANÚNCIOS VENDIDOS', vendidos, '#2a1515', '#ff5252', '#b71c1c', urlAberta, isOculto);
+            const corFiltro = filtro === 'contato' ? '#25D366' : filtro === 'gelada' ? '#7dd3fc'
+                : filtro === 'vendidos' ? '#ff5252' : '#ffb74d';
+            const bgFiltro = filtro === 'contato' ? '#0b2e1f' : filtro === 'gelada' ? '#10222e' : '#1c1e21';
+            agruparCasaPorModelo(filtradas, true).forEach(grupo => {
+                renderizarGrupoDetalhes(containerGrupos, `🔍 ${grupo.nome}`, grupo.itens,
+                    bgFiltro, corFiltro, '#c62828', urlAberta, isOculto, false, null, opcoesCard);
+            });
+        } else {
+            // Todos/Interesse: grupos por modelo como hoje (GERAL genuíno
+            // por último), vendidos/excluídos nos grupos próprios no topo,
+            // tag de status visível no card.
+            const noFiltro = (e) => filtro === 'todos' || statusCasaDe(e.item) === 'interesse';
+            const vendidos = filtrarCasaPorStatus(entradas, 'vendidos').filter(noFiltro);
+            const excluidos = filtrarCasaPorStatus(entradas, 'excluidos').filter(noFiltro);
+            if (vendidos.length) renderizarGrupoDetalhes(containerGrupos, '🛑 ANÚNCIOS VENDIDOS', vendidos, '#2a1515', '#ff5252', '#b71c1c', urlAberta, isOculto, false, null, opcoesCard);
+            if (excluidos.length) renderizarGrupoDetalhes(containerGrupos, '🗑️ EXCLUÍDOS / PAUSADOS', excluidos, '#211c1c', '#ffb74d', '#e65100', urlAberta, isOculto, false, null, opcoesCard);
+            agruparCasaPorModelo(entradas.filter(e => !e.item.indisponivel && noFiltro(e)), false).forEach(grupo => {
+                renderizarGrupoDetalhes(containerGrupos, `🔍 ${grupo.nome}`, grupo.itens, '#1c1e21', '#7c3aed', '#c62828', urlAberta, isOculto, true, null, opcoesCard);
+            });
         }
-        if (excluidos.length > 0) {
-            renderizarGrupoDetalhes(containerGrupos, '🗑️ EXCLUÍDOS / PAUSADOS', excluidos, '#211c1c', '#ffb74d', '#e65100', urlAberta, isOculto);
-        }
-        // v0.57.34: em contato (verde WhatsApp) entre excluídos e
-        // gelada, nas duas sub-abas (é uma lista só).
-        const contatoLista = Object.entries(obterEmContato())
-            .map(([url, item]) => ({ url, item }))
-            .sort((a, b) => String(b.item.contatoEm || '').localeCompare(String(a.item.contatoEm || '')));
-        if (contatoLista.length > 0) {
-            renderizarGrupoDetalhes(containerGrupos, '💬 EM CONTATO — esperando resposta', contatoLista, '#0b2e1f', '#25D366', '#128C7E', urlAberta, isOculto, false, 'contato');
-        }
-        // v0.57.32: lista gelada logo abaixo de vendidos/excluídos,
-        // nas duas sub-abas (é uma lista só, não duas).
-        const geladosLista = Object.entries(obterGelados())
-            .map(([url, item]) => ({ url, item }))
-            .sort((a, b) => String(b.item.geladoEm || '').localeCompare(String(a.item.geladoEm || '')));
-        if (geladosLista.length > 0) {
-            renderizarGrupoDetalhes(containerGrupos, '🧊 GELADA — não responde / denunciado', geladosLista, '#10222e', '#7dd3fc', '#0369a1', urlAberta, isOculto, false, 'gelada');
-        }
-        Object.keys(grupos).forEach(nomeGrupo => {
-            renderizarGrupoDetalhes(containerGrupos, `🔍 ${nomeGrupo}`, grupos[nomeGrupo], '#1c1e21', '#7c3aed', '#c62828', urlAberta, isOculto, true);
-        });
-
         vincularEventosGeral(conteudo, isOculto);
+        atualizarBarraLote(conteudo);
     }
 
-    function renderizarGrupoDetalhes(containerPai, nomeGrupo, itens, bgCor, corTexto, corBtnExcluir, urlAberta, isOculto, permiteRenomear = false, listaGrupo = null) {
+    function renderizarGrupoDetalhes(containerPai, nomeGrupo, itens, bgCor, corTexto, corBtnExcluir, urlAberta, isOculto, permiteRenomear = false, listaGrupo = null, opcoesCard = null) {
         const lista = listaGrupo || (isOculto ? 'ocultos' : 'interesse');
         const grupoDiv = document.createElement('details');
         grupoDiv.style.cssText = `background: ${bgCor}; border-radius: 6px; border: 1px solid ${corTexto}; padding: 4px; margin-bottom: 6px;`;
-        // v0.57.26: grupo que o Pedro abriu continua aberto após
-        // redesenho da lista (antes fechava e a rolagem colapsava).
-        const chaveGrupo = `${lista}|${nomeGrupo}`;
+        const chaveGrupo = `${lista}|${(opcoesCard && opcoesCard.filtroStatus) || ''}|${nomeGrupo}`;
         grupoDiv.open = gruposAbertos.has(chaveGrupo);
         grupoDiv.addEventListener('toggle', () => {
             if (grupoDiv.open) gruposAbertos.add(chaveGrupo);
             else gruposAbertos.delete(chaveGrupo);
         });
-
         const summary = document.createElement('summary');
         summary.style.cssText = `font-size: 11px; font-weight: bold; color: ${corTexto}; cursor: pointer; padding: 4px; outline: none; user-select: none; display: flex; justify-content: space-between; align-items: center;`;
-
         const spanNome = document.createElement('span');
         spanNome.innerText = `${nomeGrupo} (${itens.length})`;
-
         const divBotoesGrupo = document.createElement('div');
         divBotoesGrupo.style.cssText = 'display: flex; gap: 4px; align-items: center;';
-
         const btnExcluirTudo = document.createElement('button');
         btnExcluirTudo.innerText = '🗑️ Excluir tudo';
         btnEditarnovoEstilo(btnExcluirTudo);
@@ -5670,9 +6006,10 @@
             e.preventDefault();
             e.stopPropagation();
             if (confirm(`Excluir permanentemente todos os ${itens.length} itens de "${nomeGrupo}"?`)) {
-                const dict = lista === 'gelada' ? obterGelados() : (lista === 'contato' ? obterEmContato() : (isOculto ? obterOcultos() : obterNotas()));
+                const dict = isOculto ? obterOcultos() : obterNotas();
                 itens.forEach(({ url }) => delete dict[url]);
-                GM_setValue(lista === 'gelada' ? CHAVE_GELADOS : (lista === 'contato' ? CHAVE_EM_CONTATO : (isOculto ? CHAVE_OCULTOS : CHAVE_NOTAS)), dict);
+                GM_setValue(isOculto ? CHAVE_OCULTOS : CHAVE_NOTAS, dict);
+                itens.forEach(({ url }) => selecionadosLote.delete(url));
                 sincronizarBanco();
                 notificar(`Excluídos ${itens.length} itens de "${nomeGrupo}".`, 'info');
                 renderizarConteudoJanela();
@@ -5680,7 +6017,6 @@
             }
         };
         divBotoesGrupo.appendChild(btnExcluirTudo);
-
         if (permiteRenomear) {
             const btnRenomear = document.createElement('button');
             btnRenomear.innerText = '✏️';
@@ -5697,19 +6033,18 @@
                         if (dict[url]) dict[url].query = novoNome.trim().toLowerCase();
                     });
                     GM_setValue(isOculto ? CHAVE_OCULTOS : CHAVE_NOTAS, dict);
+                    sincronizarBanco();
                     renderizarConteudoJanela();
                 }
             };
             divBotoesGrupo.appendChild(btnRenomear);
         }
-
         summary.appendChild(spanNome);
         summary.appendChild(divBotoesGrupo);
         grupoDiv.appendChild(summary);
-
         const listaContainer = document.createElement('div');
         listaContainer.style.cssText = 'display: flex; flex-direction: column; gap: 6px; margin-top: 6px;';
-        itens.forEach(({ url, item }) => renderizarCardItemGeral(url, item, urlAberta, listaContainer, isOculto, lista));
+        itens.forEach(({ url, item }) => renderizarCardItemGeral(url, item, urlAberta, listaContainer, isOculto, lista, opcoesCard));
         grupoDiv.appendChild(listaContainer);
         containerPai.appendChild(grupoDiv);
     }
@@ -5718,31 +6053,35 @@
         btn.style.cssText = 'background: #3a3b3c; color: #fff; border: none; padding: 2px 6px; border-radius: 3px; font-size: 9px; cursor: pointer;';
     }
 
-    function renderizarCardItemGeral(url, item, urlAberta, container, isOculto = false, listaCard = null) {
-        const lista = listaCard || (isOculto ? 'ocultos' : 'interesse');
-        const ehGelado = lista === 'gelada';
-        const ehContato = lista === 'contato';
+    function renderizarCardItemGeral(url, item, urlAberta, container, isOculto = false, listaCard = null, opcoesCard = null) {
+        const status = isOculto ? null : statusCasaDe(item);
+        const lista = isOculto ? 'ocultos' : status;
+        const ehGelado = status === 'gelada';
+        const ehContato = status === 'contato';
+        const filtroStatus = (opcoesCard && opcoesCard.filtroStatus) || 'todos';
         const estaAbertoAgora = urlAberta === url;
-        const ehVendido = item.vendido === true || (item.historico && item.historico.some(h => h.includes('VENDIDO')));
-        const tagTexto = ehVendido ? '[VENDIDO]' : '[EXCLUÍDO / PAUSADOS]';
+        const ehVendido = item.vendido === true || (item.historico && item.historico.some(h => String(h).includes('VENDIDO')));
         const tagCor = ehVendido ? '#e53935' : '#ff9800';
-        const statusTag = item.indisponivel ? `<span style="background: ${tagCor}; color: #fff; font-size: 9px; padding: 1px 4px; border-radius: 3px; font-weight: bold; display: inline-block; margin-bottom: 2px;">${tagTexto}</span>` : '';
+        const statusTag = item.indisponivel ? `<span style="background: ${tagCor}; color: #fff; font-size: 9px; padding: 1px 4px; border-radius: 3px; font-weight: bold; display: inline-block; margin-bottom: 2px;">${ehVendido ? '🛑 VENDIDO' : '🗑️ EXCLUÍDO'}</span>` : '';
         const abertoTag = estaAbertoAgora ? `<span style="background: #0084ff; color: #fff; font-size: 9px; padding: 1px 4px; border-radius: 3px; font-weight: bold; display: inline-block; margin-bottom: 2px; margin-right: 4px;">[ABERTO AGORA]</span>` : '';
-
+        const desde = dataCurtaStatus(item.statusEm || (ehContato ? item.contatoEm : ehGelado ? item.geladoEm : null));
+        const dias = diasSemResposta(item);
+        const diasHtml = (['contato', 'gelada', 'vendidos', 'excluidos'].includes(filtroStatus) && dias !== null)
+            ? `<span style="background: #3a3b3c; color: #e4e6eb; font-size: 9px; padding: 1px 4px; border-radius: 3px; font-weight: bold; display: inline-block; margin-bottom: 2px;">${dias === 0 ? 'hoje' : `há ${dias} dia${dias === 1 ? '' : 's'}`}</span>` : '';
+        const tagStatusCasa = ehContato
+            ? `<span style="background: #25D366; color: #052e16; font-size: 9px; padding: 1px 4px; border-radius: 3px; font-weight: bold; display: inline-block; margin-bottom: 2px;">💬 EM CONTATO${desde ? ' · desde ' + esc(desde) : ''}</span>`
+            : ehGelado
+                ? `<span style="background: #bae6fd; color: #075985; font-size: 9px; padding: 1px 4px; border-radius: 3px; font-weight: bold; display: inline-block; margin-bottom: 2px;">🧊 GELADA${desde ? ' · desde ' + esc(desde) : ''}${item.geladoMotivo ? ' · ' + esc(item.geladoMotivo) : ''}</span>`
+                : '';
         let indicadorPreco = '<span style="color: #b0b3b8;" title="Preço manteve-se">⚪</span>';
-        if (item.statusPreco === 'subiu') {
-            indicadorPreco = '<span style="color: #e53935; font-weight: bold;" title="Preço subiu">🔺</span>';
-        } else if (item.statusPreco === 'baixou') {
-            indicadorPreco = '<span style="color: #31a24c; font-weight: bold;" title="Preço baixou">▼</span>';
-        }
-
+        if (item.statusPreco === 'subiu') indicadorPreco = '<span style="color: #e53935; font-weight: bold;" title="Preço subiu">🔺</span>';
+        else if (item.statusPreco === 'baixou') indicadorPreco = '<span style="color: #31a24c; font-weight: bold;" title="Preço baixou">▼</span>';
         let vendedorHtml = '';
         if (item.vendedor && item.vendedor.nome) {
             const fotoVendedor = item.vendedor.foto ? `<img src="${esc(item.vendedor.foto)}" style="width:16px;height:16px;border-radius:50%;object-fit:cover;">` : '👤';
             const perfilVendedor = item.vendedor.perfil ? `<a href="${esc(item.vendedor.perfil)}" target="_blank" rel="noopener" style="color: #b0b3b8; text-decoration: none;" title="Ver perfil do vendedor">${esc(item.vendedor.nome)}</a>` : `<span>${esc(item.vendedor.nome)}</span>`;
             vendedorHtml = `<div style="display: flex; align-items: center; gap: 4px; font-size: 10px; margin-top: 2px;">${fotoVendedor} ${perfilVendedor}</div>`;
         }
-
         let histHtml = '';
         if (item.historico && item.historico.length > 0) {
             histHtml = `
@@ -5751,49 +6090,55 @@
                     <div style="display: flex; flex-direction: column; gap: 2px; margin-top: 2px; padding-left: 4px; border-left: 2px solid #3e4042;">
                         ${item.historico.map(h => `<span>${esc(h)}</span>`).join('')}
                     </div>
-                </details>
-            `;
+                </details>`;
         }
-
         const localizacaoHtml = item.localizacao ? `<span style="color: #b0b3b8; font-size: 10px; display: block;">📍 ${esc(item.localizacao)}</span>` : '';
-        const valorNotaTexto = (isOculto || ehGelado || ehContato) ? (item.comentario || '') : (item.texto || '');
+        const valorNotaTexto = isOculto ? (item.comentario || '') : obsDeItem(item);
         const chaveListaAtual = ((item.query || '').trim().toUpperCase()) || 'GERAL';
         const destinosMover = destinosListaAtuais.filter(n => n !== chaveListaAtual);
-        const moverHtml = (!ehGelado && !ehContato && destinosMover.length) ? `<select class="sel-mover-para" data-url="${esc(url)}" data-isoculto="${isOculto ? '1' : '0'}" title="Mover para outra lista" style="width: 100%; background: #3a3b3c; border: 1px solid #3e4042; border-radius: 3px; color: #fff; font-size: 10px; padding: 2px; margin-top: 3px; box-sizing: border-box; cursor: pointer;">
+        const moverHtml = destinosMover.length ? `<select class="sel-mover-para" data-url="${esc(url)}" data-isoculto="${isOculto ? '1' : '0'}" title="Mover para outro grupo de modelo" style="width: 100%; background: #3a3b3c; border: 1px solid #3e4042; border-radius: 3px; color: #fff; font-size: 10px; padding: 2px; margin-top: 3px; box-sizing: border-box; cursor: pointer;">
                     <option value="">📂 Mover para...</option>
                     ${destinosMover.map(n => `<option value="${esc(n.toLowerCase())}">${esc(n)}</option>`).join('')}
                 </select>` : '';
-
-        const btnContato = `<button class="btn-contato-item" data-url="${esc(url)}" title="Mover pra lista em contato (esperando resposta)" style="background: #128C7E; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">💬</button>`;
-        const btnGelar = `<button class="btn-gelar-item" data-url="${esc(url)}" title="Mover pra lista gelada (não responde / denunciado)" style="background: #0369a1; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">🧊</button>`;
-        let botoesAcao = ehContato ? `
-            <button class="btn-contato-interesse" data-url="${esc(url)}" title="Voltar pra Interesse" style="background: #7c3aed; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">↩️</button>
-            <button class="btn-contato-ocultos" data-url="${esc(url)}" title="Mover pra Ocultos" style="background: #ff9800; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">✕</button>
-            ${btnGelar}
-            <button class="btn-excluir-permanente" data-url="${esc(url)}" data-lista="contato" title="Excluir" style="background: #e53935; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">🗑️</button>
-        ` : ehGelado ? `
-            <button class="btn-descongelar-interesse" data-url="${esc(url)}" title="Voltar pra Interesse" style="background: #7c3aed; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">↩️</button>
-            <button class="btn-descongelar-ocultos" data-url="${esc(url)}" title="Mover pra Ocultos" style="background: #ff9800; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">✕</button>
-            ${btnContato}
-            <button class="btn-excluir-permanente" data-url="${esc(url)}" data-lista="gelada" title="Excluir" style="background: #e53935; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">🗑️</button>
-        ` : isOculto ? `
-            <button class="btn-restaurar-item" data-url="${esc(url)}" title="Restaurar para Interesses" style="background: #7c3aed; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">↩️</button>
-            ${btnContato}
-            ${btnGelar}
-            <button class="btn-excluir-permanente" data-url="${esc(url)}" data-isoculto="1" title="Excluir" style="background: #e53935; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">🗑️</button>
-        ` : `
-            ${btnContato}
-            ${btnGelar}
-            <button class="btn-ocultar-item" data-url="${esc(url)}" title="Ocultar Anúncio" style="background: #ff9800; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">✕</button>
-            <button class="btn-excluir-permanente" data-url="${esc(url)}" data-isoculto="0" title="Excluir" style="background: #e53935; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">🗑️</button>
-        `;
-
+        // Fila de denúncia só no filtro Gelada: marcar manual, sem
+        // denúncia automática; link do anúncio e da conversa (se houver).
+        let denunciaHtml = '';
+        if (filtroStatus === 'gelada' && ehGelado) {
+            const conversa = linkConversaDe(item);
+            denunciaHtml = `<div style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 3px;">
+                ${item.denunciadoEm
+                    ? `<span style="background: #7f1d1d; color: #fecaca; font-size: 9px; padding: 1px 4px; border-radius: 3px; font-weight: bold;">🚩 denunciado ${esc(dataCurtaStatus(item.denunciadoEm))}</span>`
+                    : `<button class="btn-marcar-denunciado" data-url="${esc(url)}" title="Marcar como denunciado (a denúncia é feita por ti no Facebook)" style="background: #7f1d1d; color: #fff; border: none; padding: 3px 6px; border-radius: 4px; cursor: pointer; font-size: 10px; font-weight: bold;">🚩 marcar denunciado</button>`}
+                <a href="${esc(url)}" target="_blank" rel="noopener" style="color: #7dd3fc; font-size: 10px; text-decoration: none;">🔗 abrir anúncio</a>
+                ${conversa ? `<a href="${esc(conversa)}" target="_blank" rel="noopener" style="color: #25D366; font-size: 10px; text-decoration: none;">💬 conversa</a>` : ''}
+            </div>`;
+        }
+        const btnContato = `<button class="btn-contato-item" data-url="${esc(url)}" title="Status em contato (esperando resposta)" style="background: #128C7E; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">💬</button>`;
+        const btnGelar = `<button class="btn-gelar-item" data-url="${esc(url)}" title="Status gelada (não responde / denunciado)" style="background: #0369a1; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">🧊</button>`;
+        const btnVoltar = `<button class="btn-voltar-interesse" data-url="${esc(url)}" title="Voltar pra Interesse (status livre)" style="background: #7c3aed; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">↩️</button>`;
+        const btnOcultar = `<button class="btn-ocultar-item" data-url="${esc(url)}" title="Ocultar Anúncio" style="background: #ff9800; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">✕</button>`;
+        const btnExcluir = `<button class="btn-excluir-permanente" data-url="${esc(url)}" data-isoculto="${isOculto ? '1' : '0'}" data-lista="${lista}" title="Excluir" style="background: #e53935; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">🗑️</button>`;
+        let botoesAcao;
+        if (isOculto) {
+            botoesAcao = `
+            <button class="btn-restaurar-item" data-url="${esc(url)}" title="Restaurar para Interesse" style="background: #7c3aed; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">↩️</button>
+            ${btnContato}${btnGelar}${btnExcluir}`;
+        } else if (ehContato) {
+            botoesAcao = `${btnVoltar}${btnGelar}${btnOcultar}${btnExcluir}`;
+        } else if (ehGelado) {
+            botoesAcao = `${btnVoltar}${btnContato}${btnOcultar}${btnExcluir}`;
+        } else {
+            botoesAcao = `${btnContato}${btnGelar}${btnOcultar}${btnExcluir}`;
+        }
+        const checkboxHtml = (opcoesCard && opcoesCard.mostrarCheckbox)
+            ? `<input type="checkbox" class="chk-lote-status" data-url="${esc(url)}" ${selecionadosLote.has(url) ? 'checked' : ''} title="Selecionar pra ação em lote" style="margin-top: 4px; cursor: pointer;">`
+            : '';
         const div = document.createElement('div');
-        div.style.cssText = `display: flex; gap: 8px; padding: 6px; background: ${estaAbertoAgora ? '#182d4b' : '#242526'}; border-radius: 4px; border: 1px solid ${estaAbertoAgora ? '#0084ff' : (ehContato ? '#25D366' : (item.indisponivel ? tagCor : '#3e4042'))}; align-items: flex-start;`;
+        div.style.cssText = `display: flex; gap: 8px; padding: 6px; background: ${estaAbertoAgora ? '#182d4b' : '#242526'}; border-radius: 4px; border: 1px solid ${estaAbertoAgora ? '#0084ff' : (ehContato ? '#25D366' : (ehGelado ? '#7dd3fc' : (item.indisponivel ? tagCor : '#3e4042')))}; align-items: flex-start;`;
         div.innerHTML = `
-            <div style="margin-top: 2px; flex-shrink: 0;">${htmlImagem(url, item, 40)}</div>
+            <div style="margin-top: 2px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center;">${htmlImagem(url, item, 40)}${checkboxHtml}</div>
             <div style="flex-grow: 1; overflow: hidden;">
-                <div>${abertoTag}${statusTag}${ehGelado ? `<span style="background: #0369a1; color: #fff; font-size: 9px; padding: 1px 4px; border-radius: 3px; font-weight: bold; display: inline-block; margin-bottom: 2px;">🧊 GELADO${item.geladoMotivo ? ' · ' + esc(item.geladoMotivo) : ''}</span>` : ''}${ehContato ? `<span style="background: #128C7E; color: #fff; font-size: 9px; padding: 1px 4px; border-radius: 3px; font-weight: bold; display: inline-block; margin-bottom: 2px;">💬 EM CONTATO${item.contatoEm ? ' · desde ' + esc(new Date(item.contatoEm).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })) : ''}</span>` : ''}</div>
+                <div>${abertoTag}${statusTag}${tagStatusCasa}${diasHtml}</div>
                 <div style="display: flex; align-items: center; gap: 4px;">
                     <a href="${esc(url)}" target="_blank" rel="noopener" style="color: #a78bfa; text-decoration: none; font-weight: bold; font-size: 12px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-grow: 1;" title="${esc(item.titulo || 'Anúncio')}">${esc(item.titulo || 'Anúncio')}</a>
                     <button class="btn-editar-titulo-item" data-url="${esc(url)}" data-isoculto="${isOculto ? '1' : '0'}" data-lista="${lista}" style="background: none; border: none; cursor: pointer; font-size: 11px;" title="Editar Título">✏️</button>
@@ -5804,8 +6149,9 @@
                 </div>
                 ${localizacaoHtml}
                 ${vendedorHtml}
-                <input type="text" class="edit-nota-item" data-url="${esc(url)}" data-isoculto="${isOculto ? '1' : '0'}" data-lista="${lista}" value="${esc(valorNotaTexto)}" placeholder="${(isOculto || ehGelado || ehContato) ? 'Motivo...' : 'Anotação...'}" style="width: 100%; background: #1c1e21; border: 1px solid #3e4042; border-radius: 3px; color: #fff; font-size: 11px; padding: 2px 4px; outline: none; box-sizing: border-box; margin-top: 2px;">
+                <input type="text" class="edit-nota-item" data-url="${esc(url)}" data-isoculto="${isOculto ? '1' : '0'}" data-lista="${lista}" value="${esc(valorNotaTexto)}" placeholder="${isOculto ? 'Motivo...' : 'Anotação...'}" style="width: 100%; background: #1c1e21; border: 1px solid #3e4042; border-radius: 3px; color: #fff; font-size: 11px; padding: 2px 4px; outline: none; box-sizing: border-box; margin-top: 2px;">
                 ${moverHtml}
+                ${denunciaHtml}
                 ${histHtml}
             </div>
             <div style="display: flex; flex-direction: column; gap: 4px; flex-shrink: 0;">
@@ -5817,75 +6163,88 @@
     }
 
     function vincularEventosGeral(conteudo, isOculto = false) {
+        conteudo.querySelectorAll('.btn-filtro-status').forEach(btn => {
+            btn.onclick = () => {
+                GM_setValue(CHAVE_FILTRO_STATUS_LISTA, btn.getAttribute('data-filtro-status'));
+                selecionadosLote.clear();
+                renderizarConteudoJanela();
+            };
+        });
+        conteudo.querySelectorAll('.chk-lote-status').forEach(chk => {
+            chk.onchange = () => {
+                const url = chk.getAttribute('data-url');
+                if (chk.checked) selecionadosLote.add(url);
+                else selecionadosLote.delete(url);
+                atualizarBarraLote(conteudo);
+            };
+        });
+        conteudo.querySelectorAll('.btn-lote-destino').forEach(btn => {
+            btn.onclick = () => {
+                const destino = btn.getAttribute('data-destino');
+                const aplicados = confirmarEAplicarLote([...selecionadosLote], destino);
+                if (!aplicados) return;
+                selecionadosLote.clear();
+                notificar(`${aplicados} anúncio(s) movido(s) pra ${ROTULO_DESTINO_LOTE[destino] || destino}.`, 'sucesso');
+                redesenharAposGelada();
+                processarAnuncios();
+            };
+        });
+        conteudo.querySelectorAll('.btn-marcar-denunciado').forEach(btn => {
+            btn.onclick = (e) => {
+                const url = e.currentTarget.getAttribute('data-url');
+                const item = marcarDenunciado(url);
+                notificar(`🚩 Marcado como denunciado: ${(item && item.titulo) || 'sem título'}`, 'sucesso');
+                redesenharAposGelada();
+            };
+        });
         conteudo.querySelectorAll('.btn-atualizar-item-unico').forEach(btn => {
             btn.onclick = (e) => {
                 const targetUrl = e.currentTarget.getAttribute('data-url');
-                const listaBtn = e.currentTarget.getAttribute('data-lista');
-                const targetIsOculto = (listaBtn === 'gelada' || listaBtn === 'contato') ? listaBtn : e.currentTarget.getAttribute('data-isoculto') === '1';
+                const targetIsOculto = e.currentTarget.getAttribute('data-lista') === 'ocultos';
                 atualizarItemUnico(targetUrl, e.currentTarget, null, targetIsOculto);
             };
         });
-
         conteudo.querySelectorAll('.btn-editar-titulo-item').forEach(btn => {
             btn.onclick = (e) => {
                 const url = e.currentTarget.getAttribute('data-url');
-                const listaBtn = e.currentTarget.getAttribute('data-lista');
                 const targetIsOculto = e.currentTarget.getAttribute('data-isoculto') === '1';
-                const dict = listaBtn === 'gelada' ? obterGelados() : (listaBtn === 'contato' ? obterEmContato() : (targetIsOculto ? obterOcultos() : obterNotas()));
+                const dict = targetIsOculto ? obterOcultos() : obterNotas();
                 const item = dict[url];
                 if (item) {
                     const novoTitulo = prompt('Editar título do anúncio:', item.titulo || '');
                     if (novoTitulo !== null) {
                         item.titulo = novoTitulo.trim() !== '' ? novoTitulo.trim() : 'Anúncio sem título';
-                        item.modeloSalvo = ''; // título editado à mão manda
-                        GM_setValue(listaBtn === 'gelada' ? CHAVE_GELADOS : (listaBtn === 'contato' ? CHAVE_EM_CONTATO : (targetIsOculto ? CHAVE_OCULTOS : CHAVE_NOTAS)), dict);
+                        item.modeloSalvo = '';
+                        GM_setValue(targetIsOculto ? CHAVE_OCULTOS : CHAVE_NOTAS, dict);
+                        sincronizarBanco();
                         renderizarConteudoJanela();
                     }
                 }
             };
         });
-
         conteudo.querySelectorAll('.edit-nota-item').forEach(input => {
             ['keydown', 'keyup', 'keypress'].forEach(ev => input.addEventListener(ev, e => e.stopPropagation()));
             const url = input.getAttribute('data-url');
             const targetIsOculto = input.getAttribute('data-isoculto') === '1';
-            const listaInput = input.getAttribute('data-lista');
-
             input.addEventListener('input', () => {
-                if (listaInput === 'gelada' || listaInput === 'contato') {
-                    const dict = listaInput === 'gelada' ? obterGelados() : obterEmContato();
-                    if (dict[url]) {
-                        dict[url].comentario = input.value;
-                        dict[url].obsEm = new Date().toISOString();
-                        dict[url].observacaoApagadaEm = input.value.trim() ? null : new Date().toISOString();
-                        GM_setValue(listaInput === 'gelada' ? CHAVE_GELADOS : CHAVE_EM_CONTATO, dict);
-                    }
-                } else if (targetIsOculto) {
-                    const dict = obterOcultos();
-                    if (dict[url]) {
-                        dict[url].comentario = input.value;
-                        dict[url].obsEm = new Date().toISOString();
-                        dict[url].observacaoApagadaEm = input.value.trim() ? null : new Date().toISOString();
-                        GM_setValue(CHAVE_OCULTOS, dict);
-                    }
-                } else {
-                    salvarNotaDebounced(url, () => input.value, () => obterNotas()[url] || {},
-                        350, { explicita: true, apagarObservacao: !input.value.trim() });
-                }
+                // Edição explícita no campo: grava direto preservando
+                // status/grupo (limpar o campo é limpeza explícita).
+                const dict = targetIsOculto ? obterOcultos() : obterNotas();
+                if (!dict[url]) return;
+                if (targetIsOculto) dict[url].comentario = input.value;
+                else { dict[url].texto = input.value; dict[url].comentario = input.value; }
+                dict[url].obsEm = new Date().toISOString();
+                dict[url].observacaoApagadaEm = input.value.trim() ? null : new Date().toISOString();
+                GM_setValue(targetIsOculto ? CHAVE_OCULTOS : CHAVE_NOTAS, dict);
+                clearTimeout(timersNota[url]);
+                timersNota[url] = setTimeout(() => { sincronizarBanco(); processarAnuncios(); }, 350);
             });
-
-            if (!targetIsOculto && listaInput !== 'gelada' && listaInput !== 'contato') {
-                input.addEventListener('change', () => {
-                    clearTimeout(timersNota[url]);
-                    const dados = obterNotas()[url] || {};
-                    salvarNota(url, input.value, dados,
-                        { explicita: true, apagarObservacao: !input.value.trim() });
-                    processarAnuncios();
-                    if (!input.value.trim()) renderizarConteudoJanela();
-                });
-            }
+            input.addEventListener('change', () => {
+                clearTimeout(timersNota[url]);
+                sincronizarBanco();
+                processarAnuncios();
+            });
         });
-
         conteudo.querySelectorAll('.sel-mover-para').forEach(sel => {
             sel.onchange = () => {
                 const destino = sel.value;
@@ -5898,112 +6257,71 @@
                     if (!dict[url].historico) dict[url].historico = [];
                     dict[url].historico.push(`[${dataFormatada()}] Movido para a lista ${destino.toUpperCase()}`);
                     GM_setValue(oculto ? CHAVE_OCULTOS : CHAVE_NOTAS, dict);
+                    sincronizarBanco();
                 }
                 renderizarConteudoJanela();
             };
         });
-
         conteudo.querySelectorAll('.btn-ocultar-item').forEach(btn => {
             btn.onclick = (e) => {
                 const url = e.currentTarget.getAttribute('data-url');
                 const item = obterNotas()[url];
-                if (item) {
-                    salvarOculto(url, {
-                        titulo: item.titulo, preco: item.preco, localizacao: item.localizacao,
-                        imagem: item.imagem, comentario: item.texto, indisponivel: item.indisponivel,
-                        vendido: item.vendido, statusPreco: item.statusPreco, historico: item.historico,
-                        query: item.query, vendedor: item.vendedor
-                    }, { descongelar: true });
-                }
+                if (item) salvarOculto(url, { ...item, comentario: obsDeItem(item) }, { descongelar: true });
+                selecionadosLote.delete(url);
                 notificar(`Anúncio ocultado: ${(item && item.titulo) || 'sem título'}`, 'sucesso');
                 renderizarConteudoJanela();
                 processarAnuncios();
             };
         });
-
         conteudo.querySelectorAll('.btn-restaurar-item').forEach(btn => {
             btn.onclick = (e) => {
                 const urlRestaurar = e.currentTarget.getAttribute('data-url');
                 const tituloRestaurar = (obterOcultos()[urlRestaurar] || {}).titulo;
                 removerOculto(urlRestaurar);
-                notificar(`Anúncio restaurado pra lista de interesse: ${tituloRestaurar || 'sem título'}`, 'sucesso');
+                notificar(`Anúncio restaurado pra Interesse: ${tituloRestaurar || 'sem título'}`, 'sucesso');
                 renderizarConteudoJanela();
                 processarAnuncios();
             };
         });
-
         conteudo.querySelectorAll('.btn-gelar-item').forEach(btn => {
             btn.onclick = (e) => {
                 const url = e.currentTarget.getAttribute('data-url');
-                const item = obterNotas()[url] || obterOcultos()[url] || obterEmContato()[url] || {};
+                const item = obterNotas()[url] || obterOcultos()[url] || {};
                 gelarAnuncio(url, item);
-                notificar(`🧊 Movido pra lista gelada: ${item.titulo || 'sem título'}`, 'sucesso');
+                selecionadosLote.delete(url);
+                notificar(`🧊 Status gelada: ${item.titulo || 'sem título'}`, 'sucesso');
                 redesenharAposGelada();
                 processarAnuncios();
             };
         });
-
-        conteudo.querySelectorAll('.btn-descongelar-interesse').forEach(btn => {
-            btn.onclick = (e) => {
-                const url = e.currentTarget.getAttribute('data-url');
-                const item = descongelarAnuncio(url, 'interesse');
-                notificar(`↩️ Voltou pra Interesse: ${(item && item.titulo) || 'sem título'}`, 'sucesso');
-                redesenharAposGelada();
-                processarAnuncios();
-            };
-        });
-
-        conteudo.querySelectorAll('.btn-descongelar-ocultos').forEach(btn => {
-            btn.onclick = (e) => {
-                const url = e.currentTarget.getAttribute('data-url');
-                const item = descongelarAnuncio(url, 'ocultos');
-                notificar(`Movido pra Ocultos: ${(item && item.titulo) || 'sem título'}`, 'sucesso');
-                redesenharAposGelada();
-                processarAnuncios();
-            };
-        });
-
         conteudo.querySelectorAll('.btn-contato-item').forEach(btn => {
             btn.onclick = (e) => {
                 const url = e.currentTarget.getAttribute('data-url');
-                const item = obterNotas()[url] || obterOcultos()[url] || obterGelados()[url] || {};
+                const item = obterNotas()[url] || obterOcultos()[url] || {};
                 moverParaEmContato(url, item);
+                selecionadosLote.delete(url);
                 notificar(`💬 Em contato, esperando resposta: ${item.titulo || 'sem título'}`, 'sucesso');
                 redesenharAposEmContato();
                 processarAnuncios();
             };
         });
-
-        conteudo.querySelectorAll('.btn-contato-interesse').forEach(btn => {
+        conteudo.querySelectorAll('.btn-voltar-interesse').forEach(btn => {
             btn.onclick = (e) => {
                 const url = e.currentTarget.getAttribute('data-url');
-                const item = sairEmContato(url, 'interesse');
+                const item = mudarStatusCasa(url, 'interesse', { ...(obterNotas()[url] || {}) });
+                selecionadosLote.delete(url);
                 notificar(`↩️ Voltou pra Interesse: ${(item && item.titulo) || 'sem título'}`, 'sucesso');
-                redesenharAposEmContato();
+                redesenharAposGelada();
                 processarAnuncios();
             };
         });
-
-        conteudo.querySelectorAll('.btn-contato-ocultos').forEach(btn => {
-            btn.onclick = (e) => {
-                const url = e.currentTarget.getAttribute('data-url');
-                const item = sairEmContato(url, 'ocultos');
-                notificar(`Movido pra Ocultos: ${(item && item.titulo) || 'sem título'}`, 'sucesso');
-                redesenharAposEmContato();
-                processarAnuncios();
-            };
-        });
-
         conteudo.querySelectorAll('.btn-excluir-permanente').forEach(btn => {
             btn.onclick = (e) => {
                 const url = e.currentTarget.getAttribute('data-url');
-                const targetIsOculto = e.currentTarget.getAttribute('data-isoculto') === '1';
-                const listaBtn = e.currentTarget.getAttribute('data-lista');
-                const tituloExcluir = ((listaBtn === 'gelada' ? obterGelados() : (listaBtn === 'contato' ? obterEmContato() : (targetIsOculto ? obterOcultos() : obterNotas())))[url] || {}).titulo;
-                if (listaBtn === 'gelada') excluirGeladoPermanentemente(url);
-                else if (listaBtn === 'contato') excluirEmContatoPermanentemente(url);
-                else if (targetIsOculto) excluirOcultoPermanentemente(url);
-                else excluirNotaPermanentemente(url);
+                const tituloExcluir = ((obterNotas()[url] || obterOcultos()[url]) || {}).titulo;
+                excluirDeTodasListas(url);
+                sincronizarBanco();
+                selecionadosLote.delete(url);
                 notificar(`Registro excluído: ${tituloExcluir || 'sem título'}`, 'info');
                 renderizarConteudoJanela();
                 processarAnuncios();
@@ -7062,9 +7380,7 @@
         const texto = textoVereditoAvaliacao(modeloConfigCompra(), c);
         const notas = obterNotas();
         const ocultos = obterOcultos();
-        const geladosObs = obterGelados();
-        const contatoObs = obterEmContato();
-        const existente = notas[url] || ocultos[url] || geladosObs[url] || contatoObs[url] || null;
+        const existente = notas[url] || ocultos[url] || null;
         const textarea = document.getElementById('input-anotacao-aberto');
         const obsAtual = (textarea && textarea.value.trim()) ||
             obsDeItem(existente) || observacaoExistente(url).texto || '';
@@ -7667,9 +7983,10 @@
         const ocultos = obterOcultos();
         const itemNota = notas[urlAberto];
         const itemOculto = ocultos[urlAberto];
-        const itemGelado = obterGelados()[urlAberto];
-        const itemContato = obterEmContato()[urlAberto];
-        const itemAtual = itemNota || itemOculto || itemContato || itemGelado || {
+        const statusAberto = itemNota ? statusCasaDe(itemNota) : null;
+        const itemGelado = statusAberto === 'gelada' ? itemNota : null;
+        const itemContato = statusAberto === 'contato' ? itemNota : null;
+        const itemAtual = itemNota || itemOculto || {
             titulo: tituloAtualPagina || 'Anúncio Aberto', preco: precoAtualPagina, localizacao: locAtualPagina,
             imagem: imgAtualPagina, texto: '', comentario: '', statusPreco: 'igual', historico: [],
             query: obterQueryAtualDaUrl(), vendido: false, vendedor: dadosVendedorVivo
@@ -7706,7 +8023,7 @@
             salvarOculto(urlAberto, itemAtual);
         }
         if (!itemGelado) garantirImagemCache(urlAberto, itemAtual.imagem);
-        const comentario = melhorObservacao([itemContato, itemGelado, itemNota, itemOculto]).texto || observacaoExistente(urlAberto).texto;
+        const comentario = melhorObservacao([itemNota, itemOculto]).texto || observacaoExistente(urlAberto).texto;
 
         let histHtml = '';
         if (itemAtual.historico.length > 0) {
@@ -7752,13 +8069,14 @@
                     <textarea id="input-anotacao-aberto" placeholder="Escreva observações..." style="width: 100%; height: 70px; background: #242526; border: 1px solid #3e4042; border-radius: 4px; color: #fff; padding: 6px; font-size: 12px; resize: none; font-family: inherit; box-sizing: border-box; outline: none;"></textarea>
                 </div>
                 ${histHtml}
-                ${itemGelado ? `<div style="color: #7dd3fc; font-weight: bold; font-size: 11px;">🧊 Na lista gelada${itemGelado.geladoMotivo ? ' · ' + esc(itemGelado.geladoMotivo) : ''}</div>` : ''}
-                ${itemContato ? `<div style="color: #25D366; font-weight: bold; font-size: 11px;">💬 Em contato — esperando resposta${itemContato.contatoEm ? ' · desde ' + esc(new Date(itemContato.contatoEm).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })) : ''}</div>` : ''}
+                ${itemGelado ? `<div style="color: #7dd3fc; font-weight: bold; font-size: 11px;">🧊 Status gelada${itemGelado.statusEm ? ' · desde ' + esc(dataCurtaStatus(itemGelado.statusEm)) : ''}${itemGelado.geladoMotivo ? ' · ' + esc(itemGelado.geladoMotivo) : ''}${itemGelado.denunciadoEm ? ' · 🚩 denunciado ' + esc(dataCurtaStatus(itemGelado.denunciadoEm)) : ''}</div>` : ''}
+                ${itemContato ? `<div style="color: #25D366; font-weight: bold; font-size: 11px;">💬 Em contato — esperando resposta${itemContato.statusEm ? ' · desde ' + esc(dataCurtaStatus(itemContato.statusEm)) : ''}</div>` : ''}
                 <div style="display: flex; gap: 6px;">
                     <button id="btn-salvar-aberto" style="flex: 1; background: #7c3aed; color: #fff; border: none; padding: 6px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 11px;">Salvar Interesse</button>
-                    <button id="btn-contato-aberto" title="${itemContato ? 'Voltar pra Interesse' : 'Mover pra lista em contato (esperando resposta)'}" style="background: #128C7E; color: #fff; border: none; padding: 6px 10px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 11px;">${itemContato ? '💬 Sair do contato' : '💬 Em contato'}</button>
-                    <button id="btn-gelar-aberto" title="${itemGelado ? 'Voltar pra Interesse' : 'Mover pra lista gelada (não responde / denunciado)'}" style="background: #0369a1; color: #fff; border: none; padding: 6px 10px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 11px;">${itemGelado ? '🧊 Descongelar' : '🧊 Gelar'}</button>
-                    <button id="btn-ocultar-aberto" style="background: #e53935; color: #fff; border: none; padding: 6px 10px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 11px;">Ocultar</button>
+                    <button id="btn-contato-aberto" title="${itemContato ? 'Voltar pra Interesse' : 'Status em contato (esperando resposta)'}" style="background: #128C7E; color: #fff; border: none; padding: 6px 10px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 11px;">${itemContato ? '💬 Sair do contato' : '💬 Em contato'}</button>
+                    <button id="btn-gelar-aberto" title="${itemGelado ? 'Voltar pra Interesse' : 'Status gelada (não responde / denunciado)'}" style="background: #0369a1; color: #fff; border: none; padding: 6px 10px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 11px;">${itemGelado ? '🧊 Descongelar' : '🧊 Gelar'}</button>
+                    <button id="btn-ocultar-aberto" style="background: #ff9800; color: #fff; border: none; padding: 6px 10px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 11px;">✕ Ocultar</button>
+                    <button id="btn-excluir-aberto" title="Excluir registro" style="background: #e53935; color: #fff; border: none; padding: 6px 10px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 11px;">🗑️</button>
                 </div>
             </div>
         `;
@@ -7816,7 +8134,7 @@
                 } else {
                     gelarAnuncio(urlAberto, { ...itemAtual,
                         comentario: (textarea && textarea.value.trim()) ? textarea.value : comentario });
-                    notificar(`🧊 Movido pra lista gelada: ${itemAtual.titulo || 'sem título'}`, 'sucesso');
+                    notificar(`🧊 Status gelada: ${itemAtual.titulo || 'sem título'}`, 'sucesso');
                 }
                 processarAnuncios();
                 redesenharAposGelada();
@@ -7842,8 +8160,19 @@
         const btnOcultarAberto = document.getElementById('btn-ocultar-aberto');
         if (btnOcultarAberto) {
             btnOcultarAberto.onclick = () => {
-                salvarOculto(urlAberto, itemAtual, { descongelar: true });
+                salvarOculto(urlAberto, { ...itemAtual, comentario }, { descongelar: true });
                 notificar(`Anúncio ocultado: ${itemAtual.titulo || 'sem título'}`, 'sucesso');
+                processarAnuncios();
+                renderizarConteudoJanela();
+            };
+        }
+        const btnExcluirAberto = document.getElementById('btn-excluir-aberto');
+        if (btnExcluirAberto) {
+            btnExcluirAberto.onclick = () => {
+                if (!confirm(`Excluir o registro de "${itemAtual.titulo || 'Anúncio'}"?`)) return;
+                excluirDeTodasListas(urlAberto);
+                sincronizarBanco();
+                notificar(`Registro excluído: ${itemAtual.titulo || 'sem título'}`, 'info');
                 processarAnuncios();
                 renderizarConteudoJanela();
             };
@@ -8074,11 +8403,12 @@
             let deveOcultar = false;
 
             if (modoGradeEspecifico === 'interesse') {
-                deveOcultar = !estaNaListaNotas;
+                // Casa na grade: interesse + contato visíveis, gelada some.
+                deveOcultar = !estaNaListaNotas || estaNaGelada;
             } else if (modoGradeEspecifico === 'ocultos') {
                 deveOcultar = !estaNaListaOcultos;
             } else {
-                const escondePorNaoSerInteresse = apenasInteresses && !estaNaListaNotas && !estaEmContato;
+                const escondePorNaoSerInteresse = apenasInteresses && !estaNaListaNotas;
                 deveOcultar = estaNaListaOcultos || estaNaGelada || possuiTermoProibido || escondePorNaoSerInteresse;
                 if (possuiTermoProibido && !estaNaListaOcultos) ocultosPorTermoCount++;
             }
@@ -8105,7 +8435,7 @@
             const img = imagemDoCard(link, cardPai);
             const imgContainer = (img && img.parentElement) || cardPai;
 
-            if (img && (estaNaListaNotas || estaEmContato)) garantirImagemCache(urlCompleta, img.src);
+            if (img && estaNaListaNotas && !estaNaGelada) garantirImagemCache(urlCompleta, img.src);
 
             const coletarDados = () => {
                 const t = cardPai.innerText || '';
@@ -8119,7 +8449,7 @@
                 };
             };
 
-            const textoComentarioAtual = melhorObservacao([emContatoGrade[urlCompleta], gelados[urlCompleta], notas[urlCompleta], ocultos[urlCompleta]]).texto;
+            const textoComentarioAtual = melhorObservacao([notas[urlCompleta], ocultos[urlCompleta]]).texto;
             let overlay = imgContainer.querySelector('.hud-overlay-limpo');
             if (overlay && overlay.getAttribute('data-fbmh-url') !== urlCompleta) {
                 overlay.remove();
@@ -8139,9 +8469,11 @@
 
                 novoOverlay.innerHTML = `
                     <div style="display: flex; justify-content: flex-end; gap: 4px; width: 100%;">
-                        <button class="btn-contato-card" title="Mover pra lista em contato (esperando resposta)" style="background: rgba(18,140,126,0.85); color: #fff; border: 1px solid rgba(255,255,255,0.3); border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; pointer-events: auto;">💬</button>
-                        <button class="btn-gelar-card" title="Mover pra lista gelada (não responde / denunciado)" style="background: rgba(3,105,161,0.75); color: #fff; border: 1px solid rgba(255,255,255,0.3); border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; pointer-events: auto;">🧊</button>
+                        <button class="btn-voltar-card" title="Voltar pra Interesse (status livre)" style="background: rgba(124,58,237,0.85); color: #fff; border: 1px solid rgba(255,255,255,0.3); border-radius: 50%; width: 30px; height: 30px; display: none; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; pointer-events: auto;">↩️</button>
+                        <button class="btn-contato-card" title="Status em contato (esperando resposta)" style="background: rgba(18,140,126,0.85); color: #fff; border: 1px solid rgba(255,255,255,0.3); border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; pointer-events: auto;">💬</button>
+                        <button class="btn-gelar-card" title="Status gelada (não responde / denunciado)" style="background: rgba(3,105,161,0.75); color: #fff; border: 1px solid rgba(255,255,255,0.3); border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; pointer-events: auto;">🧊</button>
                         <button class="btn-ocultar-olho" title="Ocultar Anúncio" style="background: rgba(0,0,0,0.6); color: #fff; border: 1px solid rgba(255,255,255,0.3); border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; pointer-events: auto;">✕</button>
+                        <button class="btn-excluir-card" title="Excluir registro" style="background: rgba(229,57,53,0.75); color: #fff; border: 1px solid rgba(255,255,255,0.3); border-radius: 50%; width: 30px; height: 30px; display: none; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; pointer-events: auto;">🗑️</button>
                     </div>
                     <div style="pointer-events: auto; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; min-height: 0;">
                         <textarea class="input-comentario-hud" rows="1" placeholder="Anotar interesse..." style="width: 100%; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(4px); border: none; border-bottom: 2px solid #7c3aed; color: #ffffff; font-size: 12px; line-height: 1.35; padding: 4px 6px; outline: none; box-sizing: border-box; border-radius: 3px; resize: none; overflow-y: auto; max-height: 100%; font-family: inherit;">${esc(textoComentarioAtual || '')}</textarea>
@@ -8163,10 +8495,10 @@
                 btnGelarCard.addEventListener('click', (e) => {
                     travar(e);
                     const dadosGelado = coletarDados();
-                    const existente = obterEmContato()[urlCompleta] || obterGelados()[urlCompleta] || obterNotas()[urlCompleta] || obterOcultos()[urlCompleta] || {};
+                    const existente = obterNotas()[urlCompleta] || obterOcultos()[urlCompleta] || {};
                     gelarAnuncio(urlCompleta, { ...existente, ...dadosGelado,
                         comentario: existente.comentario !== undefined ? existente.comentario : (existente.texto || '') });
-                    notificar(`🧊 Movido pra lista gelada: ${dadosGelado.titulo || 'sem título'}`, 'sucesso');
+                    notificar(`🧊 Status gelada: ${dadosGelado.titulo || 'sem título'}`, 'sucesso');
                     colapsarCard(cardPai);
                     redesenharAposGelada();
                 });
@@ -8175,7 +8507,7 @@
                 btnContatoCard.addEventListener('click', (e) => {
                     travar(e);
                     const dadosContato = coletarDados();
-                    const existente = obterEmContato()[urlCompleta] || obterGelados()[urlCompleta] || obterNotas()[urlCompleta] || obterOcultos()[urlCompleta] || {};
+                    const existente = obterNotas()[urlCompleta] || obterOcultos()[urlCompleta] || {};
                     moverParaEmContato(urlCompleta, { ...existente, ...dadosContato,
                         comentario: existente.comentario !== undefined ? existente.comentario : (existente.texto || '') });
                     notificar(`💬 Em contato, esperando resposta: ${dadosContato.titulo || 'sem título'}`, 'sucesso');
@@ -8183,6 +8515,28 @@
                     processarAnuncios();
                 });
                 btnContatoCard.addEventListener('mousedown', travar);
+                const btnVoltarCard = novoOverlay.querySelector('.btn-voltar-card');
+                btnVoltarCard.addEventListener('click', (e) => {
+                    travar(e);
+                    const existente = obterNotas()[urlCompleta] || {};
+                    mudarStatusCasa(urlCompleta, 'interesse', { ...existente });
+                    notificar(`↩️ Voltou pra Interesse: ${existente.titulo || 'sem título'}`, 'sucesso');
+                    redesenharAposEmContato();
+                    processarAnuncios();
+                });
+                btnVoltarCard.addEventListener('mousedown', travar);
+                const btnExcluirCard = novoOverlay.querySelector('.btn-excluir-card');
+                btnExcluirCard.addEventListener('click', (e) => {
+                    travar(e);
+                    const existente = obterNotas()[urlCompleta] || obterOcultos()[urlCompleta] || {};
+                    if (!confirm(`Excluir o registro de "${existente.titulo || 'Anúncio'}"?`)) return;
+                    excluirDeTodasListas(urlCompleta);
+                    sincronizarBanco();
+                    notificar(`Registro excluído: ${existente.titulo || 'sem título'}`, 'info');
+                    redesenharAposGelada();
+                    processarAnuncios();
+                });
+                btnExcluirCard.addEventListener('mousedown', travar);
 
                 const inputNota = novoOverlay.querySelector('.input-comentario-hud');
                 // v0.57.13: camada transparente ancorada embaixo da imagem,
@@ -8225,6 +8579,10 @@
                 }
                 cardPai.style.outline = estaEmContato ? '2px solid #25D366' : '';
                 cardPai.style.outlineOffset = estaEmContato ? '-2px' : '';
+                const btnVoltar = ov.querySelector('.btn-voltar-card');
+                if (btnVoltar) btnVoltar.style.display = estaEmContato ? 'flex' : 'none';
+                const btnExcluir = ov.querySelector('.btn-excluir-card');
+                if (btnExcluir) btnExcluir.style.display = (estaNaListaNotas || estaNaListaOcultos) ? 'flex' : 'none';
             }
             if (overlay) {
                 const inputHud = overlay.querySelector('.input-comentario-hud');
@@ -8312,6 +8670,9 @@
         attributeFilter: ['data-tm-distante-oculto', 'data-tm-distante-card', 'data-tm-oculto']
     });
 
+    // v0.57.41: migração automática das listas legadas pra status na
+    // casa, ao abrir (idempotente; o tick/sincronizarBanco repetem).
+    try { migrarStatusCasa(); } catch (e) { /* abertura nunca trava */ }
     setInterval(tick, 3000);
     tick();
 
