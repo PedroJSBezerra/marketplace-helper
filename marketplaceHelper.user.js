@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.30
+// @version      0.57.31
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar) e histórico de vereditos estável (v0.57.22: o processador da grade não trata mais os links de referência dos vereditos salvos, dentro do painel de compra, como cards — era ele que colapsava os itens ~2s depois de abrir a lista; e o pré-preenchimento ao recarregar só usa modelo salvo/título/diálogo do anúncio aberto, descartando modelo velho sem correspondência em vez de abrir um aparelho padrão) e vereditos sem confirmação (v0.57.23: excluir veredito salvo e limpar o histórico do modelo apagam direto no clique, sem prompt OK/Cancelar, com feedback na barra de notificações) e motor fase 2 (v0.57.24: vereditos e bases de revenda sobem pro banco Neon e sincronizam — salvar/excluir/limpar/base enviam com o mesmo token do sync, abrir o painel busca e funde por id/data, exclusão vira tombstone e limpar grava marca temporal pra nada ressuscitar; offline continua local com fila pra próxima abertura) e QR do token (v0.57.25: menu do Tampermonkey mostra QR local do token de sincronização pra ler com a câmera do iPhone e colar no garimpo/outro navegador, sem cavar o armazenamento do Tampermonkey; fecha sozinho em 60s e o token em texto não aparece na tela) e rolagem da lista (v0.57.26: filhos da coluna rolável do painel principal não encolhem mais — mesma correção da v0.57.20 no painel de compra, que faltava no #janela-conteudo —, rolagem contida no painel sem vazar pra página do Facebook, grupos abertos e posição de rolagem preservados entre redesenhos da lista, que antes fechavam o grupo, colapsavam a altura e jogavam a rolagem de volta) e verificação de salvos no motor (v0.57.27: a leitura pelo celular não se provou — casca vazia no www e mbasic sem sessão —, então quem verifica é o PC: "Verificar salvos" em Listas → Interesse roda em 3 trilhas desencontradas com botão Parar, para tudo em checkpoint/limitação, e empurra ativo/vendido/excluído/não confirmado pro motor com origem pc pros selos do Mini Helper; pedido feito no celular aparece como notificação e destaque no botão, sem varredura automática) e limpeza de miniaturas (v0.57.28: botão em Listas limpa só o cache local de miniaturas de vendidos/excluídos/ocultos e esses grupos não voltam a cachear; anúncio, observação, estado e histórico ficam; nenhuma imagem vai pra servidor/banco) e miniatura some do card (v0.57.29: limpar também marca localmente vendidos/excluídos/ocultos pra foto não renderizar nem pela URL do Facebook — antes o card caía pra URL gravada e a foto continuava visível; ativos de Interesse mantêm foto) e miniaturas prontinhas na sincronização (v0.57.30: toda sincronização mantém as miniaturas sozinha — Interesse ativo ganha a que falta e atualiza a que mudou de foto, sem rebaixar a que não mudou; oculto, vendido e excluído perdem cache e foto do card automaticamente, sem ressuscitar; busca de imagem faltante em ritmo leve, uma por vez; aviso só quando algo mudou; nenhuma imagem vai pra servidor/banco).
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar) e histórico de vereditos estável (v0.57.22: o processador da grade não trata mais os links de referência dos vereditos salvos, dentro do painel de compra, como cards — era ele que colapsava os itens ~2s depois de abrir a lista; e o pré-preenchimento ao recarregar só usa modelo salvo/título/diálogo do anúncio aberto, descartando modelo velho sem correspondência em vez de abrir um aparelho padrão) e vereditos sem confirmação (v0.57.23: excluir veredito salvo e limpar o histórico do modelo apagam direto no clique, sem prompt OK/Cancelar, com feedback na barra de notificações) e motor fase 2 (v0.57.24: vereditos e bases de revenda sobem pro banco Neon e sincronizam — salvar/excluir/limpar/base enviam com o mesmo token do sync, abrir o painel busca e funde por id/data, exclusão vira tombstone e limpar grava marca temporal pra nada ressuscitar; offline continua local com fila pra próxima abertura) e QR do token (v0.57.25: menu do Tampermonkey mostra QR local do token de sincronização pra ler com a câmera do iPhone e colar no garimpo/outro navegador, sem cavar o armazenamento do Tampermonkey; fecha sozinho em 60s e o token em texto não aparece na tela) e rolagem da lista (v0.57.26: filhos da coluna rolável do painel principal não encolhem mais — mesma correção da v0.57.20 no painel de compra, que faltava no #janela-conteudo —, rolagem contida no painel sem vazar pra página do Facebook, grupos abertos e posição de rolagem preservados entre redesenhos da lista, que antes fechavam o grupo, colapsavam a altura e jogavam a rolagem de volta) e verificação de salvos no motor (v0.57.27: a leitura pelo celular não se provou — casca vazia no www e mbasic sem sessão —, então quem verifica é o PC: "Verificar salvos" em Listas → Interesse roda em 3 trilhas desencontradas com botão Parar, para tudo em checkpoint/limitação, e empurra ativo/vendido/excluído/não confirmado pro motor com origem pc pros selos do Mini Helper; pedido feito no celular aparece como notificação e destaque no botão, sem varredura automática) e limpeza de miniaturas (v0.57.28: botão em Listas limpa só o cache local de miniaturas de vendidos/excluídos/ocultos e esses grupos não voltam a cachear; anúncio, observação, estado e histórico ficam; nenhuma imagem vai pra servidor/banco) e miniatura some do card (v0.57.29: limpar também marca localmente vendidos/excluídos/ocultos pra foto não renderizar nem pela URL do Facebook — antes o card caía pra URL gravada e a foto continuava visível; ativos de Interesse mantêm foto) e miniaturas prontinhas na sincronização (v0.57.30: toda sincronização mantém as miniaturas sozinha — Interesse ativo ganha a que falta e atualiza a que mudou de foto, sem rebaixar a que não mudou; oculto, vendido e excluído perdem cache e foto do card automaticamente, sem ressuscitar; busca de imagem faltante em ritmo leve, uma por vez; aviso só quando algo mudou; nenhuma imagem vai pra servidor/banco) e foto de salvo antigo (v0.57.31: salvo de Interesse com URL de foto gravada mas morta no CDN — típico de anúncio salvo em versão antiga — agora cai pra busca do og:image na página do anúncio na mesma rodada, em vez de ficar sem imagem pra sempre; falha de um não bloqueia os outros, teto por rodada continua na próxima e o resumo avisa quantos ficaram sem imagem recuperável).
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -1200,12 +1200,12 @@
         if (imgEmAndamento.has(k)) return imgEmAndamento.get(k);
         const falha = imgFalhou.get(k);
         if (falha && falha.identidade === identidade && Date.now() - falha.em < 60000) {
-            return Promise.resolve(null);
+            return Promise.resolve('falhou');
         }
         const promessa = new Promise((resolve) => {
             try { baixarComoDataUrl(srcUrl, (data) => {
                 imgEmAndamento.delete(k);
-                if (!data) { imgFalhou.set(k, { em: Date.now(), identidade }); resolve(null); return; }
+                if (!data) { imgFalhou.set(k, { em: Date.now(), identidade }); resolve('falhou'); return; }
                 if (grupoMiniaturaLimpavel(url)) { resolve(null); return; }
                 salvarImagemCache(k, data, srcUrl);
                 atualizarImgsDaUrl(url, data);
@@ -1237,9 +1237,22 @@
                             return;
                         }
                         const html = response.responseText || '';
-                        const m = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) ||
-                                  html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
-                        resolve(m ? m[1].replace(/&amp;/g, '&') : '');
+                        // Mesmo leitor da checagem de status (DOMParser),
+                        // com variantes de meta e regex de reserva:
+                        // salvo antigo não pode ficar sem foto por
+                        // formato de tag.
+                        let foto = '';
+                        try {
+                            const doc = new DOMParser().parseFromString(html, 'text/html');
+                            const meta = doc.querySelector('meta[property="og:image"], meta[property="og:image:secure_url"], meta[name="twitter:image"]');
+                            foto = meta ? (meta.content || '') : '';
+                        } catch (e) { foto = ''; }
+                        if (!foto) {
+                            const m = html.match(/<meta[^>]+property=["']og:image(?::secure_url)?["'][^>]+content=["']([^"']+)["']/i) ||
+                                      html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image(?::secure_url)?["']/i);
+                            foto = m ? m[1] : '';
+                        }
+                        resolve(foto.replace(/&amp;/g, '&').replace(/\\u0026/g, '&').replace(/\\\//g, '/'));
                     } catch (e) { resolve(''); }
                 },
                 onerror: () => resolve(''),
@@ -1294,7 +1307,7 @@
     async function manterMiniaturasNaSincronizacao(origem) {
         if (manutencaoMiniaturasRodando) return;
         manutencaoMiniaturasRodando = true;
-        const cont = { adicionadas: 0, atualizadas: 0, limpas: 0 };
+        const cont = { adicionadas: 0, atualizadas: 0, limpas: 0, semImagem: 0, pendentes: 0 };
         let urlsImagemAlteradas = false;
         try {
             // 1) Encerrados/ocultos perdem miniatura automaticamente.
@@ -1349,11 +1362,28 @@
                     const resultado = await garantirImagemCache(tarefa.url, tarefa.src, { identidadeAnterior: tarefa.identidadeAnterior });
                     if (resultado === 'adicionada') cont.adicionadas++;
                     else if (resultado === 'atualizada') cont.atualizadas++;
+                    else if (resultado === 'falhou' && !cacheImagens()[chaveImg(tarefa.url)]) {
+                        // v0.57.31: URL gravada morta no CDN (salvo
+                        // antigo) não é beco sem saída — entra na
+                        // busca do og:image nesta mesma rodada,
+                        // respeitando a espera após falha anterior.
+                        const k = chaveImg(tarefa.url);
+                        const meta = metaImagens()[k];
+                        const esperando = meta && meta.falhaBuscaEm &&
+                            Date.now() - meta.falhaBuscaEm < MINIATURAS_BUSCA_ESPERA_FALHA_MS;
+                        if (!esperando && !tarefasBusca.includes(tarefa.url)) {
+                            tarefasBusca.push(tarefa.url);
+                        }
+                    }
                 }
             };
             await Promise.all([trabalhadorDownload(), trabalhadorDownload()]);
 
             // Buscas de página: uma por vez, pausa humana, teto.
+            // O que passar do teto fica pra próxima rodada (a
+            // sincronização seguinte retoma de onde parou, porque
+            // quem já tentou e falhou está na espera de 30 min).
+            cont.pendentes = Math.max(0, tarefasBusca.length - MINIATURAS_BUSCA_TETO);
             for (const url of tarefasBusca.slice(0, MINIATURAS_BUSCA_TETO)) {
                 const k = chaveImg(url);
                 const src = await buscarImagemAnuncio(url);
@@ -1364,8 +1394,20 @@
                         { identidadeAnterior: identidadeImagem((notaBusca && notaBusca.imagem) || '') });
                     if (resultado === 'adicionada') cont.adicionadas++;
                     else if (resultado === 'atualizada') cont.atualizadas++;
-                    else if (!cacheImagens()[k]) cont.adicionadas++;
+                    else if (!cacheImagens()[k]) {
+                        // Achou a foto mas o download falhou: não
+                        // conta como adicionada; entra na espera e
+                        // tenta de novo depois, sem travar os outros.
+                        cont.semImagem++;
+                        if (k) {
+                            const meta = metaImagens()[k] || {};
+                            meta.falhaBuscaEm = Date.now();
+                            metaImagens()[k] = meta;
+                            gravarMetaImagens();
+                        }
+                    }
                 } else if (k) {
+                    cont.semImagem++;
                     const meta = metaImagens()[k] || {};
                     meta.falhaBuscaEm = Date.now();
                     metaImagens()[k] = meta;
@@ -1394,13 +1436,15 @@
             }
 
             const totalMudancas = cont.adicionadas + cont.atualizadas + cont.limpas;
-            if (totalMudancas > 0) {
+            if (totalMudancas > 0 || cont.semImagem > 0 || cont.pendentes > 0) {
                 const partes = [];
                 if (cont.adicionadas) partes.push(`${cont.adicionadas} adicionada(s)`);
                 if (cont.atualizadas) partes.push(`${cont.atualizadas} atualizada(s)`);
                 if (cont.limpas) partes.push(`${cont.limpas} limpa(s) de vendidos/excluídos/ocultos`);
-                notificar(`🖼️ Miniaturas prontinhas: ${partes.join(' · ')}.`,
-                    'sucesso', { chave: 'miniaturas' });
+                if (cont.semImagem) partes.push(`${cont.semImagem} sem imagem recuperável agora (tenta de novo depois)`);
+                if (cont.pendentes) partes.push(`${cont.pendentes} na fila pra próxima rodada`);
+                notificar(`🖼️ Miniaturas: ${partes.join(' · ')}.`,
+                    cont.semImagem ? 'info' : 'sucesso', { chave: 'miniaturas' });
                 try { renderizarConteudoJanela(); } catch (e) { /* painel fechado */ }
             }
             // URL de foto nova precisa subir pro motor (Mini Helper):
