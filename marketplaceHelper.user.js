@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.25
+// @version      0.57.26
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar) e histórico de vereditos estável (v0.57.22: o processador da grade não trata mais os links de referência dos vereditos salvos, dentro do painel de compra, como cards — era ele que colapsava os itens ~2s depois de abrir a lista; e o pré-preenchimento ao recarregar só usa modelo salvo/título/diálogo do anúncio aberto, descartando modelo velho sem correspondência em vez de abrir um aparelho padrão) e vereditos sem confirmação (v0.57.23: excluir veredito salvo e limpar o histórico do modelo apagam direto no clique, sem prompt OK/Cancelar, com feedback na barra de notificações) e motor fase 2 (v0.57.24: vereditos e bases de revenda sobem pro banco Neon e sincronizam — salvar/excluir/limpar/base enviam com o mesmo token do sync, abrir o painel busca e funde por id/data, exclusão vira tombstone e limpar grava marca temporal pra nada ressuscitar; offline continua local com fila pra próxima abertura) e QR do token (v0.57.25: menu do Tampermonkey mostra QR local do token de sincronização pra ler com a câmera do iPhone e colar no garimpo/outro navegador, sem cavar o armazenamento do Tampermonkey; fecha sozinho em 60s e o token em texto não aparece na tela).
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar) e histórico de vereditos estável (v0.57.22: o processador da grade não trata mais os links de referência dos vereditos salvos, dentro do painel de compra, como cards — era ele que colapsava os itens ~2s depois de abrir a lista; e o pré-preenchimento ao recarregar só usa modelo salvo/título/diálogo do anúncio aberto, descartando modelo velho sem correspondência em vez de abrir um aparelho padrão) e vereditos sem confirmação (v0.57.23: excluir veredito salvo e limpar o histórico do modelo apagam direto no clique, sem prompt OK/Cancelar, com feedback na barra de notificações) e motor fase 2 (v0.57.24: vereditos e bases de revenda sobem pro banco Neon e sincronizam — salvar/excluir/limpar/base enviam com o mesmo token do sync, abrir o painel busca e funde por id/data, exclusão vira tombstone e limpar grava marca temporal pra nada ressuscitar; offline continua local com fila pra próxima abertura) e QR do token (v0.57.25: menu do Tampermonkey mostra QR local do token de sincronização pra ler com a câmera do iPhone e colar no garimpo/outro navegador, sem cavar o armazenamento do Tampermonkey; fecha sozinho em 60s e o token em texto não aparece na tela) e rolagem da lista (v0.57.26: filhos da coluna rolável do painel principal não encolhem mais — mesma correção da v0.57.20 no painel de compra, que faltava no #janela-conteudo —, rolagem contida no painel sem vazar pra página do Facebook, grupos abertos e posição de rolagem preservados entre redesenhos da lista, que antes fechavam o grupo, colapsavam a altura e jogavam a rolagem de volta).
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -3692,6 +3692,15 @@
                 #janela-flutuante-mp ::-webkit-scrollbar { width: 8px; }
                 #janela-flutuante-mp ::-webkit-scrollbar-thumb { background: #4c1d95; border-radius: 4px; }
                 #janela-flutuante-mp ::-webkit-scrollbar-track { background: transparent; }
+                /* v0.57.26: coluna flex rolável — filho NÃO encolhe pra
+                   caber, transborda e rola (mesma correção da v0.57.20
+                   no painel de compra, que faltava aqui). Sem isso, na
+                   página real do Facebook a lista de Interesse parava
+                   de rolar no meio: o conteúdo era esmagado em vez de
+                   transbordar. Vale pra Listas (Interesse/Ocultos/
+                   Vendidos), Filtros e Item Aberto. */
+                #janela-conteudo > * { flex-shrink: 0; }
+                #container-grupos-sublista > details > div > * { flex-shrink: 0; }
             </style>
             <div id="janela-topo-drag" style="padding: 8px 10px; background: linear-gradient(135deg, #3b0764 0%, #1c1e21 75%); border-bottom: 2px solid #7c3aed; cursor: move; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px; user-select: none; flex-shrink: 0;">
                 <span style="font-size: 13px; font-weight: bold; color: #e4e6eb;">🟣 Marketplace Helper <span id="helper-versao" title="Versão instalada do Marketplace Helper" style="font-size: 10px; font-weight: normal; color: #c4b5fd;">v${(typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) ? GM_info.script.version : '?'}</span></span>
@@ -3717,7 +3726,7 @@
                 <button id="tab-main-item" style="${estiloTabPrincipal}">Item: Aberto</button>
             </div>
             <div id="sub-tabs-container" style="display: flex; background: #1c1e21; border-bottom: 1px solid #3e4042; padding: 6px; gap: 6px; flex-shrink: 0;"></div>
-            <div id="janela-conteudo" style="flex: 1 1 auto; min-height: 0; padding: 8px; overflow-y: auto !important; overflow-x: hidden; display: flex; flex-direction: column; gap: 8px;">
+            <div id="janela-conteudo" style="flex: 1 1 auto; min-height: 0; padding: 8px; overflow-y: auto !important; overflow-x: hidden; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px;">
             </div>
         `;
 
@@ -3924,6 +3933,14 @@
     // RENDERIZAÇÃO DAS ABAS E SUB-ABAS
     // =====================================================================
     let ultimaChaveRenderizada = null;
+    // v0.57.26: posição de rolagem guardada por aba/sub-aba e grupos
+    // abertos lembrados entre redesenhos. Antes, qualquer redesenho da
+    // lista (atualizar item, mover, excluir, sincronizar) recriava os
+    // grupos fechados: a altura colapsava, o scrollTop era limitado ao
+    // novo máximo (quase zero) e a rolagem "não ia abaixo" de onde o
+    // Pedro estava — ele tinha que reabrir o grupo e descer tudo de novo.
+    const scrollPorChave = {};
+    const gruposAbertos = new Set();
 
     function renderizarConteudoJanela() {
         const janela = document.getElementById('janela-flutuante-mp');
@@ -3937,7 +3954,8 @@
         else subAba = 'aberto';
 
         const chaveAtual = `${abaPrincipal}_${subAba}`;
-        const scroll = chaveAtual === ultimaChaveRenderizada ? conteudo.scrollTop : 0;
+        if (ultimaChaveRenderizada) scrollPorChave[ultimaChaveRenderizada] = conteudo.scrollTop;
+        const scroll = scrollPorChave[chaveAtual] || 0;
 
         const moduloRender = abaPrincipal === 'filtros' ? ['filtrosUi', 'aba Filtros']
             : abaPrincipal === 'listas' ? ['listas', 'aba Listas']
@@ -3953,7 +3971,15 @@
 
         ultimaChaveRenderizada = chaveAtual;
         ligarFallbackImagens(conteudo);
-        if (scroll) conteudo.scrollTop = scroll;
+        if (scroll) {
+            conteudo.scrollTop = scroll;
+            // Segunda passada no frame seguinte: se alguma imagem/layout
+            // ainda estava assentando, a posição não fica limitada a um
+            // scrollHeight momentaneamente menor.
+            requestAnimationFrame(() => {
+                if (ultimaChaveRenderizada === chaveAtual) conteudo.scrollTop = scroll;
+            });
+        }
     }
 
     function renderizarSePossivel() {
@@ -4355,7 +4381,14 @@
     function renderizarGrupoDetalhes(containerPai, nomeGrupo, itens, bgCor, corTexto, corBtnExcluir, urlAberta, isOculto, permiteRenomear = false) {
         const grupoDiv = document.createElement('details');
         grupoDiv.style.cssText = `background: ${bgCor}; border-radius: 6px; border: 1px solid ${corTexto}; padding: 4px; margin-bottom: 6px;`;
-        grupoDiv.open = false;
+        // v0.57.26: grupo que o Pedro abriu continua aberto após
+        // redesenho da lista (antes fechava e a rolagem colapsava).
+        const chaveGrupo = `${isOculto ? 'ocultos' : 'interesse'}|${nomeGrupo}`;
+        grupoDiv.open = gruposAbertos.has(chaveGrupo);
+        grupoDiv.addEventListener('toggle', () => {
+            if (grupoDiv.open) gruposAbertos.add(chaveGrupo);
+            else gruposAbertos.delete(chaveGrupo);
+        });
 
         const summary = document.createElement('summary');
         summary.style.cssText = `font-size: 11px; font-weight: bold; color: ${corTexto}; cursor: pointer; padding: 4px; outline: none; user-select: none; display: flex; justify-content: space-between; align-items: center;`;
@@ -5259,7 +5292,7 @@
                 <div id="compra-resultados" style="display: none; position: absolute; left: 8px; right: 8px; top: calc(100% + 2px); background: #1c1e21; border: 1px solid #4c1d95; border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,0.6); max-height: 260px; overflow-y: auto; z-index: 5;"></div>
             </div>
             <div id="compra-status-dados" style="padding: 4px 10px 0 10px; font-size: 10px; color: #8a8d91; line-height: 1.4; flex-shrink: 0;"></div>
-            <div id="compra-conteudo" style="flex: 1 1 auto; min-height: 0; padding: 8px; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 8px;">
+            <div id="compra-conteudo" style="flex: 1 1 auto; min-height: 0; padding: 8px; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px;">
                 <div id="compra-card"></div>
                 <div id="compra-calc"></div>
                 <div id="compra-historico"></div>
