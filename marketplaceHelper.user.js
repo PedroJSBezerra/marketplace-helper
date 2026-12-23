@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.26
+// @version      0.57.27
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar) e histórico de vereditos estável (v0.57.22: o processador da grade não trata mais os links de referência dos vereditos salvos, dentro do painel de compra, como cards — era ele que colapsava os itens ~2s depois de abrir a lista; e o pré-preenchimento ao recarregar só usa modelo salvo/título/diálogo do anúncio aberto, descartando modelo velho sem correspondência em vez de abrir um aparelho padrão) e vereditos sem confirmação (v0.57.23: excluir veredito salvo e limpar o histórico do modelo apagam direto no clique, sem prompt OK/Cancelar, com feedback na barra de notificações) e motor fase 2 (v0.57.24: vereditos e bases de revenda sobem pro banco Neon e sincronizam — salvar/excluir/limpar/base enviam com o mesmo token do sync, abrir o painel busca e funde por id/data, exclusão vira tombstone e limpar grava marca temporal pra nada ressuscitar; offline continua local com fila pra próxima abertura) e QR do token (v0.57.25: menu do Tampermonkey mostra QR local do token de sincronização pra ler com a câmera do iPhone e colar no garimpo/outro navegador, sem cavar o armazenamento do Tampermonkey; fecha sozinho em 60s e o token em texto não aparece na tela) e rolagem da lista (v0.57.26: filhos da coluna rolável do painel principal não encolhem mais — mesma correção da v0.57.20 no painel de compra, que faltava no #janela-conteudo —, rolagem contida no painel sem vazar pra página do Facebook, grupos abertos e posição de rolagem preservados entre redesenhos da lista, que antes fechavam o grupo, colapsavam a altura e jogavam a rolagem de volta).
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar) e histórico de vereditos estável (v0.57.22: o processador da grade não trata mais os links de referência dos vereditos salvos, dentro do painel de compra, como cards — era ele que colapsava os itens ~2s depois de abrir a lista; e o pré-preenchimento ao recarregar só usa modelo salvo/título/diálogo do anúncio aberto, descartando modelo velho sem correspondência em vez de abrir um aparelho padrão) e vereditos sem confirmação (v0.57.23: excluir veredito salvo e limpar o histórico do modelo apagam direto no clique, sem prompt OK/Cancelar, com feedback na barra de notificações) e motor fase 2 (v0.57.24: vereditos e bases de revenda sobem pro banco Neon e sincronizam — salvar/excluir/limpar/base enviam com o mesmo token do sync, abrir o painel busca e funde por id/data, exclusão vira tombstone e limpar grava marca temporal pra nada ressuscitar; offline continua local com fila pra próxima abertura) e QR do token (v0.57.25: menu do Tampermonkey mostra QR local do token de sincronização pra ler com a câmera do iPhone e colar no garimpo/outro navegador, sem cavar o armazenamento do Tampermonkey; fecha sozinho em 60s e o token em texto não aparece na tela) e rolagem da lista (v0.57.26: filhos da coluna rolável do painel principal não encolhem mais — mesma correção da v0.57.20 no painel de compra, que faltava no #janela-conteudo —, rolagem contida no painel sem vazar pra página do Facebook, grupos abertos e posição de rolagem preservados entre redesenhos da lista, que antes fechavam o grupo, colapsavam a altura e jogavam a rolagem de volta) e verificação de salvos no motor (v0.57.27: a leitura pelo celular não se provou — casca vazia no www e mbasic sem sessão —, então quem verifica é o PC: "Verificar salvos" em Listas → Interesse roda em 3 trilhas desencontradas com botão Parar, para tudo em checkpoint/limitação, e empurra ativo/vendido/excluído/não confirmado pro motor com origem pc pros selos do Mini Helper; pedido feito no celular aparece como notificação e destaque no botão, sem varredura automática).
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -2842,6 +2842,7 @@
                 callback({
                     indisponivel: vendidoVivo,
                     vendido: vendidoVivo,
+                    estado: vendidoVivo ? 'vendido' : 'ativo',
                     novoPreco: precoAtual || ((!vendidoVivo && dados) ? dados.preco : ''),
                     imagem: imagemAoVivo(),
                     titulo: dados ? dados.titulo : ''
@@ -2891,11 +2892,15 @@
                 const confirmadoAtivo = !indisponivel && (flagVendido === false || flagAtivo === true);
 
                 if (!indisponivel && !confirmadoAtivo) {
-                    callback({ incerto: true });
+                    callback({ incerto: true, estado: 'nao_confirmado' });
                     return;
                 }
 
-                callback({ indisponivel, vendido, novoPreco, imagem, titulo });
+                // Estado pro motor (v0.57.27): vendido pelo selo/flag no
+                // escopo do item, excluído por unavailable/redirect/texto,
+                // ativo só com sinal positivo (flag is_sold=false/is_live).
+                const estado = vendido ? 'vendido' : (indisponivel ? 'excluido' : 'ativo');
+                callback({ indisponivel, vendido, estado, novoPreco, imagem, titulo });
             },
             onerror: () => callback({ erro: true }),
             ontimeout: () => callback({ erro: true })
@@ -2931,7 +2936,8 @@
                     btnElement.title = 'Não foi possível confirmar o status.';
                     btnElement.disabled = false;
                 }
-                if (callbackFinal) callbackFinal(false, false, false, false, true);
+                if (callbackFinal) callbackFinal(false, false, false, false, true,
+                    { id: extrairAdId(url), estado: 'nao_confirmado', preco: '' });
                 return;
             }
 
@@ -3003,139 +3009,168 @@
 
             if (res.imagem) garantirImagemCache(url, res.imagem);
             renderizarSePossivel();
-            if (callbackFinal) callbackFinal(alterouPreco, alterouStatus, false, false);
+            if (callbackFinal) callbackFinal(alterouPreco, alterouStatus, false, false, false,
+                { id: extrairAdId(url), estado: res.estado || (res.vendido ? 'vendido' : (res.indisponivel ? 'excluido' : 'ativo')), preco: res.novoPreco || '' });
         });
     }
 
-    const progressoLote = { ativo: false };
+    const progressoLote = { ativo: false, parar: false };
+    // Pedido de verificação vindo do celular (v0.57.27): só avisa e
+    // destaca o botão — quem manda rodar é o Pedro, no PC.
+    let pedidoVerificacaoPendente = null;
+    let pedidoVerificacaoAvisadoEm = '';
 
-    function atualizarLoteLista(urls, btnId, chaveLog) {
+    // Verificação/atualização em lote (v0.57.27): 3 trilhas simultâneas
+    // com início desencontrado e pausa humana entre itens da mesma
+    // trilha (antes: rajada de 4–12 de uma vez). Botão vira Parar
+    // durante a rodada; checkpoint/limitação para TODAS as trilhas.
+    // Com empurrarMotor (lista Interesse), cada estado conclusivo ou
+    // não confirmado sobe pro motor em lotes de 10, origem 'pc', sem
+    // duplicar — são os selos que o Mini Helper mostra. Só lê e anota:
+    // não apaga salvo, não mexe em observação/grupo.
+    function atualizarLoteLista(urls, btnId, chaveLog, opcoes = {}) {
         if (progressoLote.ativo || urls.length === 0) return;
+        const empurrarMotor = !!opcoes.empurrarMotor;
 
         progressoLote.ativo = true;
+        progressoLote.parar = false;
         let proximoIndex = 0;
         let concluidos = 0;
-        let alteradosPreco = 0, novosExcluidos = 0, novosVendidos = 0, incertos = 0, falhasSeguidas = 0;
-        let encerrado = false;
+        const cont = { ativo: 0, vendido: 0, excluido: 0, nao_confirmado: 0 };
+        let alteradosPreco = 0, erros = 0;
+        let motivoParada = '';
+        let loteMotor = [];
+        const jaEmpurrados = new Set();
+        let filaEmpurrao = Promise.resolve();
+        let falhaMotor = '';
 
-        function definirTextoBotao(texto, cor, disabled = true) {
+        function definirBotao(texto, cor, disabled) {
             const btn = document.getElementById(btnId);
             if (!btn) return;
             btn.innerText = texto;
             btn.style.background = cor;
-            btn.disabled = disabled;
+            btn.disabled = !!disabled;
+        }
+        function atualizarProgresso() {
+            definirBotao(`⏹ Parar · ${Math.min(concluidos, urls.length)}/${urls.length}`, '#e6a100', false);
+            notificar(`Verificando salvos… ${Math.min(concluidos, urls.length)}/${urls.length}`,
+                'progresso', { chave: 'atualizacao-lote' });
+        }
+        const btn = document.getElementById(btnId);
+        if (btn) btn.onclick = () => {
+            progressoLote.parar = true;
+            notificar('Parando a verificação… as em andamento terminam e são gravadas.',
+                'progresso', { chave: 'atualizacao-lote' });
+        };
+        atualizarProgresso();
+
+        function empurrarSePreciso(forcar) {
+            if (!empurrarMotor || !loteMotor.length || (!forcar && loteMotor.length < 10)) return filaEmpurrao;
+            const enviar = loteMotor.filter(e => e.id && !jaEmpurrados.has(e.id));
+            enviar.forEach(e => jaEmpurrados.add(e.id));
+            loteMotor = [];
+            if (!enviar.length) return filaEmpurrao;
+            filaEmpurrao = filaEmpurrao.then(() =>
+                requisicaoMotor('POST', '/api/anuncios-estado', { origem: 'pc', estados: enviar })
+                    .catch(e => { falhaMotor = (e && e.message) || 'rede'; }));
+            return filaEmpurrao;
         }
 
-        // Define o estado inicial fixo do botão, evitando re-renderizações desnecessárias que causam piscar
-        definirTextoBotao(`⏳ Progreso: 0/${urls.length}`, '#e6a100', true);
-        notificar(`Atualizando ${urls.length} anúncio(s)… 0/${urls.length}`, 'progresso', { chave: 'atualizacao-lote' });
+        const espera = (ms) => new Promise(r => setTimeout(r, ms));
 
-        function processarProximoLote() {
-            if (encerrado) return;
-            if (proximoIndex >= urls.length) {
-                finalizarLoteComCooldown();
-                return;
-            }
-
-            const tamanhoLote = Math.floor(Math.random() * 9) + 4;
-            const loteUrls = urls.slice(proximoIndex, proximoIndex + tamanhoLote);
-            proximoIndex += tamanhoLote;
-
-            let loteAtivos = loteUrls.length;
-
-            loteUrls.forEach(url => {
+        async function trilha(indice) {
+            if (indice > 0) await espera(1500 * indice + Math.random() * 500);
+            let primeira = true;
+            while (!progressoLote.parar && !motivoParada) {
+                const n = proximoIndex++;
+                if (n >= urls.length) break;
+                if (!primeira) await espera(2000 + Math.random() * 2000);
+                primeira = false;
+                if (progressoLote.parar || motivoParada) break;
+                const url = urls[n];
                 const isOcultoItem = !!obterOcultos()[url];
-                atualizarItemUnico(url, null, (foiPreco, foiStatus, erro, bloqueado, incerto) => {
-                    loteAtivos--;
-                    concluidos++;
-
-                    // Atualiza o texto do botão de forma limpa, mostrando o progresso real sem oscilar
-                    if (!encerrado) {
-                        const btn = document.getElementById(btnId);
-                        if (btn) {
-                            btn.innerText = `⏳ Progresso: ${Math.min(concluidos, urls.length)}/${urls.length}`;
-                        }
-                        notificar(`Atualizando anúncios… ${Math.min(concluidos, urls.length)}/${urls.length}`,
-                            'progresso', { chave: 'atualizacao-lote' });
-                    }
-
-                    if (erro) {
-                        falhasSeguidas++;
-                    } else {
-                        falhasSeguidas = 0;
-                        if (incerto) incertos++;
-                        if (foiPreco) alteradosPreco++;
-                        if (foiStatus) {
-                            const itemAtual = (isOcultoItem ? obterOcultos() : obterNotas())[url];
-                            if (itemAtual && itemAtual.indisponivel) {
-                                if (itemAtual.vendido) novosVendidos++;
-                                else novosExcluidos++;
+                await new Promise(resolve => {
+                    atualizarItemUnico(url, null, (foiPreco, foiStatus, erro, bloqueado, incerto, info) => {
+                        concluidos++;
+                        if (erro) {
+                            erros++;
+                            if (bloqueado) motivoParada = 'limite/checkpoint do Facebook';
+                        } else {
+                            if (foiPreco) alteradosPreco++;
+                            const estado = (info && info.estado) || (incerto ? 'nao_confirmado' : 'ativo');
+                            if (cont[estado] != null) cont[estado]++;
+                            if (empurrarMotor && info && info.id) {
+                                loteMotor.push({
+                                    id: info.id, estado,
+                                    precoObservado: info.preco || '',
+                                    verificadoEm: new Date().toISOString()
+                                });
+                                empurrarSePreciso(false);
                             }
                         }
-                    }
-
-                    if (falhasSeguidas >= 5) {
-                        encerrado = true;
-                        definirTextoBotao(bloqueado ? '⚠️ Limite de requisições atingido.' : '⚠️ Falhas de rede.', '#c62828', false);
-                        notificar(bloqueado
-                            ? 'Atualização interrompida: limite de requisições do Facebook atingido.'
-                            : 'Atualização interrompida: falhas de rede seguidas.',
-                            'erro', { chave: 'atualizacao-lote' });
-                        progressoLote.ativo = false;
-                        renderizarConteudoJanela();
-                        return;
-                    }
-
-                    if (loteAtivos === 0 && !encerrado) {
-                        if (proximoIndex >= urls.length) {
-                            finalizarLoteComCooldown();
-                        } else {
-                            const cooldownLoteMs = Math.floor(Math.random() * 2000) + 1000;
-                            setTimeout(processarProximoLote, cooldownLoteMs);
-                        }
-                    }
-                }, isOcultoItem);
-            });
+                        if (!motivoParada) atualizarProgresso();
+                        resolve();
+                    }, isOcultoItem);
+                });
+            }
         }
 
-        function finalizarLoteComCooldown() {
-            encerrado = true;
-            const logInfo = {
-                dataHora: dataFormatada(),
-                total: urls.length,
-                excluidos: novosExcluidos,
-                vendidos: novosVendidos,
-                alteradosPreco: alteradosPreco,
-                incertos: incertos
-            };
-            GM_setValue(chaveLog, logInfo);
-            notificar(`Atualização concluída: ${urls.length} anúncio(s) · ${novosVendidos} vendido(s) · ${novosExcluidos} excluído(s) · ${alteradosPreco} preço(s) alterado(s)${incertos ? ` · ${incertos} incerto(s)` : ''}.`,
-                'sucesso', { chave: 'atualizacao-lote' });
-            renderizarConteudoJanela();
-
-            const cooldownBotaoMs = (Math.floor(Math.random() * 31) + 30) * 1000;
-            let segundosRestantes = Math.round(cooldownBotaoMs / 1000);
-
-            definirTextoBotao(`✅ Concluído! Proteção: ${segundosRestantes}s`, '#2e7d32', true);
-
-            const intervalId = setInterval(() => {
-                segundosRestantes--;
-                if (segundosRestantes > 0) {
-                    definirTextoBotao(`🛡️ Proteção: aguarde ${segundosRestantes}s`, '#2e7d32', true);
+        const trilhas = Math.max(1, Math.min(3, urls.length));
+        Promise.all(Array.from({ length: trilhas }, (_, i) => trilha(i)))
+            .then(() => empurrarSePreciso(true))
+            .then(() => {
+                const completo = concluidos >= urls.length && !motivoParada && !progressoLote.parar;
+                GM_setValue(chaveLog, {
+                    dataHora: dataFormatada(),
+                    total: concluidos,
+                    ativos: cont.ativo,
+                    excluidos: cont.excluido,
+                    vendidos: cont.vendido,
+                    alteradosPreco,
+                    incertos: cont.nao_confirmado
+                });
+                const resumo = `${cont.ativo} ativo(s) · ${cont.vendido} vendido(s) · ` +
+                    `${cont.excluido} excluído(s)` +
+                    (cont.nao_confirmado ? ` · ${cont.nao_confirmado} não confirmado(s)` : '') +
+                    (alteradosPreco ? ` · ${alteradosPreco} preço(s) alterado(s)` : '');
+                if (motivoParada) {
+                    notificar(`Verificação interrompida (${motivoParada}) em ${concluidos}/${urls.length}: ${resumo}. O que já foi, foi gravado${empurrarMotor ? ' e empurrado pro motor' : ''}.`,
+                        'erro', { chave: 'atualizacao-lote' });
+                } else if (progressoLote.parar && concluidos < urls.length) {
+                    notificar(`Verificação parada por ti em ${concluidos}/${urls.length}: ${resumo}.`,
+                        'info', { chave: 'atualizacao-lote' });
                 } else {
-                    clearInterval(intervalId);
-                    progressoLote.ativo = false;
-                    renderizarConteudoJanela();
+                    notificar(`Verificação concluída: ${resumo}.${empurrarMotor ? ' Selos atualizados no Mini Helper.' : ''}` +
+                        (falhaMotor ? ` (empurrão pro motor falhou: ${falhaMotor})` : ''),
+                        falhaMotor ? 'erro' : 'sucesso', { chave: 'atualizacao-lote' });
                 }
-            }, 1000);
-        }
-
-        processarProximoLote();
+                // Pedido do celular só se conclui com rodada completa.
+                if (completo && empurrarMotor && pedidoVerificacaoPendente) {
+                    pedidoVerificacaoPendente = null;
+                    requisicaoMotor('POST', '/api/verificacao-pedido', { acao: 'concluir' }).catch(() => {});
+                }
+                progressoLote.ativo = false;
+                progressoLote.parar = false;
+                renderizarConteudoJanela();
+                // Proteção curta contra clique repetido em sequência.
+                let restantes = 10;
+                definirBotao(`🛡️ Proteção: aguarde ${restantes}s`, '#2e7d32', true);
+                const intervalId = setInterval(() => {
+                    restantes--;
+                    if (restantes > 0) {
+                        definirBotao(`🛡️ Proteção: aguarde ${restantes}s`, '#2e7d32', true);
+                    } else {
+                        clearInterval(intervalId);
+                        renderizarConteudoJanela();
+                    }
+                }, 1000);
+            });
     }
 
     function atualizarSubListaInteresse() {
         const urls = Object.keys(obterNotas());
-        atualizarLoteLista(urls, 'btn-update-sub-interesse', CHAVE_ULTIMO_LOG_INTERESSE);
+        atualizarLoteLista(urls, 'btn-update-sub-interesse', CHAVE_ULTIMO_LOG_INTERESSE,
+            { empurrarMotor: true });
     }
 
     function atualizarSubListaOcultos() {
@@ -3642,6 +3677,29 @@
         };
         setInterval(checarSyncPeriodico, SYNC_CHECAGEM_PERIODICA_MS);
         setTimeout(checarSyncPeriodico, 30000);
+        // Pedido de verificação do celular (v0.57.27): avisa uma vez por
+        // pedido e destaca o botão; nunca roda varredura sozinho.
+        const checarPedidoVerificacao = async () => {
+            try {
+                const cfg = obterConfigSync();
+                if (!cfg.token || progressoLote.ativo) return;
+                const pedido = await requisicaoMotor('GET', '/api/verificacao-pedido');
+                if (pedido && pedido.pendente) {
+                    pedidoVerificacaoPendente = pedido;
+                    const marca = String(pedido.pedidoEm || '');
+                    if (marca && marca !== pedidoVerificacaoAvisadoEm) {
+                        pedidoVerificacaoAvisadoEm = marca;
+                        notificar('📱 Pedido do celular: verificar os salvos. Clica em "Verificar salvos" em Listas → Interesse quando quiser rodar.',
+                            'info', { chave: 'pedido-verificacao' });
+                        renderizarConteudoJanela();
+                    }
+                } else {
+                    pedidoVerificacaoPendente = null;
+                }
+            } catch (e) { /* pedido é acessório, nunca quebra o Helper */ }
+        };
+        setInterval(checarPedidoVerificacao, 90 * 1000);
+        setTimeout(checarPedidoVerificacao, 8000);
     } catch (e) { /* sync nunca quebra o Helper */ }
 
     // =====================================================================
@@ -4317,7 +4375,7 @@
 
         conteudo.innerHTML = `
             <div style="display: flex; gap: 4px; margin-bottom: 4px;">
-                <button id="${btnIdUpdate}" style="flex: 2; background: #7c3aed; color: #fff; border: none; padding: 6px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer;" ${progressoLote.ativo ? 'disabled' : ''}>🔄 Atualizar ${isOculto ? 'Ocultos' : 'Interesses'}</button>
+                <button id="${btnIdUpdate}" style="flex: 2; background: ${!isOculto && pedidoVerificacaoPendente ? '#b45309' : '#7c3aed'}; color: #fff; border: none; padding: 6px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer;" ${progressoLote.ativo ? 'disabled' : ''}>${isOculto ? '🔄 Atualizar Ocultos' : (pedidoVerificacaoPendente ? '📱 Verificar salvos (pedido do celular)' : '🔄 Verificar salvos')}</button>
                 <button id="btn-grade-${isOculto ? 'ocultos' : 'interesse'}" style="flex: 3; background: ${exibindoEstaNaGrade ? '#f57c00' : '#3a3b3c'}; color: #fff; border: 1px solid #3e4042; padding: 6px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer;" title="Exibir esta lista específica na grade principal">🖥️ ${exibindoEstaNaGrade ? 'Grade Filtrada Ativa' : 'Exibir na Grade'}</button>
             </div>
             ${htmlLog}
