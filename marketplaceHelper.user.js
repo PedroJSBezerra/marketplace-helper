@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.35
+// @version      0.57.36
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar) e histórico de vereditos estável (v0.57.22: o processador da grade não trata mais os links de referência dos vereditos salvos, dentro do painel de compra, como cards — era ele que colapsava os itens ~2s depois de abrir a lista; e o pré-preenchimento ao recarregar só usa modelo salvo/título/diálogo do anúncio aberto, descartando modelo velho sem correspondência em vez de abrir um aparelho padrão) e vereditos sem confirmação (v0.57.23: excluir veredito salvo e limpar o histórico do modelo apagam direto no clique, sem prompt OK/Cancelar, com feedback na barra de notificações) e motor fase 2 (v0.57.24: vereditos e bases de revenda sobem pro banco Neon e sincronizam — salvar/excluir/limpar/base enviam com o mesmo token do sync, abrir o painel busca e funde por id/data, exclusão vira tombstone e limpar grava marca temporal pra nada ressuscitar; offline continua local com fila pra próxima abertura) e QR do token (v0.57.25: menu do Tampermonkey mostra QR local do token de sincronização pra ler com a câmera do iPhone e colar no garimpo/outro navegador, sem cavar o armazenamento do Tampermonkey; fecha sozinho em 60s e o token em texto não aparece na tela) e rolagem da lista (v0.57.26: filhos da coluna rolável do painel principal não encolhem mais — mesma correção da v0.57.20 no painel de compra, que faltava no #janela-conteudo —, rolagem contida no painel sem vazar pra página do Facebook, grupos abertos e posição de rolagem preservados entre redesenhos da lista, que antes fechavam o grupo, colapsavam a altura e jogavam a rolagem de volta) e verificação de salvos no motor (v0.57.27: a leitura pelo celular não se provou — casca vazia no www e mbasic sem sessão —, então quem verifica é o PC: "Verificar salvos" em Listas → Interesse roda em 3 trilhas desencontradas com botão Parar, para tudo em checkpoint/limitação, e empurra ativo/vendido/excluído/não confirmado pro motor com origem pc pros selos do Mini Helper; pedido feito no celular aparece como notificação e destaque no botão, sem varredura automática) e limpeza de miniaturas (v0.57.28: botão em Listas limpa só o cache local de miniaturas de vendidos/excluídos/ocultos e esses grupos não voltam a cachear; anúncio, observação, estado e histórico ficam; nenhuma imagem vai pra servidor/banco) e miniatura some do card (v0.57.29: limpar também marca localmente vendidos/excluídos/ocultos pra foto não renderizar nem pela URL do Facebook — antes o card caía pra URL gravada e a foto continuava visível; ativos de Interesse mantêm foto) e miniaturas prontinhas na sincronização (v0.57.30: toda sincronização mantém as miniaturas sozinha — Interesse ativo ganha a que falta e atualiza a que mudou de foto, sem rebaixar a que não mudou; oculto, vendido e excluído perdem cache e foto do card automaticamente, sem ressuscitar; busca de imagem faltante em ritmo leve, uma por vez; aviso só quando algo mudou; nenhuma imagem vai pra servidor/banco) e foto de salvo antigo (v0.57.31: salvo de Interesse com URL de foto gravada mas morta no CDN — típico de anúncio salvo em versão antiga — agora cai pra busca do og:image na página do anúncio na mesma rodada, em vez de ficar sem imagem pra sempre; falha de um não bloqueia os outros, teto por rodada continua na próxima e o resumo avisa quantos ficaram sem imagem recuperável) e lista gelada (v0.57.32: grupo 🧊 GELADA nas Listas, abaixo de vendidos/excluídos, pra anúncio que não responde ou foi denunciado — botão 🧊 no card da grade, nas listas e no Item Aberto move pra gelada direto, sem prompt, com motivo/data no histórico; gelado some da grade como oculto, perde miniatura como vendido/excluído/oculto, sincroniza pro motor/Mini Helper no mesmo pacote e volta pra Interesse/Ocultos pelos botões do card) e gelada que não desfaz (v0.57.33: redesenho da lista destruía o campo de observação focado, o evento change disparava salvarNota com o texto velho e o anúncio gelado voltava pra Interesse segundos depois da sincronização — agora salvar/ocultar automático nunca descongela; só Salvar Interesse, Salvar na observação e Ocultar explícitos tiram da gelada, e pacote/servidor tratam gelado como vencedor sobre Interesse/Ocultos; e redesenho na hora: gelar/descongelar redesenha a lista sem atualizar a página — grupo GELADA nasce aberto, contadores Interesse/Ocultos atualizam junto e o card sai da lista atual, mantendo rolagem e grupos abertos) e lista em contato (v0.57.34: grupo 💬 EM CONTATO verde WhatsApp nas Listas, entre excluídos e gelada, pra separar quem ele está esperando resposta — botão 💬 no card da grade, nas listas e no Item Aberto move direto sem prompt, com data/motivo no histórico; diferente da gelada, em contato é espera ativa: continua visível na grade com selo/borda verde e miniatura normal; volta pra Interesse/Ocultos ou vai pra gelada pelos botões do card, sincroniza pro motor/Mini Helper no mesmo pacote) e mover sem expandir + observação que salva (v0.57.35: mover pra gelada/em contato ou voltar não expande mais o grupo destino nem rola a lista — só feedback mínimo, notificação na barra, contador do grupo e card saindo da lista atual, grupo destino continua fechado salvo se já estava aberto manualmente, revertendo o grupo-nasce-aberto da v0.57.33/34; e Salvar na observação da calculadora tem o mesmo efeito completo de Salvar Interesse — anúncio não salvo, oculto, gelado ou em contato entra/volta pra Interesse com título do modelo, observação do veredito, sincronização e contadores/listas redesenhados na hora sem expandir grupo).
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar) e histórico de vereditos estável (v0.57.22: o processador da grade não trata mais os links de referência dos vereditos salvos, dentro do painel de compra, como cards — era ele que colapsava os itens ~2s depois de abrir a lista; e o pré-preenchimento ao recarregar só usa modelo salvo/título/diálogo do anúncio aberto, descartando modelo velho sem correspondência em vez de abrir um aparelho padrão) e vereditos sem confirmação (v0.57.23: excluir veredito salvo e limpar o histórico do modelo apagam direto no clique, sem prompt OK/Cancelar, com feedback na barra de notificações) e motor fase 2 (v0.57.24: vereditos e bases de revenda sobem pro banco Neon e sincronizam — salvar/excluir/limpar/base enviam com o mesmo token do sync, abrir o painel busca e funde por id/data, exclusão vira tombstone e limpar grava marca temporal pra nada ressuscitar; offline continua local com fila pra próxima abertura) e QR do token (v0.57.25: menu do Tampermonkey mostra QR local do token de sincronização pra ler com a câmera do iPhone e colar no garimpo/outro navegador, sem cavar o armazenamento do Tampermonkey; fecha sozinho em 60s e o token em texto não aparece na tela) e rolagem da lista (v0.57.26: filhos da coluna rolável do painel principal não encolhem mais — mesma correção da v0.57.20 no painel de compra, que faltava no #janela-conteudo —, rolagem contida no painel sem vazar pra página do Facebook, grupos abertos e posição de rolagem preservados entre redesenhos da lista, que antes fechavam o grupo, colapsavam a altura e jogavam a rolagem de volta) e verificação de salvos no motor (v0.57.27: a leitura pelo celular não se provou — casca vazia no www e mbasic sem sessão —, então quem verifica é o PC: "Verificar salvos" em Listas → Interesse roda em 3 trilhas desencontradas com botão Parar, para tudo em checkpoint/limitação, e empurra ativo/vendido/excluído/não confirmado pro motor com origem pc pros selos do Mini Helper; pedido feito no celular aparece como notificação e destaque no botão, sem varredura automática) e limpeza de miniaturas (v0.57.28: botão em Listas limpa só o cache local de miniaturas de vendidos/excluídos/ocultos e esses grupos não voltam a cachear; anúncio, observação, estado e histórico ficam; nenhuma imagem vai pra servidor/banco) e miniatura some do card (v0.57.29: limpar também marca localmente vendidos/excluídos/ocultos pra foto não renderizar nem pela URL do Facebook — antes o card caía pra URL gravada e a foto continuava visível; ativos de Interesse mantêm foto) e miniaturas prontinhas na sincronização (v0.57.30: toda sincronização mantém as miniaturas sozinha — Interesse ativo ganha a que falta e atualiza a que mudou de foto, sem rebaixar a que não mudou; oculto, vendido e excluído perdem cache e foto do card automaticamente, sem ressuscitar; busca de imagem faltante em ritmo leve, uma por vez; aviso só quando algo mudou; nenhuma imagem vai pra servidor/banco) e foto de salvo antigo (v0.57.31: salvo de Interesse com URL de foto gravada mas morta no CDN — típico de anúncio salvo em versão antiga — agora cai pra busca do og:image na página do anúncio na mesma rodada, em vez de ficar sem imagem pra sempre; falha de um não bloqueia os outros, teto por rodada continua na próxima e o resumo avisa quantos ficaram sem imagem recuperável) e lista gelada (v0.57.32: grupo 🧊 GELADA nas Listas, abaixo de vendidos/excluídos, pra anúncio que não responde ou foi denunciado — botão 🧊 no card da grade, nas listas e no Item Aberto move pra gelada direto, sem prompt, com motivo/data no histórico; gelado some da grade como oculto, perde miniatura como vendido/excluído/oculto, sincroniza pro motor/Mini Helper no mesmo pacote e volta pra Interesse/Ocultos pelos botões do card) e gelada que não desfaz (v0.57.33: redesenho da lista destruía o campo de observação focado, o evento change disparava salvarNota com o texto velho e o anúncio gelado voltava pra Interesse segundos depois da sincronização — agora salvar/ocultar automático nunca descongela; só Salvar Interesse, Salvar na observação e Ocultar explícitos tiram da gelada, e pacote/servidor tratam gelado como vencedor sobre Interesse/Ocultos; e redesenho na hora: gelar/descongelar redesenha a lista sem atualizar a página — grupo GELADA nasce aberto, contadores Interesse/Ocultos atualizam junto e o card sai da lista atual, mantendo rolagem e grupos abertos) e lista em contato (v0.57.34: grupo 💬 EM CONTATO verde WhatsApp nas Listas, entre excluídos e gelada, pra separar quem ele está esperando resposta — botão 💬 no card da grade, nas listas e no Item Aberto move direto sem prompt, com data/motivo no histórico; diferente da gelada, em contato é espera ativa: continua visível na grade com selo/borda verde e miniatura normal; volta pra Interesse/Ocultos ou vai pra gelada pelos botões do card, sincroniza pro motor/Mini Helper no mesmo pacote) e mover sem expandir + observação que salva (v0.57.35: mover pra gelada/em contato ou voltar não expande mais o grupo destino nem rola a lista — só feedback mínimo, notificação na barra, contador do grupo e card saindo da lista atual, grupo destino continua fechado salvo se já estava aberto manualmente, revertendo o grupo-nasce-aberto da v0.57.33/34; e Salvar na observação da calculadora tem o mesmo efeito completo de Salvar Interesse — anúncio não salvo, oculto, gelado ou em contato entra/volta pra Interesse com título do modelo, observação do veredito, sincronização e contadores/listas redesenhados na hora sem expandir grupo) e uma lista só (v0.57.36: anúncio existe em UMA lista apenas — Interesse, Ocultos, Em Contato ou Gelada; entrar numa sai de todas as outras, duplicata pré-existente é limpa na abertura mantendo o movimento mais novo, chave canônica pelo id do anúncio junta variantes de URL, e pacote/servidor/Mini Helper devolvem um registro só).
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -239,6 +239,91 @@
     function obterNotas() { return GM_getValue(CHAVE_NOTAS, {}); }
     function obterGelados() { return GM_getValue(CHAVE_GELADOS, {}); }
     function obterEmContato() { return GM_getValue(CHAVE_EM_CONTATO, {}); }
+
+    // =====================================================================
+    // UMA LISTA SÓ (v0.57.36, pedido dele): anúncio existe em UMA lista
+    // apenas — Interesse, Ocultos, Em Contato ou Gelada. A duplicação
+    // vinha de: chave = URL crua (variante do mesmo anúncio escapava),
+    // salvo x oculto sem vencedor definido e nenhuma limpeza de
+    // duplicata pré-existente. Trava central: agrupa pelo id canônico,
+    // vence o movimento mais novo (listaEm/geladoEm/contatoEm/histórico),
+    // empate gelada/em contato > ocultos > interesse, histórico fundido.
+    // Roda na abertura, no sincronizarBanco (funil de todo mover/salvar/
+    // ocultar), na importação e antes de montar pacote de sync/export.
+    // =====================================================================
+    const LISTAS_UNICAS = [
+        ['notas', CHAVE_NOTAS, 1], ['ocultos', CHAVE_OCULTOS, 2],
+        ['contato', CHAVE_EM_CONTATO, 3], ['gelados', CHAVE_GELADOS, 4]
+    ];
+    function carimboMovimento(item) {
+        let maior = 0;
+        [item && item.listaEm, item && item.geladoEm, item && item.contatoEm].forEach(v => {
+            const t = Date.parse(v || '');
+            if (t && t > maior) maior = t;
+        });
+        ((item && item.historico) || []).forEach(h => {
+            const m = String(h).match(/^\[(\d{2})\/(\d{2}) (\d{2}):(\d{2})\].*(Movido|Saiu da lista|VENDIDO|Registrado)/);
+            if (!m) return;
+            const agora = new Date();
+            let t = new Date(agora.getFullYear(), +m[2] - 1, +m[1], +m[3], +m[4]).getTime();
+            if (t > agora.getTime() + 86400000) t = new Date(agora.getFullYear() - 1, +m[2] - 1, +m[1], +m[3], +m[4]).getTime();
+            if (t > maior) maior = t;
+        });
+        return maior;
+    }
+    let ultimoCarimboLista = 0;
+    function agoraLista() {
+        ultimoCarimboLista = Math.max(Date.now(), ultimoCarimboLista + 1);
+        return new Date(ultimoCarimboLista).toISOString();
+    }
+    let limpandoDuplicatas = false;
+    function limparDuplicatasListas() {
+        if (limpandoDuplicatas) return 0;
+        limpandoDuplicatas = true;
+        try {
+            const dicts = {};
+            LISTAS_UNICAS.forEach(([nome, chave]) => { dicts[nome] = GM_getValue(chave, {}) || {}; });
+            const grupos = new Map();
+            LISTAS_UNICAS.forEach(([nome, , prioridade]) => {
+                Object.entries(dicts[nome]).forEach(([url, item]) => {
+                    if (!item || typeof item !== 'object') return;
+                    const id = extrairAdId(url);
+                    const chaveGrupo = id ? 'i' + id : 'u' + url;
+                    if (!grupos.has(chaveGrupo)) grupos.set(chaveGrupo, []);
+                    grupos.get(chaveGrupo).push({ nome, prioridade, url, item, carimbo: carimboMovimento(item) });
+                });
+            });
+            const novos = { notas: {}, ocultos: {}, contato: {}, gelados: {} };
+            let removidas = 0;
+            grupos.forEach(entradas => {
+                entradas.sort((a, b) => (b.carimbo - a.carimbo) || (b.prioridade - a.prioridade));
+                const venc = entradas[0];
+                removidas += entradas.length - 1;
+                const item = { ...venc.item };
+                const historico = [];
+                [...entradas].reverse().forEach(e => (e.item.historico || []).forEach(h => {
+                    if (!historico.includes(h)) historico.push(h);
+                }));
+                if (historico.length) item.historico = historico;
+                if (entradas.some(e => e.item.vendido)) { item.vendido = true; item.indisponivel = true; }
+                const obsVenc = item.texto !== undefined ? item.texto : item.comentario;
+                if (!obsVenc) {
+                    const comObs = entradas.find(e => (e.item.texto || e.item.comentario || '').trim());
+                    if (comObs) {
+                        const obs = comObs.item.texto || comObs.item.comentario;
+                        if (venc.nome === 'notas') item.texto = obs; else item.comentario = obs;
+                    }
+                }
+                const maiorCarimbo = Math.max(...entradas.map(e => e.carimbo));
+                if (maiorCarimbo) item.listaEm = new Date(maiorCarimbo).toISOString();
+                novos[venc.nome][cleanAdUrl(venc.url)] = item;
+            });
+            LISTAS_UNICAS.forEach(([nome, chave]) => {
+                if (JSON.stringify(dicts[nome]) !== JSON.stringify(novos[nome])) GM_setValue(chave, novos[nome]);
+            });
+            return removidas;
+        } finally { limpandoDuplicatas = false; }
+    }
     function obterTermosSalvos() { return GM_getValue(CHAVE_TERMOS, ''); }
     function obterApenasInteresse() { return GM_getValue(CHAVE_APENAS_INTERESSE, false); }
     function obterAbaPrincipal() { return GM_getValue(CHAVE_ABA_PRINCIPAL, 'filtros'); }
@@ -1542,7 +1627,8 @@
             historico: historicoExistente,
             vendedor: vendedorValido,
             tituloOriginal: dados.tituloOriginal || (ocultos[url] && ocultos[url].tituloOriginal) || (notas[url] && notas[url].tituloOriginal) || '',
-            modeloSalvo: dados.modeloSalvo || (ocultos[url] && ocultos[url].modeloSalvo) || (notas[url] && notas[url].modeloSalvo) || ''
+            modeloSalvo: dados.modeloSalvo || (ocultos[url] && ocultos[url].modeloSalvo) || (notas[url] && notas[url].modeloSalvo) || '',
+            listaEm: agoraLista()
         };
         GM_setValue(CHAVE_OCULTOS, ocultos);
 
@@ -1578,7 +1664,7 @@
                 historico: itemOculto.historico || [],
                 vendedor: itemOculto.vendedor || null,
                 tituloOriginal: itemOculto.tituloOriginal || '',
-                modeloSalvo: itemOculto.modeloSalvo || ''
+                modeloSalvo: itemOculto.modeloSalvo || '', listaEm: agoraLista()
             };
             GM_setValue(CHAVE_NOTAS, notas);
         }
@@ -1597,19 +1683,20 @@
         }
     }
 
-    function excluirOcultoPermanentemente(url) {
-        const ocultos = obterOcultos();
-        delete ocultos[url];
-        GM_setValue(CHAVE_OCULTOS, ocultos);
+    function excluirDeTodasListas(url) {
+        LISTAS_UNICAS.forEach(([, chave]) => {
+            const dict = GM_getValue(chave, {}) || {};
+            let mudou = false;
+            Object.keys(dict).forEach(u => {
+                if (u === url || (extrairAdId(u) && extrairAdId(u) === extrairAdId(url))) { delete dict[u]; mudou = true; }
+            });
+            if (mudou) GM_setValue(chave, dict);
+        });
         marcarMiniaturaLimpa(url);
     }
+    function excluirOcultoPermanentemente(url) { excluirDeTodasListas(url); }
 
-    function excluirNotaPermanentemente(url) {
-        const notas = obterNotas();
-        delete notas[url];
-        GM_setValue(CHAVE_NOTAS, notas);
-        marcarMiniaturaLimpa(url);
-    }
+    function excluirNotaPermanentemente(url) { excluirDeTodasListas(url); }
 
     // =====================================================================
     // LISTA GELADA (v0.57.32) — anúncio que não responde ou foi
@@ -1643,7 +1730,8 @@
             tituloOriginal: dados.tituloOriginal || atual.tituloOriginal || '',
             modeloSalvo: dados.modeloSalvo || atual.modeloSalvo || '',
             geladoMotivo: motivoFinal,
-            geladoEm: dados.geladoEm || atual.geladoEm || new Date().toISOString()
+            geladoEm: agoraLista(),
+            listaEm: agoraLista()
         };
         GM_setValue(CHAVE_GELADOS, gelados);
         if (notas[url]) { delete notas[url]; GM_setValue(CHAVE_NOTAS, notas); }
@@ -1675,7 +1763,7 @@
                 indisponivel: !!item.indisponivel, vendido: !!item.vendido,
                 statusPreco: item.statusPreco || 'igual', historico,
                 vendedor: item.vendedor || null, tituloOriginal: item.tituloOriginal || '',
-                modeloSalvo: item.modeloSalvo || ''
+                modeloSalvo: item.modeloSalvo || '', listaEm: agoraLista()
             };
             GM_setValue(CHAVE_NOTAS, notas);
             const k = chaveImg(url);
@@ -1690,13 +1778,7 @@
         return item;
     }
 
-    function excluirGeladoPermanentemente(url) {
-        const gelados = obterGelados();
-        delete gelados[url];
-        GM_setValue(CHAVE_GELADOS, gelados);
-        marcarMiniaturaLimpa(url);
-        sincronizarBanco();
-    }
+    function excluirGeladoPermanentemente(url) { excluirDeTodasListas(url); sincronizarBanco(); }
 
     // =====================================================================
     // LISTA EM CONTATO (v0.57.34) — esperando resposta, verde WhatsApp.
@@ -1729,7 +1811,8 @@
             tituloOriginal: dados.tituloOriginal || atual.tituloOriginal || '',
             modeloSalvo: dados.modeloSalvo || atual.modeloSalvo || '',
             contatoMotivo: motivoFinal,
-            contatoEm: (emContato[url] && emContato[url].contatoEm) || dados.contatoEm || new Date().toISOString()
+            contatoEm: agoraLista(),
+            listaEm: agoraLista()
         };
         GM_setValue(CHAVE_EM_CONTATO, emContato);
         if (notas[url]) { delete notas[url]; GM_setValue(CHAVE_NOTAS, notas); }
@@ -1769,7 +1852,7 @@
                 indisponivel: !!item.indisponivel, vendido: !!item.vendido,
                 statusPreco: item.statusPreco || 'igual', historico,
                 vendedor: item.vendedor || null, tituloOriginal: item.tituloOriginal || '',
-                modeloSalvo: item.modeloSalvo || ''
+                modeloSalvo: item.modeloSalvo || '', listaEm: agoraLista()
             };
             GM_setValue(CHAVE_NOTAS, notas);
             sincronizarBanco();
@@ -1777,13 +1860,7 @@
         return item;
     }
 
-    function excluirEmContatoPermanentemente(url) {
-        const emContato = obterEmContato();
-        delete emContato[url];
-        GM_setValue(CHAVE_EM_CONTATO, emContato);
-        marcarMiniaturaLimpa(url);
-        sincronizarBanco();
-    }
+    function excluirEmContatoPermanentemente(url) { excluirDeTodasListas(url); sincronizarBanco(); }
 
     // v0.57.10: veredito atual do painel de avaliação (item aberto).
     // Observação salva vazia nesse item é preenchida com o veredito
@@ -1905,7 +1982,8 @@
             historico: historicoExistente,
             vendedor: vendedorValido,
             tituloOriginal: tituloOriginal || '',
-            modeloSalvo: modeloSalvo || ''
+            modeloSalvo: modeloSalvo || '',
+            listaEm: agoraLista()
         };
         GM_setValue(CHAVE_NOTAS, notas);
         const ocultosNota = obterOcultos();
@@ -2280,6 +2358,7 @@
     }
     // Migração/sincronização: listas antigas -> banco, preservando coletados.
     function sincronizarBanco() {
+        limparDuplicatasListas();
         const banco = obterBanco();
         // v0.54.2: reclassifica registros antigos (modelo era recorte do título).
         // v0.56.0: antes repara "Sem título"/cidade contaminada descolando o
@@ -2497,6 +2576,7 @@
             });
             GM_setValue(CHAVE_VEREDITOS_APARELHO, atuais);
         }
+        limparDuplicatasListas();
         sincronizarBanco();
         return mesclados;
     }
@@ -4011,7 +4091,8 @@
                 gelado_motivo: d.geladoMotivo || '',
                 gelado_em: d.geladoEm || null,
                 contato_motivo: d.contatoMotivo || '',
-                contato_em: d.contatoEm || null
+                contato_em: d.contatoEm || null,
+                lista_em: d.listaEm || null
             };
         }
         function organizar(dict, campoObs) {
@@ -4026,6 +4107,7 @@
                 .map(i => ({ id: i.id, url: i.url, titulo: i.titulo, preco: i.preco, categoria: i.categoria, observacao: i.observacao }));
             return { total: lista.length, por_categoria: porCategoria, com_observacao: comObservacao, todos: lista };
         }
+        limparDuplicatasListas();
         const bancoUnificado = sincronizarBanco();
         const geladosDict = obterGelados();
         const contatoDict = obterEmContato();
@@ -7871,6 +7953,7 @@
             return;
         }
 
+        try { limparDuplicatasListas(); } catch (e) { /* limpeza nunca trava a abertura */ }
         executarModulo('painel', 'painel flutuante', criarJanelaFlutuante, { limiteErros: Infinity });
         const janela = document.getElementById('janela-flutuante-mp');
         if (janela && janela.style.display === 'none') janela.style.display = 'flex';
