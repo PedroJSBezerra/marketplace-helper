@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.37
+// @version      0.57.38
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar) e histórico de vereditos estável (v0.57.22: o processador da grade não trata mais os links de referência dos vereditos salvos, dentro do painel de compra, como cards — era ele que colapsava os itens ~2s depois de abrir a lista; e o pré-preenchimento ao recarregar só usa modelo salvo/título/diálogo do anúncio aberto, descartando modelo velho sem correspondência em vez de abrir um aparelho padrão) e vereditos sem confirmação (v0.57.23: excluir veredito salvo e limpar o histórico do modelo apagam direto no clique, sem prompt OK/Cancelar, com feedback na barra de notificações) e motor fase 2 (v0.57.24: vereditos e bases de revenda sobem pro banco Neon e sincronizam — salvar/excluir/limpar/base enviam com o mesmo token do sync, abrir o painel busca e funde por id/data, exclusão vira tombstone e limpar grava marca temporal pra nada ressuscitar; offline continua local com fila pra próxima abertura) e QR do token (v0.57.25: menu do Tampermonkey mostra QR local do token de sincronização pra ler com a câmera do iPhone e colar no garimpo/outro navegador, sem cavar o armazenamento do Tampermonkey; fecha sozinho em 60s e o token em texto não aparece na tela) e rolagem da lista (v0.57.26: filhos da coluna rolável do painel principal não encolhem mais — mesma correção da v0.57.20 no painel de compra, que faltava no #janela-conteudo —, rolagem contida no painel sem vazar pra página do Facebook, grupos abertos e posição de rolagem preservados entre redesenhos da lista, que antes fechavam o grupo, colapsavam a altura e jogavam a rolagem de volta) e verificação de salvos no motor (v0.57.27: a leitura pelo celular não se provou — casca vazia no www e mbasic sem sessão —, então quem verifica é o PC: "Verificar salvos" em Listas → Interesse roda em 3 trilhas desencontradas com botão Parar, para tudo em checkpoint/limitação, e empurra ativo/vendido/excluído/não confirmado pro motor com origem pc pros selos do Mini Helper; pedido feito no celular aparece como notificação e destaque no botão, sem varredura automática) e limpeza de miniaturas (v0.57.28: botão em Listas limpa só o cache local de miniaturas de vendidos/excluídos/ocultos e esses grupos não voltam a cachear; anúncio, observação, estado e histórico ficam; nenhuma imagem vai pra servidor/banco) e miniatura some do card (v0.57.29: limpar também marca localmente vendidos/excluídos/ocultos pra foto não renderizar nem pela URL do Facebook — antes o card caía pra URL gravada e a foto continuava visível; ativos de Interesse mantêm foto) e miniaturas prontinhas na sincronização (v0.57.30: toda sincronização mantém as miniaturas sozinha — Interesse ativo ganha a que falta e atualiza a que mudou de foto, sem rebaixar a que não mudou; oculto, vendido e excluído perdem cache e foto do card automaticamente, sem ressuscitar; busca de imagem faltante em ritmo leve, uma por vez; aviso só quando algo mudou; nenhuma imagem vai pra servidor/banco) e foto de salvo antigo (v0.57.31: salvo de Interesse com URL de foto gravada mas morta no CDN — típico de anúncio salvo em versão antiga — agora cai pra busca do og:image na página do anúncio na mesma rodada, em vez de ficar sem imagem pra sempre; falha de um não bloqueia os outros, teto por rodada continua na próxima e o resumo avisa quantos ficaram sem imagem recuperável) e lista gelada (v0.57.32: grupo 🧊 GELADA nas Listas, abaixo de vendidos/excluídos, pra anúncio que não responde ou foi denunciado — botão 🧊 no card da grade, nas listas e no Item Aberto move pra gelada direto, sem prompt, com motivo/data no histórico; gelado some da grade como oculto, perde miniatura como vendido/excluído/oculto, sincroniza pro motor/Mini Helper no mesmo pacote e volta pra Interesse/Ocultos pelos botões do card) e gelada que não desfaz (v0.57.33: redesenho da lista destruía o campo de observação focado, o evento change disparava salvarNota com o texto velho e o anúncio gelado voltava pra Interesse segundos depois da sincronização — agora salvar/ocultar automático nunca descongela; só Salvar Interesse, Salvar na observação e Ocultar explícitos tiram da gelada, e pacote/servidor tratam gelado como vencedor sobre Interesse/Ocultos; e redesenho na hora: gelar/descongelar redesenha a lista sem atualizar a página — grupo GELADA nasce aberto, contadores Interesse/Ocultos atualizam junto e o card sai da lista atual, mantendo rolagem e grupos abertos) e lista em contato (v0.57.34: grupo 💬 EM CONTATO verde WhatsApp nas Listas, entre excluídos e gelada, pra separar quem ele está esperando resposta — botão 💬 no card da grade, nas listas e no Item Aberto move direto sem prompt, com data/motivo no histórico; diferente da gelada, em contato é espera ativa: continua visível na grade com selo/borda verde e miniatura normal; volta pra Interesse/Ocultos ou vai pra gelada pelos botões do card, sincroniza pro motor/Mini Helper no mesmo pacote) e mover sem expandir + observação que salva (v0.57.35: mover pra gelada/em contato ou voltar não expande mais o grupo destino nem rola a lista — só feedback mínimo, notificação na barra, contador do grupo e card saindo da lista atual, grupo destino continua fechado salvo se já estava aberto manualmente, revertendo o grupo-nasce-aberto da v0.57.33/34; e Salvar na observação da calculadora tem o mesmo efeito completo de Salvar Interesse — anúncio não salvo, oculto, gelado ou em contato entra/volta pra Interesse com título do modelo, observação do veredito, sincronização e contadores/listas redesenhados na hora sem expandir grupo) e uma lista só (v0.57.36: anúncio existe em UMA lista apenas — Interesse, Ocultos, Em Contato ou Gelada; entrar numa sai de todas as outras, duplicata pré-existente é limpa na abertura mantendo o movimento mais novo, chave canônica pelo id do anúncio junta variantes de URL, e pacote/servidor/Mini Helper devolvem um registro só) e mover que fica (v0.57.37: mover pra em contato/gelada registrava no histórico mas o card continuava em Interesse — guardas e deletes por URL exata deixavam variante do mesmo anúncio escapar e anotação automática recriava a nota com carimbo novo vencendo a deduplicação; agora toda entrada de mover/salvar/ocultar normaliza a chave pelo id canônico nas quatro listas, refresh automático não renova o carimbo do movimento e gelada/em contato vencem interesse/ocultos em qualquer duplicata).
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar) e histórico de vereditos estável (v0.57.22: o processador da grade não trata mais os links de referência dos vereditos salvos, dentro do painel de compra, como cards — era ele que colapsava os itens ~2s depois de abrir a lista; e o pré-preenchimento ao recarregar só usa modelo salvo/título/diálogo do anúncio aberto, descartando modelo velho sem correspondência em vez de abrir um aparelho padrão) e vereditos sem confirmação (v0.57.23: excluir veredito salvo e limpar o histórico do modelo apagam direto no clique, sem prompt OK/Cancelar, com feedback na barra de notificações) e motor fase 2 (v0.57.24: vereditos e bases de revenda sobem pro banco Neon e sincronizam — salvar/excluir/limpar/base enviam com o mesmo token do sync, abrir o painel busca e funde por id/data, exclusão vira tombstone e limpar grava marca temporal pra nada ressuscitar; offline continua local com fila pra próxima abertura) e QR do token (v0.57.25: menu do Tampermonkey mostra QR local do token de sincronização pra ler com a câmera do iPhone e colar no garimpo/outro navegador, sem cavar o armazenamento do Tampermonkey; fecha sozinho em 60s e o token em texto não aparece na tela) e rolagem da lista (v0.57.26: filhos da coluna rolável do painel principal não encolhem mais — mesma correção da v0.57.20 no painel de compra, que faltava no #janela-conteudo —, rolagem contida no painel sem vazar pra página do Facebook, grupos abertos e posição de rolagem preservados entre redesenhos da lista, que antes fechavam o grupo, colapsavam a altura e jogavam a rolagem de volta) e verificação de salvos no motor (v0.57.27: a leitura pelo celular não se provou — casca vazia no www e mbasic sem sessão —, então quem verifica é o PC: "Verificar salvos" em Listas → Interesse roda em 3 trilhas desencontradas com botão Parar, para tudo em checkpoint/limitação, e empurra ativo/vendido/excluído/não confirmado pro motor com origem pc pros selos do Mini Helper; pedido feito no celular aparece como notificação e destaque no botão, sem varredura automática) e limpeza de miniaturas (v0.57.28: botão em Listas limpa só o cache local de miniaturas de vendidos/excluídos/ocultos e esses grupos não voltam a cachear; anúncio, observação, estado e histórico ficam; nenhuma imagem vai pra servidor/banco) e miniatura some do card (v0.57.29: limpar também marca localmente vendidos/excluídos/ocultos pra foto não renderizar nem pela URL do Facebook — antes o card caía pra URL gravada e a foto continuava visível; ativos de Interesse mantêm foto) e miniaturas prontinhas na sincronização (v0.57.30: toda sincronização mantém as miniaturas sozinha — Interesse ativo ganha a que falta e atualiza a que mudou de foto, sem rebaixar a que não mudou; oculto, vendido e excluído perdem cache e foto do card automaticamente, sem ressuscitar; busca de imagem faltante em ritmo leve, uma por vez; aviso só quando algo mudou; nenhuma imagem vai pra servidor/banco) e foto de salvo antigo (v0.57.31: salvo de Interesse com URL de foto gravada mas morta no CDN — típico de anúncio salvo em versão antiga — agora cai pra busca do og:image na página do anúncio na mesma rodada, em vez de ficar sem imagem pra sempre; falha de um não bloqueia os outros, teto por rodada continua na próxima e o resumo avisa quantos ficaram sem imagem recuperável) e lista gelada (v0.57.32: grupo 🧊 GELADA nas Listas, abaixo de vendidos/excluídos, pra anúncio que não responde ou foi denunciado — botão 🧊 no card da grade, nas listas e no Item Aberto move pra gelada direto, sem prompt, com motivo/data no histórico; gelado some da grade como oculto, perde miniatura como vendido/excluído/oculto, sincroniza pro motor/Mini Helper no mesmo pacote e volta pra Interesse/Ocultos pelos botões do card) e gelada que não desfaz (v0.57.33: redesenho da lista destruía o campo de observação focado, o evento change disparava salvarNota com o texto velho e o anúncio gelado voltava pra Interesse segundos depois da sincronização — agora salvar/ocultar automático nunca descongela; só Salvar Interesse, Salvar na observação e Ocultar explícitos tiram da gelada, e pacote/servidor tratam gelado como vencedor sobre Interesse/Ocultos; e redesenho na hora: gelar/descongelar redesenha a lista sem atualizar a página — grupo GELADA nasce aberto, contadores Interesse/Ocultos atualizam junto e o card sai da lista atual, mantendo rolagem e grupos abertos) e lista em contato (v0.57.34: grupo 💬 EM CONTATO verde WhatsApp nas Listas, entre excluídos e gelada, pra separar quem ele está esperando resposta — botão 💬 no card da grade, nas listas e no Item Aberto move direto sem prompt, com data/motivo no histórico; diferente da gelada, em contato é espera ativa: continua visível na grade com selo/borda verde e miniatura normal; volta pra Interesse/Ocultos ou vai pra gelada pelos botões do card, sincroniza pro motor/Mini Helper no mesmo pacote) e mover sem expandir + observação que salva (v0.57.35: mover pra gelada/em contato ou voltar não expande mais o grupo destino nem rola a lista — só feedback mínimo, notificação na barra, contador do grupo e card saindo da lista atual, grupo destino continua fechado salvo se já estava aberto manualmente, revertendo o grupo-nasce-aberto da v0.57.33/34; e Salvar na observação da calculadora tem o mesmo efeito completo de Salvar Interesse — anúncio não salvo, oculto, gelado ou em contato entra/volta pra Interesse com título do modelo, observação do veredito, sincronização e contadores/listas redesenhados na hora sem expandir grupo) e uma lista só (v0.57.36: anúncio existe em UMA lista apenas — Interesse, Ocultos, Em Contato ou Gelada; entrar numa sai de todas as outras, duplicata pré-existente é limpa na abertura mantendo o movimento mais novo, chave canônica pelo id do anúncio junta variantes de URL, e pacote/servidor/Mini Helper devolvem um registro só) e mover que fica (v0.57.37: mover pra em contato/gelada registrava no histórico mas o card continuava em Interesse — guardas e deletes por URL exata deixavam variante do mesmo anúncio escapar e anotação automática recriava a nota com carimbo novo vencendo a deduplicação; agora toda entrada de mover/salvar/ocultar normaliza a chave pelo id canônico nas quatro listas, refresh automático não renova o carimbo do movimento e gelada/em contato vencem interesse/ocultos em qualquer duplicata) e observação que não apaga (v0.57.38: clicar no card da conversa/mover pra em contato ou gelada com campo vazio gravava observação vazia por cima da existente — agora observação vazia nunca vence preenchida em clique, mover, sync, import ou servidor; só edição explícita dele ou Salvar na observação da calculadora muda o texto, entre preenchidas vence a explícita mais nova, e observação vazia na lista é restaurada da cópia do banco unificado ao sincronizar/abrir).
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -240,6 +240,86 @@
     function obterGelados() { return GM_getValue(CHAVE_GELADOS, {}); }
     function obterEmContato() { return GM_getValue(CHAVE_EM_CONTATO, {}); }
 
+    // =====================================================================
+    // OBSERVAÇÃO QUE NÃO APAGA (v0.57.38, print 23/12: clicar no card
+    // da conversa limpou as observações do XR em contato). Causa:
+    // campo vazio/velho na tela virava comentario:'' explícito ao
+    // mover, e salvarNota('') apagava nota/comentário. Regra: texto
+    // vazio NUNCA vence observação preenchida — clique, mover, sync,
+    // import e merge preservam. Só edição explícita dele (digitar/
+    // limpar no campo) ou Salvar na observação da calculadora muda;
+    // entre duas preenchidas vence a explícita mais nova (obsEm), e
+    // limpeza explícita grava observacaoApagadaEm pra não ressuscitar.
+    // =====================================================================
+    function obsDeItem(item) {
+        if (!item) return '';
+        for (const v of [item.texto, item.comentario, item.observacao]) {
+            if (v && String(v).trim()) return String(v);
+        }
+        return '';
+    }
+    function obsEmDeItem(item) {
+        if (!item) return 0;
+        return Date.parse(item.obsEm || item.observacao_em || item.observacaoEm || '') || 0;
+    }
+    function obsApagadaEmDeItem(item) {
+        if (!item) return 0;
+        return Date.parse(item.observacaoApagadaEm || item.observacao_apagada_em || '') || 0;
+    }
+    // candidatos: itens (qualquer lista/banco). Devolve {texto, em, apagadaEm}.
+    function melhorObservacao(candidatos) {
+        const itens = (candidatos || []).filter(Boolean);
+        const preenchidas = itens
+            .map(i => ({ texto: obsDeItem(i), em: obsEmDeItem(i) }))
+            .filter(o => o.texto.trim());
+        const apagadaEm = Math.max(0, ...itens.map(obsApagadaEmDeItem));
+        if (!preenchidas.length) return { texto: '', em: 0, apagadaEm };
+        preenchidas.sort((a, b) => b.em - a.em);
+        const venc = preenchidas[0];
+        // Limpeza explícita mais nova que a observação vence; sem
+        // carimbo na observação (registro antigo), a limpeza manda.
+        if (apagadaEm && apagadaEm >= venc.em) return { texto: '', em: 0, apagadaEm };
+        return { texto: venc.texto, em: venc.em, apagadaEm: 0 };
+    }
+    function observacaoExistente(url) {
+        const id = extrairAdId(url);
+        const candidatos = [];
+        [obterNotas(), obterOcultos(), obterEmContato(), obterGelados()].forEach(dict => {
+            Object.entries(dict || {}).forEach(([u, item]) => {
+                if (u === url || (id && extrairAdId(u) === id)) candidatos.push(item);
+            });
+        });
+        try {
+            const banco = GM_getValue(CHAVE_BANCO, null);
+            Object.entries((banco && banco.itens) || {}).forEach(([u, r]) => {
+                if (u === url || (id && (extrairAdId(u) === id || String(r.id || '') === id))) candidatos.push(r);
+            });
+        } catch (e) { /* banco é só cópia de recuperação */ }
+        return melhorObservacao(candidatos);
+    }
+    // Texto novo vazio não apaga: devolve a existente, salvo limpeza
+    // explícita (opcoes.apagarObservacao).
+    function preservarObservacao(nova, url, opcoes) {
+        if (nova && String(nova).trim()) return String(nova);
+        if (opcoes && opcoes.apagarObservacao) return '';
+        return observacaoExistente(url).texto;
+    }
+    function carimbosObs(dados, atual, textoFinal) {
+        const exist = melhorObservacao([dados, atual]);
+        let em = exist.em || null;
+        let apagadaEm = exist.apagadaEm || null;
+        if (textoFinal && textoFinal.trim()) {
+            if (textoFinal !== obsDeItem(atual) && !(dados && obsEmDeItem(dados))) {
+                em = Date.now();
+            }
+            apagadaEm = null;
+        }
+        return {
+            obsEm: em ? new Date(em).toISOString() : null,
+            observacaoApagadaEm: apagadaEm ? new Date(apagadaEm).toISOString() : null
+        };
+    }
+
     // v0.57.37: guardas/deletes por URL exata deixavam variante do
     // mesmo anúncio escapar — anotação automática com URL variante
     // recriava em Interesse depois do movimento pra em contato/
@@ -257,6 +337,16 @@
             Object.keys(dict).forEach(u => {
                 if (u !== limpa && extrairAdId(u) === id) {
                     if (!dict[limpa]) dict[limpa] = dict[u];
+                    else {
+                        // Variante com observação não some na normalização.
+                        const melhor = melhorObservacao([dict[limpa], dict[u]]);
+                        if (melhor.texto) {
+                            if (dict[limpa].texto !== undefined) dict[limpa].texto = melhor.texto;
+                            else dict[limpa].comentario = melhor.texto;
+                            if (melhor.em) dict[limpa].obsEm = new Date(melhor.em).toISOString();
+                        }
+                        dict[limpa].historico = [...new Set([...(dict[limpa].historico || []), ...(dict[u].historico || [])])];
+                    }
                     delete dict[u];
                     mudou = true;
                 }
@@ -337,14 +427,11 @@
                 }));
                 if (historico.length) item.historico = historico;
                 if (entradas.some(e => e.item.vendido)) { item.vendido = true; item.indisponivel = true; }
-                const obsVenc = item.texto !== undefined ? item.texto : item.comentario;
-                if (!obsVenc) {
-                    const comObs = entradas.find(e => (e.item.texto || e.item.comentario || '').trim());
-                    if (comObs) {
-                        const obs = comObs.item.texto || comObs.item.comentario;
-                        if (venc.nome === 'notas') item.texto = obs; else item.comentario = obs;
-                    }
-                }
+                const melhorObs = melhorObservacao(entradas.map(e => e.item));
+                if (venc.nome === 'notas') item.texto = melhorObs.texto;
+                else item.comentario = melhorObs.texto;
+                item.obsEm = melhorObs.em ? new Date(melhorObs.em).toISOString() : (item.obsEm || null);
+                item.observacaoApagadaEm = melhorObs.apagadaEm ? new Date(melhorObs.apagadaEm).toISOString() : null;
                 const maiorCarimbo = Math.max(...entradas.map(e => e.carimbo));
                 if (maiorCarimbo) item.listaEm = new Date(maiorCarimbo).toISOString();
                 novos[venc.nome][cleanAdUrl(venc.url)] = item;
@@ -1601,8 +1688,9 @@
         // Só Ocultar explícito (opcoes.descongelar) tira da gelada.
         const geladosGuarda = obterGelados();
         if (geladosGuarda[url] && !(opcoes && opcoes.descongelar)) {
-            if (dados && dados.comentario !== undefined) {
+            if (dados && dados.comentario && dados.comentario.trim()) {
                 geladosGuarda[url].comentario = dados.comentario;
+                Object.assign(geladosGuarda[url], carimbosObs(dados, geladosGuarda[url], dados.comentario));
                 GM_setValue(CHAVE_GELADOS, geladosGuarda);
             }
             const notasGuarda = obterNotas(), ocultosGuarda = obterOcultos();
@@ -1613,8 +1701,9 @@
         }
         const contatoGuardaOculto = obterEmContato();
         if (contatoGuardaOculto[url] && !(opcoes && opcoes.descongelar)) {
-            if (dados && dados.comentario !== undefined) {
+            if (dados && dados.comentario && dados.comentario.trim()) {
                 contatoGuardaOculto[url].comentario = dados.comentario;
+                Object.assign(contatoGuardaOculto[url], carimbosObs(dados, contatoGuardaOculto[url], dados.comentario));
                 GM_setValue(CHAVE_EM_CONTATO, contatoGuardaOculto);
             }
             const notasG2 = obterNotas(), ocultosG2 = obterOcultos();
@@ -1625,7 +1714,7 @@
         }
         const ocultos = obterOcultos();
         const notas = obterNotas();
-        const comentarioExistente = dados.comentario !== undefined ? dados.comentario : (notas[url] ? notas[url].texto : (ocultos[url] ? ocultos[url].comentario : ''));
+        const comentarioExistente = preservarObservacao(dados.comentario, url, opcoes);
 
         const queryUrl = obterQueryAtualDaUrl();
         let queryValida = queryUrl !== 'geral' ? queryUrl : ((notas[url] && notas[url].query && notas[url].query !== 'geral') ? notas[url].query : ((ocultos[url] && ocultos[url].query) ? ocultos[url].query : queryUrl));
@@ -1652,6 +1741,7 @@
             localizacao: dados.localizacao || (ocultos[url] ? ocultos[url].localizacao : ''),
             imagem: dados.imagem || (ocultos[url] ? ocultos[url].imagem : ''),
             comentario: comentarioExistente,
+            ...carimbosObs(dados, ocultos[url] || notas[url], comentarioExistente),
             query: queryValida,
             indisponivel: dados.indisponivel || false,
             vendido: dados.vendido !== undefined ? dados.vendido : (ocultos[url] ? ocultos[url].vendido : false),
@@ -1685,7 +1775,8 @@
         if (itemOculto) {
             const notas = obterNotas();
             notas[url] = {
-                texto: itemOculto.comentario || '',
+                texto: preservarObservacao(itemOculto.comentario, url),
+                obsEm: itemOculto.obsEm || null, observacaoApagadaEm: itemOculto.observacaoApagadaEm || null,
                 titulo: itemOculto.titulo,
                 preco: formatarETratarPreco(itemOculto.preco),
                 localizacao: itemOculto.localizacao || '',
@@ -1743,9 +1834,8 @@
         dados = dados || {};
         const notas = obterNotas(), ocultos = obterOcultos(), gelados = obterGelados(), emContatoG = obterEmContato();
         const atual = gelados[url] || emContatoG[url] || notas[url] || ocultos[url] || {};
-        const comentario = dados.comentario !== undefined ? dados.comentario
-            : (dados.texto !== undefined ? dados.texto
-            : (atual.comentario !== undefined ? atual.comentario : (atual.texto || '')));
+        const comentario = preservarObservacao(
+            (dados.comentario && dados.comentario.trim()) ? dados.comentario : dados.texto, url, dados);
         const historico = [...(dados.historico || atual.historico || [])];
         const motivoFinal = motivo || dados.geladoMotivo || atual.geladoMotivo || 'não responde / denunciado';
         historico.push(`[${dataFormatada()}] 🧊 Movido pra lista gelada (${motivoFinal})`);
@@ -1755,6 +1845,7 @@
             localizacao: dados.localizacao || atual.localizacao || '',
             imagem: dados.imagem || atual.imagem || '',
             comentario,
+            ...carimbosObs(dados, atual, comentario),
             query: dados.query || atual.query || 'geral',
             indisponivel: dados.indisponivel !== undefined ? dados.indisponivel : !!atual.indisponivel,
             vendido: dados.vendido !== undefined ? dados.vendido : !!atual.vendido,
@@ -1792,7 +1883,8 @@
         } else {
             const notas = obterNotas();
             notas[url] = {
-                texto: item.comentario || '', titulo: item.titulo,
+                texto: preservarObservacao(item.comentario, url), obsEm: item.obsEm || null,
+                observacaoApagadaEm: item.observacaoApagadaEm || null, titulo: item.titulo,
                 preco: formatarETratarPreco(item.preco), localizacao: item.localizacao || '',
                 imagem: item.imagem, query: item.query || 'geral',
                 indisponivel: !!item.indisponivel, vendido: !!item.vendido,
@@ -1826,9 +1918,8 @@
         dados = dados || {};
         const notas = obterNotas(), ocultos = obterOcultos(), gelados = obterGelados(), emContato = obterEmContato();
         const atual = emContato[url] || gelados[url] || notas[url] || ocultos[url] || {};
-        const comentario = dados.comentario !== undefined ? dados.comentario
-            : (dados.texto !== undefined ? dados.texto
-            : (atual.comentario !== undefined ? atual.comentario : (atual.texto || '')));
+        const comentario = preservarObservacao(
+            (dados.comentario && dados.comentario.trim()) ? dados.comentario : dados.texto, url, dados);
         const historico = [...(dados.historico || atual.historico || [])];
         const motivoFinal = motivo || dados.contatoMotivo || atual.contatoMotivo || 'esperando resposta';
         historico.push(`[${dataFormatada()}] 💬 Movido pra lista em contato (${motivoFinal})`);
@@ -1838,6 +1929,7 @@
             localizacao: dados.localizacao || atual.localizacao || '',
             imagem: dados.imagem || atual.imagem || '',
             comentario,
+            ...carimbosObs(dados, atual, comentario),
             query: dados.query || atual.query || 'geral',
             indisponivel: dados.indisponivel !== undefined ? dados.indisponivel : !!atual.indisponivel,
             vendido: dados.vendido !== undefined ? dados.vendido : !!atual.vendido,
@@ -1883,7 +1975,8 @@
         } else {
             const notas = obterNotas();
             notas[url] = {
-                texto: item.comentario || '', titulo: item.titulo,
+                texto: preservarObservacao(item.comentario, url), obsEm: item.obsEm || null,
+                observacaoApagadaEm: item.observacaoApagadaEm || null, titulo: item.titulo,
                 preco: formatarETratarPreco(item.preco), localizacao: item.localizacao || '',
                 imagem: item.imagem, query: item.query || 'geral',
                 indisponivel: !!item.indisponivel, vendido: !!item.vendido,
@@ -1913,6 +2006,11 @@
         if (geladosGuardaNota[url] && !(opcoes && opcoes.descongelar)) {
             if (texto && texto.trim()) {
                 geladosGuardaNota[url].comentario = texto;
+                Object.assign(geladosGuardaNota[url], carimbosObs(dados, geladosGuardaNota[url], texto));
+                GM_setValue(CHAVE_GELADOS, geladosGuardaNota);
+            } else if (opcoes && opcoes.apagarObservacao) {
+                geladosGuardaNota[url].comentario = '';
+                geladosGuardaNota[url].observacaoApagadaEm = new Date().toISOString();
                 GM_setValue(CHAVE_GELADOS, geladosGuardaNota);
             }
             const notasGuarda = obterNotas(), ocultosGuarda = obterOcultos();
@@ -1925,6 +2023,11 @@
         if (contatoGuardaNota[url] && !(opcoes && opcoes.descongelar)) {
             if (texto && texto.trim()) {
                 contatoGuardaNota[url].comentario = texto;
+                Object.assign(contatoGuardaNota[url], carimbosObs(dados, contatoGuardaNota[url], texto));
+                GM_setValue(CHAVE_EM_CONTATO, contatoGuardaNota);
+            } else if (opcoes && opcoes.apagarObservacao) {
+                contatoGuardaNota[url].comentario = '';
+                contatoGuardaNota[url].observacaoApagadaEm = new Date().toISOString();
                 GM_setValue(CHAVE_EM_CONTATO, contatoGuardaNota);
             }
             const notasG3 = obterNotas(), ocultosG3 = obterOcultos();
@@ -1934,20 +2037,36 @@
             return;
         }
         dados = dados || {};
-        if (!texto.trim() && AVALIACAO_ATUAL.url === url && AVALIACAO_ATUAL.texto) {
-            texto = AVALIACAO_ATUAL.texto;
+        texto = texto || '';
+        if (!texto.trim() && !(opcoes && opcoes.apagarObservacao)) {
+            // v0.57.38: campo vazio/velho não apaga observação
+            // existente nem tira o anúncio da lista. Com observação
+            // guardada, ela é o texto; sem nenhuma, só salvamento
+            // explícito (descongelar) cria a nota vazia.
+            const existenteObs = observacaoExistente(url).texto;
+            if (existenteObs) texto = existenteObs;
+            else if (AVALIACAO_ATUAL.url === url && AVALIACAO_ATUAL.texto) texto = AVALIACAO_ATUAL.texto;
+            else if (!(opcoes && opcoes.descongelar)) return;
         }
         const notas = obterNotas();
         const ocultos = obterOcultos();
         const precoTratado = formatarETratarPreco(dados.preco || (notas[url] ? notas[url].preco : ''));
 
-        if (!texto.trim()) {
+        if (!texto.trim() && opcoes && opcoes.apagarObservacao) {
+            // Limpeza explícita dele no campo: apaga o texto, grava
+            // o carimbo pra sync/import não ressuscitar, e mantém
+            // o anúncio na lista onde está.
+            const agoraApagada = new Date().toISOString();
             if (ocultos[url]) {
                 ocultos[url].comentario = '';
+                ocultos[url].observacaoApagadaEm = agoraApagada;
                 GM_setValue(CHAVE_OCULTOS, ocultos);
             }
-            delete notas[url];
-            GM_setValue(CHAVE_NOTAS, notas);
+            if (notas[url]) {
+                notas[url].texto = '';
+                notas[url].observacaoApagadaEm = agoraApagada;
+                GM_setValue(CHAVE_NOTAS, notas);
+            }
             sincronizarBanco();
             return;
         }
@@ -1958,6 +2077,7 @@
         // tira de Ocultos e entra em Interesse, igual gelada/contato.
         if (ocultos[url] && !(opcoes && opcoes.descongelar)) {
             ocultos[url].comentario = texto;
+            Object.assign(ocultos[url], carimbosObs(dados, ocultos[url], texto));
             GM_setValue(CHAVE_OCULTOS, ocultos);
             sincronizarBanco();
             return;
@@ -2009,6 +2129,7 @@
 
         notas[url] = {
             texto: texto,
+            ...carimbosObs(dados, notas[url] || ocultos[url], texto),
             titulo: tituloValido && tituloValido.trim() !== '' ? tituloValido : 'Anúncio sem título',
             preco: precoTratado,
             localizacao: dados.localizacao || (notas[url] ? notas[url].localizacao : ''),
@@ -2037,10 +2158,10 @@
     }
 
     const timersNota = {};
-    function salvarNotaDebounced(url, getTexto, getDados, ms = 350) {
+    function salvarNotaDebounced(url, getTexto, getDados, ms = 350, opcoes) {
         clearTimeout(timersNota[url]);
         timersNota[url] = setTimeout(() => {
-            salvarNota(url, getTexto(), getDados());
+            salvarNota(url, getTexto(), getDados(), opcoes);
             processarAnuncios();
         }, ms);
     }
@@ -2376,7 +2497,9 @@
             categoria: cls.categoria,
             status: statusNovo,
             origens: [...origens],
-            observacao: dados.observacao !== undefined && dados.observacao !== '' ? dados.observacao : (atual.observacao || ''),
+            observacao: melhorObservacao([dados, atual]).texto,
+            observacaoEm: (() => { const m = melhorObservacao([dados, atual]); return m.em ? new Date(m.em).toISOString() : null; })(),
+            observacaoApagadaEm: (() => { const m = melhorObservacao([dados, atual]); return m.apagadaEm ? new Date(m.apagadaEm).toISOString() : null; })(),
             query: dados.query || atual.query || 'geral',
             primeiraVezVisto: atual.primeiraVezVisto || dados.primeiraVezVisto || agora,
             ultimaVezVisto: dados.ultimaVezVisto || agora,
@@ -2412,28 +2535,54 @@
             banco.classificadorVersao = 4;
         }
         const notas = obterNotas(), ocultos = obterOcultos(), gelados = obterGelados(), emContatoB = obterEmContato();
+        // v0.57.38 recuperação: observação vazia na lista volta da
+        // cópia do banco unificado (ex.: XR em contato do print —
+        // o texto ainda morava no banco/overlay). Limpeza explícita
+        // mais nova (observacaoApagadaEm) não ressuscita.
+        {
+            const obsBanco = {};
+            Object.entries(banco.itens || {}).forEach(([u, r]) => {
+                if (obsDeItem(r)) obsBanco[extrairAdId(u) || u] = r;
+            });
+            [[CHAVE_NOTAS, notas, 'texto'], [CHAVE_OCULTOS, ocultos, 'comentario'],
+             [CHAVE_GELADOS, gelados, 'comentario'], [CHAVE_EM_CONTATO, emContatoB, 'comentario']
+            ].forEach(([chave, dict, campo]) => {
+                let mudou = false;
+                Object.entries(dict || {}).forEach(([url, d]) => {
+                    if (obsDeItem(d)) return;
+                    const copia = obsBanco[extrairAdId(url) || url];
+                    if (!copia) return;
+                    const melhor = melhorObservacao([d, copia]);
+                    if (!melhor.texto) return;
+                    d[campo] = melhor.texto;
+                    if (melhor.em) d.obsEm = new Date(melhor.em).toISOString();
+                    mudou = true;
+                });
+                if (mudou) GM_setValue(chave, dict);
+            });
+        }
         Object.entries(notas).forEach(([url, d]) => mesclarRegistroBanco(banco, url, {
             titulo: d.titulo, preco: d.preco, cidade: d.localizacao, status: statusDoItemLista(d),
-            origens: ['salvo'], observacao: d.texto || '', query: d.query, historico: d.historico,
+            origens: ['salvo'], observacao: d.texto || '', obsEm: d.obsEm || null, observacaoApagadaEm: d.observacaoApagadaEm || null, query: d.query, historico: d.historico,
             tituloOriginal: d.tituloOriginal || '', modeloSalvo: d.modeloSalvo || '',
             vendedor: d.vendedor, imagem: d.imagem, ultimaVezVisto: banco.itens[url] ? banco.itens[url].ultimaVezVisto : undefined
         }));
         Object.entries(ocultos).forEach(([url, d]) => mesclarRegistroBanco(banco, url, {
             titulo: d.titulo, preco: d.preco, cidade: d.localizacao, status: statusDoItemLista(d),
-            origens: ['descartado'], observacao: d.comentario || '', query: d.query, historico: d.historico,
+            origens: ['descartado'], observacao: d.comentario || '', obsEm: d.obsEm || null, observacaoApagadaEm: d.observacaoApagadaEm || null, query: d.query, historico: d.historico,
             tituloOriginal: d.tituloOriginal || '', modeloSalvo: d.modeloSalvo || '',
             vendedor: d.vendedor, imagem: d.imagem, ultimaVezVisto: banco.itens[url] ? banco.itens[url].ultimaVezVisto : undefined
         }));
         Object.entries(gelados).forEach(([url, d]) => mesclarRegistroBanco(banco, url, {
             titulo: d.titulo, preco: d.preco, cidade: d.localizacao, status: statusDoItemLista(d),
-            origens: ['gelado'], observacao: d.comentario || '', query: d.query, historico: d.historico,
+            origens: ['gelado'], observacao: d.comentario || '', obsEm: d.obsEm || null, observacaoApagadaEm: d.observacaoApagadaEm || null, query: d.query, historico: d.historico,
             tituloOriginal: d.tituloOriginal || '', modeloSalvo: d.modeloSalvo || '',
             geladoMotivo: d.geladoMotivo || '', geladoEm: d.geladoEm || null,
             vendedor: d.vendedor, imagem: d.imagem, ultimaVezVisto: banco.itens[url] ? banco.itens[url].ultimaVezVisto : undefined
         }));
         Object.entries(emContatoB).forEach(([url, d]) => mesclarRegistroBanco(banco, url, {
             titulo: d.titulo, preco: d.preco, cidade: d.localizacao, status: statusDoItemLista(d),
-            origens: ['contato'], observacao: d.comentario || '', query: d.query, historico: d.historico,
+            origens: ['contato'], observacao: d.comentario || '', obsEm: d.obsEm || null, observacaoApagadaEm: d.observacaoApagadaEm || null, query: d.query, historico: d.historico,
             tituloOriginal: d.tituloOriginal || '', modeloSalvo: d.modeloSalvo || '',
             contatoMotivo: d.contatoMotivo || '', contatoEm: d.contatoEm || null,
             vendedor: d.vendedor, imagem: d.imagem, ultimaVezVisto: banco.itens[url] ? banco.itens[url].ultimaVezVisto : undefined
@@ -2555,6 +2704,9 @@
         Object.entries(geladosImp).forEach(([url, d]) => {
             if (!geladosAtuais[url]) { geladosAtuais[url] = d; mesclados++; }
             else {
+                const mObsG = melhorObservacao([geladosAtuais[url], d]);
+                geladosAtuais[url].comentario = mObsG.texto;
+                if (mObsG.em) geladosAtuais[url].obsEm = new Date(mObsG.em).toISOString();
                 geladosAtuais[url].historico = [...new Set([...(geladosAtuais[url].historico || []), ...(d.historico || [])])];
                 if (d.vendido) { geladosAtuais[url].vendido = true; geladosAtuais[url].indisponivel = true; }
                 if (String(d.geladoEm || '') > String(geladosAtuais[url].geladoEm || '')) geladosAtuais[url].geladoEm = d.geladoEm;
@@ -2565,6 +2717,9 @@
         Object.entries(contatoImp).forEach(([url, d]) => {
             if (!contatoAtuais[url]) { contatoAtuais[url] = d; mesclados++; }
             else {
+                const mObsC = melhorObservacao([contatoAtuais[url], d]);
+                contatoAtuais[url].comentario = mObsC.texto;
+                if (mObsC.em) contatoAtuais[url].obsEm = new Date(mObsC.em).toISOString();
                 contatoAtuais[url].historico = [...new Set([...(contatoAtuais[url].historico || []), ...(d.historico || [])])];
                 if (d.vendido) { contatoAtuais[url].vendido = true; contatoAtuais[url].indisponivel = true; }
                 if (String(d.contatoEm || '') > String(contatoAtuais[url].contatoEm || '')) contatoAtuais[url].contatoEm = d.contatoEm;
@@ -2594,6 +2749,10 @@
                 if (geladosAtuais[url] || contatoAtuais[url]) { delete atual[url]; return; }
                 if (!atual[url]) { atual[url] = d; mesclados++; }
                 else {
+                    const mObsI = melhorObservacao([atual[url], d]);
+                    if (chave === CHAVE_NOTAS) atual[url].texto = mObsI.texto;
+                    else atual[url].comentario = mObsI.texto;
+                    if (mObsI.em) atual[url].obsEm = new Date(mObsI.em).toISOString();
                     atual[url].historico = [...new Set([...(atual[url].historico || []), ...(d.historico || [])])];
                     if (d.vendido) { atual[url].vendido = true; atual[url].indisponivel = true; }
                 }
@@ -4122,6 +4281,8 @@
                 localizacao: d.localizacao || '',
                 categoria: d.query || 'geral',
                 observacao: d[campoObs] || '',
+                observacao_em: d.obsEm || null,
+                observacao_apagada_em: d.observacaoApagadaEm || null,
                 vendedor: d.vendedor || null,
                 imagem: d.imagem || '',
                 vendido: !!d.vendido,
@@ -5599,17 +5760,21 @@
                     const dict = listaInput === 'gelada' ? obterGelados() : obterEmContato();
                     if (dict[url]) {
                         dict[url].comentario = input.value;
+                        dict[url].obsEm = new Date().toISOString();
+                        dict[url].observacaoApagadaEm = input.value.trim() ? null : new Date().toISOString();
                         GM_setValue(listaInput === 'gelada' ? CHAVE_GELADOS : CHAVE_EM_CONTATO, dict);
                     }
                 } else if (targetIsOculto) {
                     const dict = obterOcultos();
                     if (dict[url]) {
                         dict[url].comentario = input.value;
+                        dict[url].obsEm = new Date().toISOString();
+                        dict[url].observacaoApagadaEm = input.value.trim() ? null : new Date().toISOString();
                         GM_setValue(CHAVE_OCULTOS, dict);
                     }
                 } else {
-                    if (!input.value.trim()) return;
-                    salvarNotaDebounced(url, () => input.value, () => obterNotas()[url] || {});
+                    salvarNotaDebounced(url, () => input.value, () => obterNotas()[url] || {},
+                        350, { explicita: true, apagarObservacao: !input.value.trim() });
                 }
             });
 
@@ -5617,7 +5782,8 @@
                 input.addEventListener('change', () => {
                     clearTimeout(timersNota[url]);
                     const dados = obterNotas()[url] || {};
-                    salvarNota(url, input.value, dados);
+                    salvarNota(url, input.value, dados,
+                        { explicita: true, apagarObservacao: !input.value.trim() });
                     processarAnuncios();
                     if (!input.value.trim()) renderizarConteudoJanela();
                 });
@@ -6805,7 +6971,7 @@
         const existente = notas[url] || ocultos[url] || geladosObs[url] || contatoObs[url] || null;
         const textarea = document.getElementById('input-anotacao-aberto');
         const obsAtual = (textarea && textarea.value.trim()) ||
-            (existente && (existente.texto || existente.comentario)) || '';
+            obsDeItem(existente) || observacaoExistente(url).texto || '';
         // Observação escrita à mão nunca é apagada sem ele confirmar;
         // veredito anterior da própria calculadora regravar direto.
         const ehVereditoAnterior = /^(.*❌ )?base R\$[\d.,]+ vale R\$[\d.,]+ se resto ok/.test(obsAtual.trim()) ||
@@ -6841,7 +7007,7 @@
             indisponivel: existente ? existente.indisponivel : false,
             vendido: existente ? existente.vendido : false,
             statusPreco: existente ? existente.statusPreco : 'igual'
-        }, { descongelar: true });
+        }, { descongelar: true, explicita: true });
         AVALIACAO_ATUAL = { url, texto };
         // Reaplica depois de gravar (cobre re-render no meio do caminho)
         // e o título visível acompanha o modelo salvo.
@@ -7444,7 +7610,7 @@
             salvarOculto(urlAberto, itemAtual);
         }
         if (!itemGelado) garantirImagemCache(urlAberto, itemAtual.imagem);
-        const comentario = itemNota ? itemNota.texto : ((itemOculto || itemContato || itemGelado) ? (itemOculto || itemContato || itemGelado).comentario : '');
+        const comentario = melhorObservacao([itemContato, itemGelado, itemNota, itemOculto]).texto || observacaoExistente(urlAberto).texto;
 
         let histHtml = '';
         if (itemAtual.historico.length > 0) {
@@ -7553,7 +7719,7 @@
                     notificar(`↩️ Voltou pra Interesse: ${itemAtual.titulo || 'sem título'}`, 'sucesso');
                 } else {
                     gelarAnuncio(urlAberto, { ...itemAtual,
-                        comentario: textarea ? textarea.value : comentario });
+                        comentario: (textarea && textarea.value.trim()) ? textarea.value : comentario });
                     notificar(`🧊 Movido pra lista gelada: ${itemAtual.titulo || 'sem título'}`, 'sucesso');
                 }
                 processarAnuncios();
@@ -7569,7 +7735,7 @@
                     notificar(`↩️ Voltou pra Interesse: ${itemAtual.titulo || 'sem título'}`, 'sucesso');
                 } else {
                     moverParaEmContato(urlAberto, { ...itemAtual,
-                        comentario: textarea ? textarea.value : comentario });
+                        comentario: (textarea && textarea.value.trim()) ? textarea.value : comentario });
                     notificar(`💬 Em contato, esperando resposta: ${itemAtual.titulo || 'sem título'}`, 'sucesso');
                 }
                 processarAnuncios();
@@ -7857,7 +8023,7 @@
                 };
             };
 
-            const textoComentarioAtual = notas[urlCompleta] ? notas[urlCompleta].texto : (emContatoGrade[urlCompleta] ? emContatoGrade[urlCompleta].comentario : (ocultos[urlCompleta] ? ocultos[urlCompleta].comentario : ''));
+            const textoComentarioAtual = melhorObservacao([emContatoGrade[urlCompleta], gelados[urlCompleta], notas[urlCompleta], ocultos[urlCompleta]]).texto;
             let overlay = imgContainer.querySelector('.hud-overlay-limpo');
             if (overlay && overlay.getAttribute('data-fbmh-url') !== urlCompleta) {
                 overlay.remove();
@@ -7901,7 +8067,7 @@
                 btnGelarCard.addEventListener('click', (e) => {
                     travar(e);
                     const dadosGelado = coletarDados();
-                    const existente = obterNotas()[urlCompleta] || obterOcultos()[urlCompleta] || {};
+                    const existente = obterEmContato()[urlCompleta] || obterGelados()[urlCompleta] || obterNotas()[urlCompleta] || obterOcultos()[urlCompleta] || {};
                     gelarAnuncio(urlCompleta, { ...existente, ...dadosGelado,
                         comentario: existente.comentario !== undefined ? existente.comentario : (existente.texto || '') });
                     notificar(`🧊 Movido pra lista gelada: ${dadosGelado.titulo || 'sem título'}`, 'sucesso');
@@ -7913,7 +8079,7 @@
                 btnContatoCard.addEventListener('click', (e) => {
                     travar(e);
                     const dadosContato = coletarDados();
-                    const existente = obterNotas()[urlCompleta] || obterOcultos()[urlCompleta] || obterGelados()[urlCompleta] || {};
+                    const existente = obterEmContato()[urlCompleta] || obterGelados()[urlCompleta] || obterNotas()[urlCompleta] || obterOcultos()[urlCompleta] || {};
                     moverParaEmContato(urlCompleta, { ...existente, ...dadosContato,
                         comentario: existente.comentario !== undefined ? existente.comentario : (existente.texto || '') });
                     notificar(`💬 Em contato, esperando resposta: ${dadosContato.titulo || 'sem título'}`, 'sucesso');
@@ -7939,7 +8105,8 @@
                 ['keydown', 'keyup', 'keypress'].forEach(ev => inputNota.addEventListener(ev, e => e.stopPropagation()));
                 inputNota.addEventListener('input', (e) => {
                     e.stopPropagation();
-                    salvarNotaDebounced(urlCompleta, () => inputNota.value, coletarDados);
+                    salvarNotaDebounced(urlCompleta, () => inputNota.value, coletarDados, 350,
+                        { explicita: true, apagarObservacao: !inputNota.value.trim() });
                 });
 
                 imgContainer.appendChild(novoOverlay);
