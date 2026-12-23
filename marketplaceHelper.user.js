@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.33
+// @version      0.57.34
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar) e histórico de vereditos estável (v0.57.22: o processador da grade não trata mais os links de referência dos vereditos salvos, dentro do painel de compra, como cards — era ele que colapsava os itens ~2s depois de abrir a lista; e o pré-preenchimento ao recarregar só usa modelo salvo/título/diálogo do anúncio aberto, descartando modelo velho sem correspondência em vez de abrir um aparelho padrão) e vereditos sem confirmação (v0.57.23: excluir veredito salvo e limpar o histórico do modelo apagam direto no clique, sem prompt OK/Cancelar, com feedback na barra de notificações) e motor fase 2 (v0.57.24: vereditos e bases de revenda sobem pro banco Neon e sincronizam — salvar/excluir/limpar/base enviam com o mesmo token do sync, abrir o painel busca e funde por id/data, exclusão vira tombstone e limpar grava marca temporal pra nada ressuscitar; offline continua local com fila pra próxima abertura) e QR do token (v0.57.25: menu do Tampermonkey mostra QR local do token de sincronização pra ler com a câmera do iPhone e colar no garimpo/outro navegador, sem cavar o armazenamento do Tampermonkey; fecha sozinho em 60s e o token em texto não aparece na tela) e rolagem da lista (v0.57.26: filhos da coluna rolável do painel principal não encolhem mais — mesma correção da v0.57.20 no painel de compra, que faltava no #janela-conteudo —, rolagem contida no painel sem vazar pra página do Facebook, grupos abertos e posição de rolagem preservados entre redesenhos da lista, que antes fechavam o grupo, colapsavam a altura e jogavam a rolagem de volta) e verificação de salvos no motor (v0.57.27: a leitura pelo celular não se provou — casca vazia no www e mbasic sem sessão —, então quem verifica é o PC: "Verificar salvos" em Listas → Interesse roda em 3 trilhas desencontradas com botão Parar, para tudo em checkpoint/limitação, e empurra ativo/vendido/excluído/não confirmado pro motor com origem pc pros selos do Mini Helper; pedido feito no celular aparece como notificação e destaque no botão, sem varredura automática) e limpeza de miniaturas (v0.57.28: botão em Listas limpa só o cache local de miniaturas de vendidos/excluídos/ocultos e esses grupos não voltam a cachear; anúncio, observação, estado e histórico ficam; nenhuma imagem vai pra servidor/banco) e miniatura some do card (v0.57.29: limpar também marca localmente vendidos/excluídos/ocultos pra foto não renderizar nem pela URL do Facebook — antes o card caía pra URL gravada e a foto continuava visível; ativos de Interesse mantêm foto) e miniaturas prontinhas na sincronização (v0.57.30: toda sincronização mantém as miniaturas sozinha — Interesse ativo ganha a que falta e atualiza a que mudou de foto, sem rebaixar a que não mudou; oculto, vendido e excluído perdem cache e foto do card automaticamente, sem ressuscitar; busca de imagem faltante em ritmo leve, uma por vez; aviso só quando algo mudou; nenhuma imagem vai pra servidor/banco) e foto de salvo antigo (v0.57.31: salvo de Interesse com URL de foto gravada mas morta no CDN — típico de anúncio salvo em versão antiga — agora cai pra busca do og:image na página do anúncio na mesma rodada, em vez de ficar sem imagem pra sempre; falha de um não bloqueia os outros, teto por rodada continua na próxima e o resumo avisa quantos ficaram sem imagem recuperável) e lista gelada (v0.57.32: grupo 🧊 GELADA nas Listas, abaixo de vendidos/excluídos, pra anúncio que não responde ou foi denunciado — botão 🧊 no card da grade, nas listas e no Item Aberto move pra gelada direto, sem prompt, com motivo/data no histórico; gelado some da grade como oculto, perde miniatura como vendido/excluído/oculto, sincroniza pro motor/Mini Helper no mesmo pacote e volta pra Interesse/Ocultos pelos botões do card) e gelada que não desfaz (v0.57.33: redesenho da lista destruía o campo de observação focado, o evento change disparava salvarNota com o texto velho e o anúncio gelado voltava pra Interesse segundos depois da sincronização — agora salvar/ocultar automático nunca descongela; só Salvar Interesse, Salvar na observação e Ocultar explícitos tiram da gelada, e pacote/servidor tratam gelado como vencedor sobre Interesse/Ocultos; e redesenho na hora: gelar/descongelar redesenha a lista sem atualizar a página — grupo GELADA nasce aberto, contadores Interesse/Ocultos atualizam junto e o card sai da lista atual, mantendo rolagem e grupos abertos).
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar) e histórico de vereditos estável (v0.57.22: o processador da grade não trata mais os links de referência dos vereditos salvos, dentro do painel de compra, como cards — era ele que colapsava os itens ~2s depois de abrir a lista; e o pré-preenchimento ao recarregar só usa modelo salvo/título/diálogo do anúncio aberto, descartando modelo velho sem correspondência em vez de abrir um aparelho padrão) e vereditos sem confirmação (v0.57.23: excluir veredito salvo e limpar o histórico do modelo apagam direto no clique, sem prompt OK/Cancelar, com feedback na barra de notificações) e motor fase 2 (v0.57.24: vereditos e bases de revenda sobem pro banco Neon e sincronizam — salvar/excluir/limpar/base enviam com o mesmo token do sync, abrir o painel busca e funde por id/data, exclusão vira tombstone e limpar grava marca temporal pra nada ressuscitar; offline continua local com fila pra próxima abertura) e QR do token (v0.57.25: menu do Tampermonkey mostra QR local do token de sincronização pra ler com a câmera do iPhone e colar no garimpo/outro navegador, sem cavar o armazenamento do Tampermonkey; fecha sozinho em 60s e o token em texto não aparece na tela) e rolagem da lista (v0.57.26: filhos da coluna rolável do painel principal não encolhem mais — mesma correção da v0.57.20 no painel de compra, que faltava no #janela-conteudo —, rolagem contida no painel sem vazar pra página do Facebook, grupos abertos e posição de rolagem preservados entre redesenhos da lista, que antes fechavam o grupo, colapsavam a altura e jogavam a rolagem de volta) e verificação de salvos no motor (v0.57.27: a leitura pelo celular não se provou — casca vazia no www e mbasic sem sessão —, então quem verifica é o PC: "Verificar salvos" em Listas → Interesse roda em 3 trilhas desencontradas com botão Parar, para tudo em checkpoint/limitação, e empurra ativo/vendido/excluído/não confirmado pro motor com origem pc pros selos do Mini Helper; pedido feito no celular aparece como notificação e destaque no botão, sem varredura automática) e limpeza de miniaturas (v0.57.28: botão em Listas limpa só o cache local de miniaturas de vendidos/excluídos/ocultos e esses grupos não voltam a cachear; anúncio, observação, estado e histórico ficam; nenhuma imagem vai pra servidor/banco) e miniatura some do card (v0.57.29: limpar também marca localmente vendidos/excluídos/ocultos pra foto não renderizar nem pela URL do Facebook — antes o card caía pra URL gravada e a foto continuava visível; ativos de Interesse mantêm foto) e miniaturas prontinhas na sincronização (v0.57.30: toda sincronização mantém as miniaturas sozinha — Interesse ativo ganha a que falta e atualiza a que mudou de foto, sem rebaixar a que não mudou; oculto, vendido e excluído perdem cache e foto do card automaticamente, sem ressuscitar; busca de imagem faltante em ritmo leve, uma por vez; aviso só quando algo mudou; nenhuma imagem vai pra servidor/banco) e foto de salvo antigo (v0.57.31: salvo de Interesse com URL de foto gravada mas morta no CDN — típico de anúncio salvo em versão antiga — agora cai pra busca do og:image na página do anúncio na mesma rodada, em vez de ficar sem imagem pra sempre; falha de um não bloqueia os outros, teto por rodada continua na próxima e o resumo avisa quantos ficaram sem imagem recuperável) e lista gelada (v0.57.32: grupo 🧊 GELADA nas Listas, abaixo de vendidos/excluídos, pra anúncio que não responde ou foi denunciado — botão 🧊 no card da grade, nas listas e no Item Aberto move pra gelada direto, sem prompt, com motivo/data no histórico; gelado some da grade como oculto, perde miniatura como vendido/excluído/oculto, sincroniza pro motor/Mini Helper no mesmo pacote e volta pra Interesse/Ocultos pelos botões do card) e gelada que não desfaz (v0.57.33: redesenho da lista destruía o campo de observação focado, o evento change disparava salvarNota com o texto velho e o anúncio gelado voltava pra Interesse segundos depois da sincronização — agora salvar/ocultar automático nunca descongela; só Salvar Interesse, Salvar na observação e Ocultar explícitos tiram da gelada, e pacote/servidor tratam gelado como vencedor sobre Interesse/Ocultos; e redesenho na hora: gelar/descongelar redesenha a lista sem atualizar a página — grupo GELADA nasce aberto, contadores Interesse/Ocultos atualizam junto e o card sai da lista atual, mantendo rolagem e grupos abertos) e lista em contato (v0.57.34: grupo 💬 EM CONTATO verde WhatsApp nas Listas, entre excluídos e gelada, pra separar quem ele está esperando resposta — botão 💬 no card da grade, nas listas e no Item Aberto move direto sem prompt, com data/motivo no histórico; diferente da gelada, em contato é espera ativa: continua visível na grade com selo/borda verde e miniatura normal; volta pra Interesse/Ocultos ou vai pra gelada pelos botões do card, sincroniza pro motor/Mini Helper no mesmo pacote).
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -30,6 +30,9 @@
     // denunciado sai de Interesse/Ocultos e mora aqui, grupo 🧊
     // GELADA abaixo de vendidos/excluídos nas Listas.
     const CHAVE_GELADOS = 'fb_mp_gelados_v1';
+    // v0.57.34: lista em contato — esperando resposta (verde
+    // WhatsApp). Espera ativa: visível na grade com selo verde.
+    const CHAVE_EM_CONTATO = 'fb_mp_em_contato_v1';
     const CHAVE_TERMOS = 'fb_mp_termos_exclusao_v1';
     const CHAVE_POS_JANELA = 'fb_mp_janela_pos_v1';
     const CHAVE_APENAS_INTERESSE = 'fb_mp_apenas_interesse_v1';
@@ -235,6 +238,7 @@
     function obterOcultos() { return GM_getValue(CHAVE_OCULTOS, {}); }
     function obterNotas() { return GM_getValue(CHAVE_NOTAS, {}); }
     function obterGelados() { return GM_getValue(CHAVE_GELADOS, {}); }
+    function obterEmContato() { return GM_getValue(CHAVE_EM_CONTATO, {}); }
     function obterTermosSalvos() { return GM_getValue(CHAVE_TERMOS, ''); }
     function obterApenasInteresse() { return GM_getValue(CHAVE_APENAS_INTERESSE, false); }
     function obterAbaPrincipal() { return GM_getValue(CHAVE_ABA_PRINCIPAL, 'filtros'); }
@@ -1092,6 +1096,11 @@
     // volta sozinha. Nenhuma imagem é guardada em servidor/banco.
     function grupoMiniaturaLimpavel(url) {
         if (obterGelados()[url]) return 'gelados';
+        const contatoMini = obterEmContato()[url];
+        if (contatoMini && contatoMini.indisponivel) {
+            const vendidoC = contatoMini.vendido === true || (contatoMini.historico && contatoMini.historico.some(h => h.includes('VENDIDO')));
+            return vendidoC ? 'vendidos' : 'excluidos';
+        }
         const ocultos = obterOcultos();
         if (ocultos[url]) return 'ocultos';
         const nota = obterNotas()[url];
@@ -1324,6 +1333,7 @@
             // 2) Interesse ativo: garante/atualiza; sem fonte, busca.
             const notas = obterNotas();
             const ocultos = obterOcultos();
+            const emContatoMini = obterEmContato();
             const fontesTela = coletarImagensDaTela();
             const limpasFlag = miniaturasLimpas();
             let flagMudou = false;
@@ -1331,7 +1341,7 @@
             const tarefasBusca = []; // url
             const novasUrlsImagem = {}; // url -> src fresco pra gravar na nota
 
-            Object.entries(notas).forEach(([url, nota]) => {
+            Object.entries({ ...notas, ...emContatoMini }).forEach(([url, nota]) => {
                 if (!nota || nota.indisponivel || ocultos[url]) return;
                 const k = chaveImg(url);
                 if (!k) return;
@@ -1397,7 +1407,7 @@
                 const src = await buscarImagemAnuncio(url);
                 if (src && !urlImagemExpirada(src) && !grupoMiniaturaLimpavel(url)) {
                     novasUrlsImagem[url] = src;
-                    const notaBusca = obterNotas()[url];
+                    const notaBusca = obterNotas()[url] || obterEmContato()[url];
                     const resultado = await garantirImagemCache(url, src,
                         { identidadeAnterior: identidadeImagem((notaBusca && notaBusca.imagem) || '') });
                     if (resultado === 'adicionada') cont.adicionadas++;
@@ -1429,18 +1439,18 @@
             const urlsParaGravar = Object.keys(novasUrlsImagem);
             if (urlsParaGravar.length) {
                 const notasAtuais = obterNotas();
-                let gravou = false;
+                const contatoAtuais = obterEmContato();
+                let gravou = false, gravouContato = false;
                 urlsParaGravar.forEach(url => {
-                    if (notasAtuais[url] && !notasAtuais[url].indisponivel &&
-                        notasAtuais[url].imagem !== novasUrlsImagem[url]) {
-                        notasAtuais[url].imagem = novasUrlsImagem[url];
-                        gravou = true;
+                    const alvo = notasAtuais[url] || contatoAtuais[url];
+                    if (alvo && !alvo.indisponivel && alvo.imagem !== novasUrlsImagem[url]) {
+                        alvo.imagem = novasUrlsImagem[url];
+                        if (notasAtuais[url]) gravou = true; else gravouContato = true;
                     }
                 });
-                if (gravou) {
-                    GM_setValue(CHAVE_NOTAS, notasAtuais);
-                    urlsImagemAlteradas = true;
-                }
+                if (gravou) GM_setValue(CHAVE_NOTAS, notasAtuais);
+                if (gravouContato) GM_setValue(CHAVE_EM_CONTATO, contatoAtuais);
+                if (gravou || gravouContato) urlsImagemAlteradas = true;
             }
 
             const totalMudancas = cont.adicionadas + cont.atualizadas + cont.limpas;
@@ -1481,6 +1491,18 @@
             const notasGuarda = obterNotas(), ocultosGuarda = obterOcultos();
             if (notasGuarda[url]) { delete notasGuarda[url]; GM_setValue(CHAVE_NOTAS, notasGuarda); }
             if (ocultosGuarda[url]) { delete ocultosGuarda[url]; GM_setValue(CHAVE_OCULTOS, ocultosGuarda); }
+            sincronizarBanco();
+            return;
+        }
+        const contatoGuardaOculto = obterEmContato();
+        if (contatoGuardaOculto[url] && !(opcoes && opcoes.descongelar)) {
+            if (dados && dados.comentario !== undefined) {
+                contatoGuardaOculto[url].comentario = dados.comentario;
+                GM_setValue(CHAVE_EM_CONTATO, contatoGuardaOculto);
+            }
+            const notasG2 = obterNotas(), ocultosG2 = obterOcultos();
+            if (notasG2[url]) { delete notasG2[url]; GM_setValue(CHAVE_NOTAS, notasG2); }
+            if (ocultosG2[url]) { delete ocultosG2[url]; GM_setValue(CHAVE_OCULTOS, ocultosG2); }
             sincronizarBanco();
             return;
         }
@@ -1530,6 +1552,8 @@
         }
         const geladosOculto = obterGelados();
         if (geladosOculto[url]) { delete geladosOculto[url]; GM_setValue(CHAVE_GELADOS, geladosOculto); }
+        const contatoOculto = obterEmContato();
+        if (contatoOculto[url]) { delete contatoOculto[url]; GM_setValue(CHAVE_EM_CONTATO, contatoOculto); }
         // v0.57.30: ocultou, a miniatura sai na hora (cache + card);
         // a manutenção da sincronização mantém assim.
         marcarMiniaturaLimpa(url);
@@ -1596,8 +1620,8 @@
     // =====================================================================
     function gelarAnuncio(url, dados, motivo) {
         dados = dados || {};
-        const notas = obterNotas(), ocultos = obterOcultos(), gelados = obterGelados();
-        const atual = gelados[url] || notas[url] || ocultos[url] || {};
+        const notas = obterNotas(), ocultos = obterOcultos(), gelados = obterGelados(), emContatoG = obterEmContato();
+        const atual = gelados[url] || emContatoG[url] || notas[url] || ocultos[url] || {};
         const comentario = dados.comentario !== undefined ? dados.comentario
             : (dados.texto !== undefined ? dados.texto
             : (atual.comentario !== undefined ? atual.comentario : (atual.texto || '')));
@@ -1624,6 +1648,7 @@
         GM_setValue(CHAVE_GELADOS, gelados);
         if (notas[url]) { delete notas[url]; GM_setValue(CHAVE_NOTAS, notas); }
         if (ocultos[url]) { delete ocultos[url]; GM_setValue(CHAVE_OCULTOS, ocultos); }
+        if (emContatoG[url]) { delete emContatoG[url]; GM_setValue(CHAVE_EM_CONTATO, emContatoG); }
         marcarMiniaturaLimpa(url);
         sincronizarBanco();
         return gelados[url];
@@ -1637,7 +1662,9 @@
             `[${dataFormatada()}] 🧊 Saiu da lista gelada pra ${destino === 'ocultos' ? 'Ocultos' : 'Interesse'}`];
         delete gelados[url];
         GM_setValue(CHAVE_GELADOS, gelados);
-        if (destino === 'ocultos') {
+        if (destino === 'contato') {
+            moverParaEmContato(url, { ...item, historico });
+        } else if (destino === 'ocultos') {
             salvarOculto(url, { ...item, historico });
         } else {
             const notas = obterNotas();
@@ -1671,6 +1698,93 @@
         sincronizarBanco();
     }
 
+    // =====================================================================
+    // LISTA EM CONTATO (v0.57.34) — esperando resposta, verde WhatsApp.
+    // Mesmo princípio da gelada, com a diferença da espera ativa: o
+    // anúncio NÃO some da grade (selo/borda verde 💬) e a miniatura é
+    // normal. Grupo entre excluídos e gelada nas Listas.
+    // =====================================================================
+    function moverParaEmContato(url, dados, motivo) {
+        dados = dados || {};
+        const notas = obterNotas(), ocultos = obterOcultos(), gelados = obterGelados(), emContato = obterEmContato();
+        const atual = emContato[url] || gelados[url] || notas[url] || ocultos[url] || {};
+        const comentario = dados.comentario !== undefined ? dados.comentario
+            : (dados.texto !== undefined ? dados.texto
+            : (atual.comentario !== undefined ? atual.comentario : (atual.texto || '')));
+        const historico = [...(dados.historico || atual.historico || [])];
+        const motivoFinal = motivo || dados.contatoMotivo || atual.contatoMotivo || 'esperando resposta';
+        historico.push(`[${dataFormatada()}] 💬 Movido pra lista em contato (${motivoFinal})`);
+        emContato[url] = {
+            titulo: dados.titulo || atual.titulo || 'Anúncio sem título',
+            preco: formatarETratarPreco(dados.preco || atual.preco || ''),
+            localizacao: dados.localizacao || atual.localizacao || '',
+            imagem: dados.imagem || atual.imagem || '',
+            comentario,
+            query: dados.query || atual.query || 'geral',
+            indisponivel: dados.indisponivel !== undefined ? dados.indisponivel : !!atual.indisponivel,
+            vendido: dados.vendido !== undefined ? dados.vendido : !!atual.vendido,
+            statusPreco: dados.statusPreco || atual.statusPreco || 'igual',
+            historico,
+            vendedor: dados.vendedor || atual.vendedor || null,
+            tituloOriginal: dados.tituloOriginal || atual.tituloOriginal || '',
+            modeloSalvo: dados.modeloSalvo || atual.modeloSalvo || '',
+            contatoMotivo: motivoFinal,
+            contatoEm: (emContato[url] && emContato[url].contatoEm) || dados.contatoEm || new Date().toISOString()
+        };
+        GM_setValue(CHAVE_EM_CONTATO, emContato);
+        if (notas[url]) { delete notas[url]; GM_setValue(CHAVE_NOTAS, notas); }
+        if (ocultos[url]) { delete ocultos[url]; GM_setValue(CHAVE_OCULTOS, ocultos); }
+        if (gelados[url]) { delete gelados[url]; GM_setValue(CHAVE_GELADOS, gelados); }
+        const kC = chaveImg(url);
+        if (kC && miniaturasLimpas()[kC] && !emContato[url].indisponivel) {
+            const limpasFlag = miniaturasLimpas();
+            delete limpasFlag[kC];
+            GM_setValue(CHAVE_MINIATURAS_LIMPAS, limpasFlag);
+        }
+        if (!emContato[url].indisponivel && emContato[url].imagem) garantirImagemCache(url, emContato[url].imagem);
+        sincronizarBanco();
+        return emContato[url];
+    }
+
+    function sairEmContato(url, destino) {
+        const emContato = obterEmContato();
+        const item = emContato[url];
+        if (!item) return null;
+        if (destino === 'gelada') {
+            gelarAnuncio(url, item);
+            return item;
+        }
+        const historico = [...(item.historico || []),
+            `[${dataFormatada()}] 💬 Saiu da lista em contato pra ${destino === 'ocultos' ? 'Ocultos' : 'Interesse'}`];
+        delete emContato[url];
+        GM_setValue(CHAVE_EM_CONTATO, emContato);
+        if (destino === 'ocultos') {
+            salvarOculto(url, { ...item, historico }, { descongelar: true });
+        } else {
+            const notas = obterNotas();
+            notas[url] = {
+                texto: item.comentario || '', titulo: item.titulo,
+                preco: formatarETratarPreco(item.preco), localizacao: item.localizacao || '',
+                imagem: item.imagem, query: item.query || 'geral',
+                indisponivel: !!item.indisponivel, vendido: !!item.vendido,
+                statusPreco: item.statusPreco || 'igual', historico,
+                vendedor: item.vendedor || null, tituloOriginal: item.tituloOriginal || '',
+                modeloSalvo: item.modeloSalvo || ''
+            };
+            GM_setValue(CHAVE_NOTAS, notas);
+            sincronizarBanco();
+        }
+        return item;
+    }
+
+    function excluirEmContatoPermanentemente(url) {
+        const emContato = obterEmContato();
+        delete emContato[url];
+        GM_setValue(CHAVE_EM_CONTATO, emContato);
+        marcarMiniaturaLimpa(url);
+        sincronizarBanco();
+    }
+
     // v0.57.10: veredito atual do painel de avaliação (item aberto).
     // Observação salva vazia nesse item é preenchida com o veredito
     // ("vale/pago R$X se resto ok (base ... − ...)") pra leitura rápida
@@ -1689,6 +1803,18 @@
             const notasGuarda = obterNotas(), ocultosGuarda = obterOcultos();
             if (notasGuarda[url]) { delete notasGuarda[url]; GM_setValue(CHAVE_NOTAS, notasGuarda); }
             if (ocultosGuarda[url]) { delete ocultosGuarda[url]; GM_setValue(CHAVE_OCULTOS, ocultosGuarda); }
+            sincronizarBanco();
+            return;
+        }
+        const contatoGuardaNota = obterEmContato();
+        if (contatoGuardaNota[url] && !(opcoes && opcoes.descongelar)) {
+            if (texto && texto.trim()) {
+                contatoGuardaNota[url].comentario = texto;
+                GM_setValue(CHAVE_EM_CONTATO, contatoGuardaNota);
+            }
+            const notasG3 = obterNotas(), ocultosG3 = obterOcultos();
+            if (notasG3[url]) { delete notasG3[url]; GM_setValue(CHAVE_NOTAS, notasG3); }
+            if (ocultosG3[url]) { delete ocultosG3[url]; GM_setValue(CHAVE_OCULTOS, ocultosG3); }
             sincronizarBanco();
             return;
         }
@@ -1780,6 +1906,8 @@
         GM_setValue(CHAVE_NOTAS, notas);
         const geladosNota = obterGelados();
         if (geladosNota[url]) { delete geladosNota[url]; GM_setValue(CHAVE_GELADOS, geladosNota); }
+        const contatoNota = obterEmContato();
+        if (contatoNota[url]) { delete contatoNota[url]; GM_setValue(CHAVE_EM_CONTATO, contatoNota); }
         garantirImagemCache(url, dados.imagem);
         sincronizarBanco();
     }
@@ -2137,6 +2265,8 @@
             modeloSalvo: dados.modeloSalvo || atual.modeloSalvo || '',
             geladoMotivo: dados.geladoMotivo || atual.geladoMotivo || '',
             geladoEm: dados.geladoEm || atual.geladoEm || null,
+            contatoMotivo: dados.contatoMotivo || atual.contatoMotivo || '',
+            contatoEm: dados.contatoEm || atual.contatoEm || null,
             verificadoEm: dados.verificadoEm || atual.verificadoEm || null,
             verificacaoResultado: dados.verificacaoResultado || atual.verificacaoResultado || null
         };
@@ -2156,7 +2286,7 @@
             });
             banco.classificadorVersao = 4;
         }
-        const notas = obterNotas(), ocultos = obterOcultos(), gelados = obterGelados();
+        const notas = obterNotas(), ocultos = obterOcultos(), gelados = obterGelados(), emContatoB = obterEmContato();
         Object.entries(notas).forEach(([url, d]) => mesclarRegistroBanco(banco, url, {
             titulo: d.titulo, preco: d.preco, cidade: d.localizacao, status: statusDoItemLista(d),
             origens: ['salvo'], observacao: d.texto || '', query: d.query, historico: d.historico,
@@ -2176,15 +2306,22 @@
             geladoMotivo: d.geladoMotivo || '', geladoEm: d.geladoEm || null,
             vendedor: d.vendedor, imagem: d.imagem, ultimaVezVisto: banco.itens[url] ? banco.itens[url].ultimaVezVisto : undefined
         }));
+        Object.entries(emContatoB).forEach(([url, d]) => mesclarRegistroBanco(banco, url, {
+            titulo: d.titulo, preco: d.preco, cidade: d.localizacao, status: statusDoItemLista(d),
+            origens: ['contato'], observacao: d.comentario || '', query: d.query, historico: d.historico,
+            tituloOriginal: d.tituloOriginal || '', modeloSalvo: d.modeloSalvo || '',
+            contatoMotivo: d.contatoMotivo || '', contatoEm: d.contatoEm || null,
+            vendedor: d.vendedor, imagem: d.imagem, ultimaVezVisto: banco.itens[url] ? banco.itens[url].ultimaVezVisto : undefined
+        }));
         // Item que saiu das listas e nunca foi coletado sai do banco (exclusão permanente respeitada).
         Object.keys(banco.itens).forEach(url => {
             const r = banco.itens[url];
-            const nasListas = notas[url] || ocultos[url] || gelados[url];
+            const nasListas = notas[url] || ocultos[url] || gelados[url] || emContatoB[url];
             if (!nasListas) {
                 r.origens = (r.origens || []).filter(o => o === 'coletado');
                 if (r.origens.length === 0) delete banco.itens[url];
             } else {
-                r.origens = (r.origens || []).filter(o => o === 'coletado' || (o === 'salvo' && notas[url]) || (o === 'descartado' && ocultos[url]) || (o === 'gelado' && gelados[url]));
+                r.origens = (r.origens || []).filter(o => o === 'coletado' || (o === 'salvo' && notas[url]) || (o === 'descartado' && ocultos[url]) || (o === 'gelado' && gelados[url]) || (o === 'contato' && emContatoB[url]));
             }
         });
         salvarBanco(banco);
@@ -2197,16 +2334,16 @@
         const reg = mesclarRegistroBanco(banco, url, { ...dados, origens: ['coletado'] });
         salvarBanco(banco);
         if (dados.status === 'vendido') {
-            const notas = obterNotas(), ocultos = obterOcultos(), geladosCol = obterGelados();
+            const notas = obterNotas(), ocultos = obterOcultos(), geladosCol = obterGelados(), contatoCol = obterEmContato();
             let mudou = false;
-            [notas, ocultos, geladosCol].forEach(dict => {
+            [notas, ocultos, geladosCol, contatoCol].forEach(dict => {
                 if (dict[url] && !dict[url].vendido) {
                     dict[url].vendido = true; dict[url].indisponivel = true;
                     dict[url].historico = [...(dict[url].historico || []), `[${dataFormatada()}] Marcado como VENDIDO (coleta)`];
                     mudou = true;
                 }
             });
-            if (mudou) { GM_setValue(CHAVE_NOTAS, notas); GM_setValue(CHAVE_OCULTOS, ocultos); GM_setValue(CHAVE_GELADOS, geladosCol); }
+            if (mudou) { GM_setValue(CHAVE_NOTAS, notas); GM_setValue(CHAVE_OCULTOS, ocultos); GM_setValue(CHAVE_GELADOS, geladosCol); GM_setValue(CHAVE_EM_CONTATO, contatoCol); }
         }
         return { reg, novo: !jaExistia };
     }
@@ -2284,9 +2421,10 @@
         Object.entries(itensImp).forEach(([url, r]) => { mesclarRegistroBanco(banco, url, r); mesclados++; });
         salvarBanco(banco);
         const bruto = (pacote && pacote.dados_brutos_backup) || {};
-        // Gelada primeiro (v0.57.32): gelado importado tira o anúncio
-        // de Interesse/Ocultos locais, e gelado local não ressuscita
-        // como interesse/oculto vindo de backup antigo.
+        // Gelada e em contato primeiro (v0.57.32/34): importado tira
+        // o anúncio de Interesse/Ocultos locais, e local não
+        // ressuscita vindo de backup antigo. Gelado x contato: o
+        // movimento mais novo (geladoEm x contatoEm) vence.
         const geladosImp = bruto[CHAVE_GELADOS] || {};
         const geladosAtuais = obterGelados();
         Object.entries(geladosImp).forEach(([url, d]) => {
@@ -2294,14 +2432,32 @@
             else {
                 geladosAtuais[url].historico = [...new Set([...(geladosAtuais[url].historico || []), ...(d.historico || [])])];
                 if (d.vendido) { geladosAtuais[url].vendido = true; geladosAtuais[url].indisponivel = true; }
+                if (String(d.geladoEm || '') > String(geladosAtuais[url].geladoEm || '')) geladosAtuais[url].geladoEm = d.geladoEm;
+            }
+        });
+        const contatoImp = bruto[CHAVE_EM_CONTATO] || {};
+        const contatoAtuais = obterEmContato();
+        Object.entries(contatoImp).forEach(([url, d]) => {
+            if (!contatoAtuais[url]) { contatoAtuais[url] = d; mesclados++; }
+            else {
+                contatoAtuais[url].historico = [...new Set([...(contatoAtuais[url].historico || []), ...(d.historico || [])])];
+                if (d.vendido) { contatoAtuais[url].vendido = true; contatoAtuais[url].indisponivel = true; }
+                if (String(d.contatoEm || '') > String(contatoAtuais[url].contatoEm || '')) contatoAtuais[url].contatoEm = d.contatoEm;
+            }
+        });
+        Object.keys({ ...geladosAtuais, ...contatoAtuais }).forEach(url => {
+            const g = geladosAtuais[url], c = contatoAtuais[url];
+            if (g && c) {
+                if (String(c.contatoEm || '') > String(g.geladoEm || '')) delete geladosAtuais[url];
+                else delete contatoAtuais[url];
             }
         });
         GM_setValue(CHAVE_GELADOS, geladosAtuais);
-        // Gelado (local ou importado) não fica também em Interesse/Ocultos.
+        GM_setValue(CHAVE_EM_CONTATO, contatoAtuais);
         [CHAVE_NOTAS, CHAVE_OCULTOS].forEach(chave => {
             const dictLocal = GM_getValue(chave, {});
             let mudouLocal = false;
-            Object.keys(geladosAtuais).forEach(url => {
+            Object.keys({ ...geladosAtuais, ...contatoAtuais }).forEach(url => {
                 if (dictLocal[url]) { delete dictLocal[url]; mudouLocal = true; }
             });
             if (mudouLocal) GM_setValue(chave, dictLocal);
@@ -2310,7 +2466,7 @@
             if (!dictImp) return;
             const atual = GM_getValue(chave, {});
             Object.entries(dictImp).forEach(([url, d]) => {
-                if (geladosAtuais[url]) { delete atual[url]; return; }
+                if (geladosAtuais[url] || contatoAtuais[url]) { delete atual[url]; return; }
                 if (!atual[url]) { atual[url] = d; mesclados++; }
                 else {
                     atual[url].historico = [...new Set([...(atual[url].historico || []), ...(d.historico || [])])];
@@ -3489,7 +3645,7 @@
     }
 
     function atualizarItemUnico(url, btnElement, callbackFinal = null, isOculto = false) {
-        const dicionario = isOculto === 'gelada' ? obterGelados() : (isOculto ? obterOcultos() : obterNotas());
+        const dicionario = isOculto === 'gelada' ? obterGelados() : (isOculto === 'contato' ? obterEmContato() : (isOculto ? obterOcultos() : obterNotas()));
         if (!dicionario[url]) {
             if (callbackFinal) callbackFinal(false, false, false);
             return;
@@ -3522,7 +3678,7 @@
                 return;
             }
 
-            const dictAtual = isOculto === 'gelada' ? obterGelados() : (isOculto ? obterOcultos() : obterNotas());
+            const dictAtual = isOculto === 'gelada' ? obterGelados() : (isOculto === 'contato' ? obterEmContato() : (isOculto ? obterOcultos() : obterNotas()));
             let alterouPreco = false;
             let alterouStatus = false;
 
@@ -3583,6 +3739,8 @@
                 }
                 if (isOculto === 'gelada') {
                     GM_setValue(CHAVE_GELADOS, dictAtual);
+                } else if (isOculto === 'contato') {
+                    GM_setValue(CHAVE_EM_CONTATO, dictAtual);
                 } else if (isOculto) {
                     GM_setValue(CHAVE_OCULTOS, dictAtual);
                 } else {
@@ -3672,7 +3830,7 @@
                 primeira = false;
                 if (progressoLote.parar || motivoParada) break;
                 const url = urls[n];
-                const isOcultoItem = obterGelados()[url] ? 'gelada' : !!obterOcultos()[url];
+                const isOcultoItem = obterGelados()[url] ? 'gelada' : (obterEmContato()[url] ? 'contato' : !!obterOcultos()[url]);
                 await new Promise(resolve => {
                     atualizarItemUnico(url, null, (foiPreco, foiStatus, erro, bloqueado, incerto, info) => {
                         concluidos++;
@@ -3786,7 +3944,7 @@
     // entram no pacote exportado.
     function montarPacoteExportacao(incluirBackup = true) {
         const chavesConhecidas = [
-            CHAVE_OCULTOS, CHAVE_NOTAS, CHAVE_GELADOS, CHAVE_TERMOS, CHAVE_POS_JANELA,
+            CHAVE_OCULTOS, CHAVE_NOTAS, CHAVE_GELADOS, CHAVE_EM_CONTATO, CHAVE_TERMOS, CHAVE_POS_JANELA,
             CHAVE_APENAS_INTERESSE, CHAVE_IMAGENS, CHAVE_ABA_PRINCIPAL,
             CHAVE_SUB_ABA_FILTROS, CHAVE_SUB_ABA_LISTAS, CHAVE_ULTIMO_LOG_GERAL,
             CHAVE_ULTIMO_LOG_INTERESSE, CHAVE_ULTIMO_LOG_OCULTOS,
@@ -3845,7 +4003,9 @@
                 status_preco: d.statusPreco || 'igual',
                 historico: d.historico || [],
                 gelado_motivo: d.geladoMotivo || '',
-                gelado_em: d.geladoEm || null
+                gelado_em: d.geladoEm || null,
+                contato_motivo: d.contatoMotivo || '',
+                contato_em: d.contatoEm || null
             };
         }
         function organizar(dict, campoObs) {
@@ -3862,11 +4022,13 @@
         }
         const bancoUnificado = sincronizarBanco();
         const geladosDict = obterGelados();
-        const semGelados = (dict) => Object.fromEntries(
-            Object.entries(dict || {}).filter(([url]) => !geladosDict[url]));
-        const salvos = organizar(semGelados(obterNotas()), 'texto');
-        const ocultos = organizar(semGelados(obterOcultos()), 'comentario');
+        const contatoDict = obterEmContato();
+        const semEspeciais = (dict) => Object.fromEntries(
+            Object.entries(dict || {}).filter(([url]) => !geladosDict[url] && !contatoDict[url]));
+        const salvos = organizar(semEspeciais(obterNotas()), 'texto');
+        const ocultos = organizar(semEspeciais(obterOcultos()), 'comentario');
         const gelados = organizar(geladosDict, 'comentario');
+        const emContato = organizar(contatoDict, 'comentario');
 
         const agora = new Date();
         const pacote = {
@@ -3877,12 +4039,15 @@
                 total_anuncios_salvos: salvos.total,
                 total_anuncios_ocultos: ocultos.total,
                 total_anuncios_gelados: gelados.total,
+                total_anuncios_em_contato: emContato.total,
                 salvos_com_observacao: salvos.com_observacao.length,
                 ocultos_com_observacao: ocultos.com_observacao.length,
                 gelados_com_observacao: gelados.com_observacao.length,
+                em_contato_com_observacao: emContato.com_observacao.length,
                 categorias_salvos: Object.keys(salvos.por_categoria),
                 categorias_ocultos: Object.keys(ocultos.por_categoria),
                 categorias_gelados: Object.keys(gelados.por_categoria),
+                categorias_em_contato: Object.keys(emContato.por_categoria),
                 total_banco_unificado: Object.keys(bancoUnificado.itens).length,
                 total_vereditos_aparelho: Object.values(dados[CHAVE_VEREDITOS_APARELHO] || {}).reduce((soma, g) => soma + ((g && g.registros) || []).length, 0),
                 total_vendidos_banco: Object.values(bancoUnificado.itens).filter(r => ['vendido','pendente','reservado'].includes(r.status)).length
@@ -3891,10 +4056,12 @@
             anuncios_salvos: salvos,
             anuncios_ocultos: ocultos,
             anuncios_gelados: gelados,
+            anuncios_em_contato: emContato,
             observacoes: {
                 dos_salvos: salvos.com_observacao,
                 dos_ocultos: ocultos.com_observacao,
-                dos_gelados: gelados.com_observacao
+                dos_gelados: gelados.com_observacao,
+                dos_em_contato: emContato.com_observacao
             },
             vereditos_aparelho: dados[CHAVE_VEREDITOS_APARELHO] || {},
             filtros_e_pesquisas: {
@@ -3997,7 +4164,7 @@
             // salvo/oculto. Banco ativo fora das listas o app ignora — e é
             // ele que estouraria o limite de corpo da Vercel (~4,5 MB).
             const urlsListas = new Set();
-            [completo.anuncios_salvos, completo.anuncios_ocultos, completo.anuncios_gelados].forEach(l => {
+            [completo.anuncios_salvos, completo.anuncios_ocultos, completo.anuncios_gelados, completo.anuncios_em_contato].forEach(l => {
                 ((l && l.todos) || []).forEach(i => { if (i && i.url) urlsListas.add(i.url); });
             });
             const itensBanco = {};
@@ -4011,7 +4178,8 @@
                 banco_unificado: { itens: itensBanco },
                 anuncios_salvos: enxugar(completo.anuncios_salvos),
                 anuncios_ocultos: enxugar(completo.anuncios_ocultos),
-                anuncios_gelados: enxugar(completo.anuncios_gelados)
+                anuncios_gelados: enxugar(completo.anuncios_gelados),
+                anuncios_em_contato: enxugar(completo.anuncios_em_contato)
             };
         } finally {
             syncSuprimirAgendamento = false;
@@ -4067,7 +4235,7 @@
             const hash = hashSync(corpo.replace(/"exportado_em":"[^"]*"/, '"exportado_em":""'));
             if (hash === cfg.ultimoHash) {
                 if (manual) {
-                    notificar(`☁️ Salvos já sincronizados, sem mudança desde ${cfg.ultimoEnvioEm ? horaNotif(cfg.ultimoEnvioEm) : 'o último envio'}: ${pacote.anuncios_salvos.total} salvos · ${pacote.anuncios_ocultos.total} ocultos · ${(pacote.anuncios_gelados && pacote.anuncios_gelados.total) || 0} gelados.`, 'info', { chave: 'sync-salvos' });
+                    notificar(`☁️ Salvos já sincronizados, sem mudança desde ${cfg.ultimoEnvioEm ? horaNotif(cfg.ultimoEnvioEm) : 'o último envio'}: ${pacote.anuncios_salvos.total} salvos · ${pacote.anuncios_ocultos.total} ocultos · ${(pacote.anuncios_gelados && pacote.anuncios_gelados.total) || 0} gelados · ${(pacote.anuncios_em_contato && pacote.anuncios_em_contato.total) || 0} em contato.`, 'info', { chave: 'sync-salvos' });
                 }
                 return;
             }
@@ -4075,7 +4243,8 @@
             const totalSalvos = pacote.anuncios_salvos.total;
             const totalOcultos = pacote.anuncios_ocultos.total;
             const totalGelados = (pacote.anuncios_gelados && pacote.anuncios_gelados.total) || 0;
-            notificar(`☁️ Sincronizando salvos… ${totalSalvos} salvos · ${totalOcultos} ocultos · ${totalGelados} gelados`, 'progresso', { chave: 'sync-salvos' });
+            const totalContato = (pacote.anuncios_em_contato && pacote.anuncios_em_contato.total) || 0;
+            notificar(`☁️ Sincronizando salvos… ${totalSalvos} salvos · ${totalOcultos} ocultos · ${totalGelados} gelados · ${totalContato} em contato`, 'progresso', { chave: 'sync-salvos' });
             GM_xmlhttpRequest({
                 method: 'POST',
                 url: cfg.endpoint,
@@ -4091,7 +4260,7 @@
                         if (resp.status >= 200 && resp.status < 300) {
                             syncUltimaFalhaEm = 0;
                             salvarConfigSync({ ultimoHash: hash, ultimoEnvioEm: Date.now() });
-                            notificar(`☁️ Salvos sincronizados às ${horaNotif(Date.now())}: ${totalSalvos} salvos · ${totalOcultos} ocultos · ${totalGelados} gelados.`, 'sucesso', { chave: 'sync-salvos' });
+                            notificar(`☁️ Salvos sincronizados às ${horaNotif(Date.now())}: ${totalSalvos} salvos · ${totalOcultos} ocultos · ${totalGelados} gelados · ${totalContato} em contato.`, 'sucesso', { chave: 'sync-salvos' });
                         } else if (resp.status === 401 || resp.status === 403) {
                             syncUltimaFalhaEm = Date.now();
                             notificar(`☁️ Token de sincronização recusado (HTTP ${resp.status}) — confira o token na configuração. Nada foi sincronizado.`, 'erro', { chave: 'sync-salvos' });
@@ -4615,6 +4784,12 @@
     // (lista, Item Aberto ou card da grade): grupo nasce na hora,
     // contadores junto, rolagem/grupos abertos preservados pelo
     // renderizarConteudoJanela. Gelar abre o grupo pra ele ver o item.
+    function redesenharAposEmContato(abrirGrupo) {
+        if (abrirGrupo) gruposAbertos.add('contato|💬 EM CONTATO — esperando resposta');
+        atualizarContadoresSubAbas();
+        renderizarConteudoJanela();
+        atualizarContadoresSubAbas();
+    }
     function redesenharAposGelada(abrirGrupo) {
         if (abrirGrupo) gruposAbertos.add('gelada|🧊 GELADA — não responde / denunciado');
         atualizarContadoresSubAbas();
@@ -5021,7 +5196,7 @@
             processarAnuncios();
         };
 
-        if (dadosDict.length === 0 && Object.keys(obterGelados()).length === 0) {
+        if (dadosDict.length === 0 && Object.keys(obterGelados()).length === 0 && Object.keys(obterEmContato()).length === 0) {
             document.getElementById('container-grupos-sublista').innerHTML = `<p style="text-align: center; color: #b0b3b8; font-size: 12px; margin-top: 15px;">Nenhum item ${isOculto ? 'ocultado' : 'de interesse'}.</p>`;
             return;
         }
@@ -5054,6 +5229,14 @@
         }
         if (excluidos.length > 0) {
             renderizarGrupoDetalhes(containerGrupos, '🗑️ EXCLUÍDOS / PAUSADOS', excluidos, '#211c1c', '#ffb74d', '#e65100', urlAberta, isOculto);
+        }
+        // v0.57.34: em contato (verde WhatsApp) entre excluídos e
+        // gelada, nas duas sub-abas (é uma lista só).
+        const contatoLista = Object.entries(obterEmContato())
+            .map(([url, item]) => ({ url, item }))
+            .sort((a, b) => String(b.item.contatoEm || '').localeCompare(String(a.item.contatoEm || '')));
+        if (contatoLista.length > 0) {
+            renderizarGrupoDetalhes(containerGrupos, '💬 EM CONTATO — esperando resposta', contatoLista, '#0b2e1f', '#25D366', '#128C7E', urlAberta, isOculto, false, 'contato');
         }
         // v0.57.32: lista gelada logo abaixo de vendidos/excluídos,
         // nas duas sub-abas (é uma lista só, não duas).
@@ -5100,9 +5283,9 @@
             e.preventDefault();
             e.stopPropagation();
             if (confirm(`Excluir permanentemente todos os ${itens.length} itens de "${nomeGrupo}"?`)) {
-                const dict = lista === 'gelada' ? obterGelados() : (isOculto ? obterOcultos() : obterNotas());
+                const dict = lista === 'gelada' ? obterGelados() : (lista === 'contato' ? obterEmContato() : (isOculto ? obterOcultos() : obterNotas()));
                 itens.forEach(({ url }) => delete dict[url]);
-                GM_setValue(lista === 'gelada' ? CHAVE_GELADOS : (isOculto ? CHAVE_OCULTOS : CHAVE_NOTAS), dict);
+                GM_setValue(lista === 'gelada' ? CHAVE_GELADOS : (lista === 'contato' ? CHAVE_EM_CONTATO : (isOculto ? CHAVE_OCULTOS : CHAVE_NOTAS)), dict);
                 sincronizarBanco();
                 notificar(`Excluídos ${itens.length} itens de "${nomeGrupo}".`, 'info');
                 renderizarConteudoJanela();
@@ -5151,6 +5334,7 @@
     function renderizarCardItemGeral(url, item, urlAberta, container, isOculto = false, listaCard = null) {
         const lista = listaCard || (isOculto ? 'ocultos' : 'interesse');
         const ehGelado = lista === 'gelada';
+        const ehContato = lista === 'contato';
         const estaAbertoAgora = urlAberta === url;
         const ehVendido = item.vendido === true || (item.historico && item.historico.some(h => h.includes('VENDIDO')));
         const tagTexto = ehVendido ? '[VENDIDO]' : '[EXCLUÍDO / PAUSADOS]';
@@ -5185,35 +5369,44 @@
         }
 
         const localizacaoHtml = item.localizacao ? `<span style="color: #b0b3b8; font-size: 10px; display: block;">📍 ${esc(item.localizacao)}</span>` : '';
-        const valorNotaTexto = (isOculto || ehGelado) ? (item.comentario || '') : (item.texto || '');
+        const valorNotaTexto = (isOculto || ehGelado || ehContato) ? (item.comentario || '') : (item.texto || '');
         const chaveListaAtual = ((item.query || '').trim().toUpperCase()) || 'GERAL';
         const destinosMover = destinosListaAtuais.filter(n => n !== chaveListaAtual);
-        const moverHtml = (!ehGelado && destinosMover.length) ? `<select class="sel-mover-para" data-url="${esc(url)}" data-isoculto="${isOculto ? '1' : '0'}" title="Mover para outra lista" style="width: 100%; background: #3a3b3c; border: 1px solid #3e4042; border-radius: 3px; color: #fff; font-size: 10px; padding: 2px; margin-top: 3px; box-sizing: border-box; cursor: pointer;">
+        const moverHtml = (!ehGelado && !ehContato && destinosMover.length) ? `<select class="sel-mover-para" data-url="${esc(url)}" data-isoculto="${isOculto ? '1' : '0'}" title="Mover para outra lista" style="width: 100%; background: #3a3b3c; border: 1px solid #3e4042; border-radius: 3px; color: #fff; font-size: 10px; padding: 2px; margin-top: 3px; box-sizing: border-box; cursor: pointer;">
                     <option value="">📂 Mover para...</option>
                     ${destinosMover.map(n => `<option value="${esc(n.toLowerCase())}">${esc(n)}</option>`).join('')}
                 </select>` : '';
 
+        const btnContato = `<button class="btn-contato-item" data-url="${esc(url)}" title="Mover pra lista em contato (esperando resposta)" style="background: #128C7E; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">💬</button>`;
         const btnGelar = `<button class="btn-gelar-item" data-url="${esc(url)}" title="Mover pra lista gelada (não responde / denunciado)" style="background: #0369a1; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">🧊</button>`;
-        let botoesAcao = ehGelado ? `
+        let botoesAcao = ehContato ? `
+            <button class="btn-contato-interesse" data-url="${esc(url)}" title="Voltar pra Interesse" style="background: #7c3aed; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">↩️</button>
+            <button class="btn-contato-ocultos" data-url="${esc(url)}" title="Mover pra Ocultos" style="background: #ff9800; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">✕</button>
+            ${btnGelar}
+            <button class="btn-excluir-permanente" data-url="${esc(url)}" data-lista="contato" title="Excluir" style="background: #e53935; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">🗑️</button>
+        ` : ehGelado ? `
             <button class="btn-descongelar-interesse" data-url="${esc(url)}" title="Voltar pra Interesse" style="background: #7c3aed; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">↩️</button>
             <button class="btn-descongelar-ocultos" data-url="${esc(url)}" title="Mover pra Ocultos" style="background: #ff9800; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">✕</button>
+            ${btnContato}
             <button class="btn-excluir-permanente" data-url="${esc(url)}" data-lista="gelada" title="Excluir" style="background: #e53935; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">🗑️</button>
         ` : isOculto ? `
             <button class="btn-restaurar-item" data-url="${esc(url)}" title="Restaurar para Interesses" style="background: #7c3aed; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">↩️</button>
+            ${btnContato}
             ${btnGelar}
             <button class="btn-excluir-permanente" data-url="${esc(url)}" data-isoculto="1" title="Excluir" style="background: #e53935; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">🗑️</button>
         ` : `
+            ${btnContato}
             ${btnGelar}
             <button class="btn-ocultar-item" data-url="${esc(url)}" title="Ocultar Anúncio" style="background: #ff9800; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">✕</button>
             <button class="btn-excluir-permanente" data-url="${esc(url)}" data-isoculto="0" title="Excluir" style="background: #e53935; color: #fff; border: none; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11px;">🗑️</button>
         `;
 
         const div = document.createElement('div');
-        div.style.cssText = `display: flex; gap: 8px; padding: 6px; background: ${estaAbertoAgora ? '#182d4b' : '#242526'}; border-radius: 4px; border: 1px solid ${estaAbertoAgora ? '#0084ff' : (item.indisponivel ? tagCor : '#3e4042')}; align-items: flex-start;`;
+        div.style.cssText = `display: flex; gap: 8px; padding: 6px; background: ${estaAbertoAgora ? '#182d4b' : '#242526'}; border-radius: 4px; border: 1px solid ${estaAbertoAgora ? '#0084ff' : (ehContato ? '#25D366' : (item.indisponivel ? tagCor : '#3e4042'))}; align-items: flex-start;`;
         div.innerHTML = `
             <div style="margin-top: 2px; flex-shrink: 0;">${htmlImagem(url, item, 40)}</div>
             <div style="flex-grow: 1; overflow: hidden;">
-                <div>${abertoTag}${statusTag}${ehGelado ? `<span style="background: #0369a1; color: #fff; font-size: 9px; padding: 1px 4px; border-radius: 3px; font-weight: bold; display: inline-block; margin-bottom: 2px;">🧊 GELADO${item.geladoMotivo ? ' · ' + esc(item.geladoMotivo) : ''}</span>` : ''}</div>
+                <div>${abertoTag}${statusTag}${ehGelado ? `<span style="background: #0369a1; color: #fff; font-size: 9px; padding: 1px 4px; border-radius: 3px; font-weight: bold; display: inline-block; margin-bottom: 2px;">🧊 GELADO${item.geladoMotivo ? ' · ' + esc(item.geladoMotivo) : ''}</span>` : ''}${ehContato ? `<span style="background: #128C7E; color: #fff; font-size: 9px; padding: 1px 4px; border-radius: 3px; font-weight: bold; display: inline-block; margin-bottom: 2px;">💬 EM CONTATO${item.contatoEm ? ' · desde ' + esc(new Date(item.contatoEm).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })) : ''}</span>` : ''}</div>
                 <div style="display: flex; align-items: center; gap: 4px;">
                     <a href="${esc(url)}" target="_blank" rel="noopener" style="color: #a78bfa; text-decoration: none; font-weight: bold; font-size: 12px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-grow: 1;" title="${esc(item.titulo || 'Anúncio')}">${esc(item.titulo || 'Anúncio')}</a>
                     <button class="btn-editar-titulo-item" data-url="${esc(url)}" data-isoculto="${isOculto ? '1' : '0'}" data-lista="${lista}" style="background: none; border: none; cursor: pointer; font-size: 11px;" title="Editar Título">✏️</button>
@@ -5224,7 +5417,7 @@
                 </div>
                 ${localizacaoHtml}
                 ${vendedorHtml}
-                <input type="text" class="edit-nota-item" data-url="${esc(url)}" data-isoculto="${isOculto ? '1' : '0'}" data-lista="${lista}" value="${esc(valorNotaTexto)}" placeholder="${(isOculto || ehGelado) ? 'Motivo...' : 'Anotação...'}" style="width: 100%; background: #1c1e21; border: 1px solid #3e4042; border-radius: 3px; color: #fff; font-size: 11px; padding: 2px 4px; outline: none; box-sizing: border-box; margin-top: 2px;">
+                <input type="text" class="edit-nota-item" data-url="${esc(url)}" data-isoculto="${isOculto ? '1' : '0'}" data-lista="${lista}" value="${esc(valorNotaTexto)}" placeholder="${(isOculto || ehGelado || ehContato) ? 'Motivo...' : 'Anotação...'}" style="width: 100%; background: #1c1e21; border: 1px solid #3e4042; border-radius: 3px; color: #fff; font-size: 11px; padding: 2px 4px; outline: none; box-sizing: border-box; margin-top: 2px;">
                 ${moverHtml}
                 ${histHtml}
             </div>
@@ -5241,7 +5434,7 @@
             btn.onclick = (e) => {
                 const targetUrl = e.currentTarget.getAttribute('data-url');
                 const listaBtn = e.currentTarget.getAttribute('data-lista');
-                const targetIsOculto = listaBtn === 'gelada' ? 'gelada' : e.currentTarget.getAttribute('data-isoculto') === '1';
+                const targetIsOculto = (listaBtn === 'gelada' || listaBtn === 'contato') ? listaBtn : e.currentTarget.getAttribute('data-isoculto') === '1';
                 atualizarItemUnico(targetUrl, e.currentTarget, null, targetIsOculto);
             };
         });
@@ -5251,14 +5444,14 @@
                 const url = e.currentTarget.getAttribute('data-url');
                 const listaBtn = e.currentTarget.getAttribute('data-lista');
                 const targetIsOculto = e.currentTarget.getAttribute('data-isoculto') === '1';
-                const dict = listaBtn === 'gelada' ? obterGelados() : (targetIsOculto ? obterOcultos() : obterNotas());
+                const dict = listaBtn === 'gelada' ? obterGelados() : (listaBtn === 'contato' ? obterEmContato() : (targetIsOculto ? obterOcultos() : obterNotas()));
                 const item = dict[url];
                 if (item) {
                     const novoTitulo = prompt('Editar título do anúncio:', item.titulo || '');
                     if (novoTitulo !== null) {
                         item.titulo = novoTitulo.trim() !== '' ? novoTitulo.trim() : 'Anúncio sem título';
                         item.modeloSalvo = ''; // título editado à mão manda
-                        GM_setValue(listaBtn === 'gelada' ? CHAVE_GELADOS : (targetIsOculto ? CHAVE_OCULTOS : CHAVE_NOTAS), dict);
+                        GM_setValue(listaBtn === 'gelada' ? CHAVE_GELADOS : (listaBtn === 'contato' ? CHAVE_EM_CONTATO : (targetIsOculto ? CHAVE_OCULTOS : CHAVE_NOTAS)), dict);
                         renderizarConteudoJanela();
                     }
                 }
@@ -5272,11 +5465,11 @@
             const listaInput = input.getAttribute('data-lista');
 
             input.addEventListener('input', () => {
-                if (listaInput === 'gelada') {
-                    const dict = obterGelados();
+                if (listaInput === 'gelada' || listaInput === 'contato') {
+                    const dict = listaInput === 'gelada' ? obterGelados() : obterEmContato();
                     if (dict[url]) {
                         dict[url].comentario = input.value;
-                        GM_setValue(CHAVE_GELADOS, dict);
+                        GM_setValue(listaInput === 'gelada' ? CHAVE_GELADOS : CHAVE_EM_CONTATO, dict);
                     }
                 } else if (targetIsOculto) {
                     const dict = obterOcultos();
@@ -5290,7 +5483,7 @@
                 }
             });
 
-            if (!targetIsOculto && listaInput !== 'gelada') {
+            if (!targetIsOculto && listaInput !== 'gelada' && listaInput !== 'contato') {
                 input.addEventListener('change', () => {
                     clearTimeout(timersNota[url]);
                     const dados = obterNotas()[url] || {};
@@ -5350,7 +5543,7 @@
         conteudo.querySelectorAll('.btn-gelar-item').forEach(btn => {
             btn.onclick = (e) => {
                 const url = e.currentTarget.getAttribute('data-url');
-                const item = obterNotas()[url] || obterOcultos()[url] || {};
+                const item = obterNotas()[url] || obterOcultos()[url] || obterEmContato()[url] || {};
                 gelarAnuncio(url, item);
                 notificar(`🧊 Movido pra lista gelada: ${item.titulo || 'sem título'}`, 'sucesso');
                 redesenharAposGelada(true);
@@ -5378,13 +5571,45 @@
             };
         });
 
+        conteudo.querySelectorAll('.btn-contato-item').forEach(btn => {
+            btn.onclick = (e) => {
+                const url = e.currentTarget.getAttribute('data-url');
+                const item = obterNotas()[url] || obterOcultos()[url] || obterGelados()[url] || {};
+                moverParaEmContato(url, item);
+                notificar(`💬 Em contato, esperando resposta: ${item.titulo || 'sem título'}`, 'sucesso');
+                redesenharAposEmContato(true);
+                processarAnuncios();
+            };
+        });
+
+        conteudo.querySelectorAll('.btn-contato-interesse').forEach(btn => {
+            btn.onclick = (e) => {
+                const url = e.currentTarget.getAttribute('data-url');
+                const item = sairEmContato(url, 'interesse');
+                notificar(`↩️ Voltou pra Interesse: ${(item && item.titulo) || 'sem título'}`, 'sucesso');
+                redesenharAposEmContato(false);
+                processarAnuncios();
+            };
+        });
+
+        conteudo.querySelectorAll('.btn-contato-ocultos').forEach(btn => {
+            btn.onclick = (e) => {
+                const url = e.currentTarget.getAttribute('data-url');
+                const item = sairEmContato(url, 'ocultos');
+                notificar(`Movido pra Ocultos: ${(item && item.titulo) || 'sem título'}`, 'sucesso');
+                redesenharAposEmContato(false);
+                processarAnuncios();
+            };
+        });
+
         conteudo.querySelectorAll('.btn-excluir-permanente').forEach(btn => {
             btn.onclick = (e) => {
                 const url = e.currentTarget.getAttribute('data-url');
                 const targetIsOculto = e.currentTarget.getAttribute('data-isoculto') === '1';
                 const listaBtn = e.currentTarget.getAttribute('data-lista');
-                const tituloExcluir = ((listaBtn === 'gelada' ? obterGelados() : (targetIsOculto ? obterOcultos() : obterNotas()))[url] || {}).titulo;
+                const tituloExcluir = ((listaBtn === 'gelada' ? obterGelados() : (listaBtn === 'contato' ? obterEmContato() : (targetIsOculto ? obterOcultos() : obterNotas())))[url] || {}).titulo;
                 if (listaBtn === 'gelada') excluirGeladoPermanentemente(url);
+                else if (listaBtn === 'contato') excluirEmContatoPermanentemente(url);
                 else if (targetIsOculto) excluirOcultoPermanentemente(url);
                 else excluirNotaPermanentemente(url);
                 notificar(`Registro excluído: ${tituloExcluir || 'sem título'}`, 'info');
@@ -7043,7 +7268,8 @@
         const itemNota = notas[urlAberto];
         const itemOculto = ocultos[urlAberto];
         const itemGelado = obterGelados()[urlAberto];
-        const itemAtual = itemNota || itemOculto || itemGelado || {
+        const itemContato = obterEmContato()[urlAberto];
+        const itemAtual = itemNota || itemOculto || itemContato || itemGelado || {
             titulo: tituloAtualPagina || 'Anúncio Aberto', preco: precoAtualPagina, localizacao: locAtualPagina,
             imagem: imgAtualPagina, texto: '', comentario: '', statusPreco: 'igual', historico: [],
             query: obterQueryAtualDaUrl(), vendido: false, vendedor: dadosVendedorVivo
@@ -7080,7 +7306,7 @@
             salvarOculto(urlAberto, itemAtual);
         }
         if (!itemGelado) garantirImagemCache(urlAberto, itemAtual.imagem);
-        const comentario = itemNota ? itemNota.texto : ((itemOculto || itemGelado) ? (itemOculto || itemGelado).comentario : '');
+        const comentario = itemNota ? itemNota.texto : ((itemOculto || itemContato || itemGelado) ? (itemOculto || itemContato || itemGelado).comentario : '');
 
         let histHtml = '';
         if (itemAtual.historico.length > 0) {
@@ -7127,8 +7353,10 @@
                 </div>
                 ${histHtml}
                 ${itemGelado ? `<div style="color: #7dd3fc; font-weight: bold; font-size: 11px;">🧊 Na lista gelada${itemGelado.geladoMotivo ? ' · ' + esc(itemGelado.geladoMotivo) : ''}</div>` : ''}
+                ${itemContato ? `<div style="color: #25D366; font-weight: bold; font-size: 11px;">💬 Em contato — esperando resposta${itemContato.contatoEm ? ' · desde ' + esc(new Date(itemContato.contatoEm).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })) : ''}</div>` : ''}
                 <div style="display: flex; gap: 6px;">
                     <button id="btn-salvar-aberto" style="flex: 1; background: #7c3aed; color: #fff; border: none; padding: 6px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 11px;">Salvar Interesse</button>
+                    <button id="btn-contato-aberto" title="${itemContato ? 'Voltar pra Interesse' : 'Mover pra lista em contato (esperando resposta)'}" style="background: #128C7E; color: #fff; border: none; padding: 6px 10px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 11px;">${itemContato ? '💬 Sair do contato' : '💬 Em contato'}</button>
                     <button id="btn-gelar-aberto" title="${itemGelado ? 'Voltar pra Interesse' : 'Mover pra lista gelada (não responde / denunciado)'}" style="background: #0369a1; color: #fff; border: none; padding: 6px 10px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 11px;">${itemGelado ? '🧊 Descongelar' : '🧊 Gelar'}</button>
                     <button id="btn-ocultar-aberto" style="background: #e53935; color: #fff; border: none; padding: 6px 10px; font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 11px;">Ocultar</button>
                 </div>
@@ -7192,6 +7420,22 @@
                 }
                 processarAnuncios();
                 redesenharAposGelada(!itemGelado);
+            };
+        }
+
+        const btnContatoAberto = document.getElementById('btn-contato-aberto');
+        if (btnContatoAberto) {
+            btnContatoAberto.onclick = () => {
+                if (itemContato) {
+                    sairEmContato(urlAberto, 'interesse');
+                    notificar(`↩️ Voltou pra Interesse: ${itemAtual.titulo || 'sem título'}`, 'sucesso');
+                } else {
+                    moverParaEmContato(urlAberto, { ...itemAtual,
+                        comentario: textarea ? textarea.value : comentario });
+                    notificar(`💬 Em contato, esperando resposta: ${itemAtual.titulo || 'sem título'}`, 'sucesso');
+                }
+                processarAnuncios();
+                redesenharAposEmContato(!itemContato);
             };
         }
 
@@ -7387,6 +7631,7 @@
         const ocultos = obterOcultos();
         const notas = obterNotas();
         const gelados = obterGelados();
+        const emContatoGrade = obterEmContato();
         const apenasInteresses = obterApenasInteresse();
         const modoGradeEspecifico = GM_getValue(CHAVE_MODO_GRADE_ESPECIFICO, null);
 
@@ -7411,6 +7656,7 @@
 
             const estaNaListaOcultos = !!ocultos[urlCompleta];
             const estaNaGelada = !!gelados[urlCompleta];
+            const estaEmContato = !!emContatoGrade[urlCompleta];
             const estaNaListaNotas = !!notas[urlCompleta];
             const textoCardNormalized = extrairTextoCompletoCard(cardPai);
             const possuiTermoProibido = excludeTerms.some(term => textoCardNormalized.includes(term));
@@ -7432,7 +7678,7 @@
             } else if (modoGradeEspecifico === 'ocultos') {
                 deveOcultar = !estaNaListaOcultos;
             } else {
-                const escondePorNaoSerInteresse = apenasInteresses && !estaNaListaNotas;
+                const escondePorNaoSerInteresse = apenasInteresses && !estaNaListaNotas && !estaEmContato;
                 deveOcultar = estaNaListaOcultos || estaNaGelada || possuiTermoProibido || escondePorNaoSerInteresse;
                 if (possuiTermoProibido && !estaNaListaOcultos) ocultosPorTermoCount++;
             }
@@ -7459,7 +7705,7 @@
             const img = imagemDoCard(link, cardPai);
             const imgContainer = (img && img.parentElement) || cardPai;
 
-            if (img && estaNaListaNotas) garantirImagemCache(urlCompleta, img.src);
+            if (img && (estaNaListaNotas || estaEmContato)) garantirImagemCache(urlCompleta, img.src);
 
             const coletarDados = () => {
                 const t = cardPai.innerText || '';
@@ -7473,7 +7719,7 @@
                 };
             };
 
-            const textoComentarioAtual = notas[urlCompleta] ? notas[urlCompleta].texto : (ocultos[urlCompleta] ? ocultos[urlCompleta].comentario : '');
+            const textoComentarioAtual = notas[urlCompleta] ? notas[urlCompleta].texto : (emContatoGrade[urlCompleta] ? emContatoGrade[urlCompleta].comentario : (ocultos[urlCompleta] ? ocultos[urlCompleta].comentario : ''));
             let overlay = imgContainer.querySelector('.hud-overlay-limpo');
             if (overlay && overlay.getAttribute('data-fbmh-url') !== urlCompleta) {
                 overlay.remove();
@@ -7493,6 +7739,7 @@
 
                 novoOverlay.innerHTML = `
                     <div style="display: flex; justify-content: flex-end; gap: 4px; width: 100%;">
+                        <button class="btn-contato-card" title="Mover pra lista em contato (esperando resposta)" style="background: rgba(18,140,126,0.85); color: #fff; border: 1px solid rgba(255,255,255,0.3); border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; pointer-events: auto;">💬</button>
                         <button class="btn-gelar-card" title="Mover pra lista gelada (não responde / denunciado)" style="background: rgba(3,105,161,0.75); color: #fff; border: 1px solid rgba(255,255,255,0.3); border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; pointer-events: auto;">🧊</button>
                         <button class="btn-ocultar-olho" title="Ocultar Anúncio" style="background: rgba(0,0,0,0.6); color: #fff; border: 1px solid rgba(255,255,255,0.3); border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; pointer-events: auto;">✕</button>
                     </div>
@@ -7524,6 +7771,18 @@
                     redesenharAposGelada(true);
                 });
                 btnGelarCard.addEventListener('mousedown', travar);
+                const btnContatoCard = novoOverlay.querySelector('.btn-contato-card');
+                btnContatoCard.addEventListener('click', (e) => {
+                    travar(e);
+                    const dadosContato = coletarDados();
+                    const existente = obterNotas()[urlCompleta] || obterOcultos()[urlCompleta] || obterGelados()[urlCompleta] || {};
+                    moverParaEmContato(urlCompleta, { ...existente, ...dadosContato,
+                        comentario: existente.comentario !== undefined ? existente.comentario : (existente.texto || '') });
+                    notificar(`💬 Em contato, esperando resposta: ${dadosContato.titulo || 'sem título'}`, 'sucesso');
+                    redesenharAposEmContato(true);
+                    processarAnuncios();
+                });
+                btnContatoCard.addEventListener('mousedown', travar);
 
                 const inputNota = novoOverlay.querySelector('.input-comentario-hud');
                 // v0.57.13: camada transparente ancorada embaixo da imagem,
@@ -7546,7 +7805,27 @@
                 });
 
                 imgContainer.appendChild(novoOverlay);
-            } else {
+            }
+            // Selo/borda verde de em contato, atualizado a cada
+            // processamento (mover pra lista reflete na hora).
+            {
+                const ov = imgContainer.querySelector('.hud-overlay-limpo');
+                if (ov) {
+                    let selo = ov.querySelector('.selo-em-contato');
+                    if (estaEmContato && !selo) {
+                        selo = document.createElement('div');
+                        selo.className = 'selo-em-contato';
+                        selo.textContent = '💬 EM CONTATO';
+                        selo.style.cssText = 'position: absolute; top: 6px; left: 6px; background: #128C7E; color: #fff; font-size: 10px; font-weight: bold; padding: 2px 6px; border-radius: 3px; pointer-events: none;';
+                        ov.appendChild(selo);
+                    } else if (!estaEmContato && selo) {
+                        selo.remove();
+                    }
+                }
+                cardPai.style.outline = estaEmContato ? '2px solid #25D366' : '';
+                cardPai.style.outlineOffset = estaEmContato ? '-2px' : '';
+            }
+            if (overlay) {
                 const inputHud = overlay.querySelector('.input-comentario-hud');
                 if (inputHud && document.activeElement !== inputHud && inputHud.value !== (textoComentarioAtual || '')) {
                     inputHud.value = textoComentarioAtual || '';
