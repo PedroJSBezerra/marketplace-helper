@@ -2,10 +2,10 @@
 // @name         Marketplace - Janela Flutuante & Filtro Dinâmico + Camuflagem Anti-Robô
 // @match        https://*.facebook.com/*
 // @namespace    http://tampermonkey.net/
-// @version      0.57.43
+// @version      0.57.44
 // @updateURL    https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
 // @downloadURL  https://raw.githubusercontent.com/PedroJSBezerra/marketplace-helper/main/marketplaceHelper.user.js
-// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar) e histórico de vereditos estável (v0.57.22: o processador da grade não trata mais os links de referência dos vereditos salvos, dentro do painel de compra, como cards — era ele que colapsava os itens ~2s depois de abrir a lista; e o pré-preenchimento ao recarregar só usa modelo salvo/título/diálogo do anúncio aberto, descartando modelo velho sem correspondência em vez de abrir um aparelho padrão) e vereditos sem confirmação (v0.57.23: excluir veredito salvo e limpar o histórico do modelo apagam direto no clique, sem prompt OK/Cancelar, com feedback na barra de notificações) e motor fase 2 (v0.57.24: vereditos e bases de revenda sobem pro banco Neon e sincronizam — salvar/excluir/limpar/base enviam com o mesmo token do sync, abrir o painel busca e funde por id/data, exclusão vira tombstone e limpar grava marca temporal pra nada ressuscitar; offline continua local com fila pra próxima abertura) e QR do token (v0.57.25: menu do Tampermonkey mostra QR local do token de sincronização pra ler com a câmera do iPhone e colar no garimpo/outro navegador, sem cavar o armazenamento do Tampermonkey; fecha sozinho em 60s e o token em texto não aparece na tela) e rolagem da lista (v0.57.26: filhos da coluna rolável do painel principal não encolhem mais — mesma correção da v0.57.20 no painel de compra, que faltava no #janela-conteudo —, rolagem contida no painel sem vazar pra página do Facebook, grupos abertos e posição de rolagem preservados entre redesenhos da lista, que antes fechavam o grupo, colapsavam a altura e jogavam a rolagem de volta) e verificação de salvos no motor (v0.57.27: a leitura pelo celular não se provou — casca vazia no www e mbasic sem sessão —, então quem verifica é o PC: "Verificar salvos" em Listas → Interesse roda em 3 trilhas desencontradas com botão Parar, para tudo em checkpoint/limitação, e empurra ativo/vendido/excluído/não confirmado pro motor com origem pc pros selos do Mini Helper; pedido feito no celular aparece como notificação e destaque no botão, sem varredura automática) e limpeza de miniaturas (v0.57.28: botão em Listas limpa só o cache local de miniaturas de vendidos/excluídos/ocultos e esses grupos não voltam a cachear; anúncio, observação, estado e histórico ficam; nenhuma imagem vai pra servidor/banco) e miniatura some do card (v0.57.29: limpar também marca localmente vendidos/excluídos/ocultos pra foto não renderizar nem pela URL do Facebook — antes o card caía pra URL gravada e a foto continuava visível; ativos de Interesse mantêm foto) e miniaturas prontinhas na sincronização (v0.57.30: toda sincronização mantém as miniaturas sozinha — Interesse ativo ganha a que falta e atualiza a que mudou de foto, sem rebaixar a que não mudou; oculto, vendido e excluído perdem cache e foto do card automaticamente, sem ressuscitar; busca de imagem faltante em ritmo leve, uma por vez; aviso só quando algo mudou; nenhuma imagem vai pra servidor/banco) e foto de salvo antigo (v0.57.31: salvo de Interesse com URL de foto gravada mas morta no CDN — típico de anúncio salvo em versão antiga — agora cai pra busca do og:image na página do anúncio na mesma rodada, em vez de ficar sem imagem pra sempre; falha de um não bloqueia os outros, teto por rodada continua na próxima e o resumo avisa quantos ficaram sem imagem recuperável) e lista gelada (v0.57.32: grupo 🧊 GELADA nas Listas, abaixo de vendidos/excluídos, pra anúncio que não responde ou foi denunciado — botão 🧊 no card da grade, nas listas e no Item Aberto move pra gelada direto, sem prompt, com motivo/data no histórico; gelado some da grade como oculto, perde miniatura como vendido/excluído/oculto, sincroniza pro motor/Mini Helper no mesmo pacote e volta pra Interesse/Ocultos pelos botões do card) e gelada que não desfaz (v0.57.33: redesenho da lista destruía o campo de observação focado, o evento change disparava salvarNota com o texto velho e o anúncio gelado voltava pra Interesse segundos depois da sincronização — agora salvar/ocultar automático nunca descongela; só Salvar Interesse, Salvar na observação e Ocultar explícitos tiram da gelada, e pacote/servidor tratam gelado como vencedor sobre Interesse/Ocultos; e redesenho na hora: gelar/descongelar redesenha a lista sem atualizar a página — grupo GELADA nasce aberto, contadores Interesse/Ocultos atualizam junto e o card sai da lista atual, mantendo rolagem e grupos abertos) e lista em contato (v0.57.34: grupo 💬 EM CONTATO verde WhatsApp nas Listas, entre excluídos e gelada, pra separar quem ele está esperando resposta — botão 💬 no card da grade, nas listas e no Item Aberto move direto sem prompt, com data/motivo no histórico; diferente da gelada, em contato é espera ativa: continua visível na grade com selo/borda verde e miniatura normal; volta pra Interesse/Ocultos ou vai pra gelada pelos botões do card, sincroniza pro motor/Mini Helper no mesmo pacote) e mover sem expandir + observação que salva (v0.57.35: mover pra gelada/em contato ou voltar não expande mais o grupo destino nem rola a lista — só feedback mínimo, notificação na barra, contador do grupo e card saindo da lista atual, grupo destino continua fechado salvo se já estava aberto manualmente, revertendo o grupo-nasce-aberto da v0.57.33/34; e Salvar na observação da calculadora tem o mesmo efeito completo de Salvar Interesse — anúncio não salvo, oculto, gelado ou em contato entra/volta pra Interesse com título do modelo, observação do veredito, sincronização e contadores/listas redesenhados na hora sem expandir grupo) e uma lista só (v0.57.36: anúncio existe em UMA lista apenas — Interesse, Ocultos, Em Contato ou Gelada; entrar numa sai de todas as outras, duplicata pré-existente é limpa na abertura mantendo o movimento mais novo, chave canônica pelo id do anúncio junta variantes de URL, e pacote/servidor/Mini Helper devolvem um registro só) e mover que fica (v0.57.37: mover pra em contato/gelada registrava no histórico mas o card continuava em Interesse — guardas e deletes por URL exata deixavam variante do mesmo anúncio escapar e anotação automática recriava a nota com carimbo novo vencendo a deduplicação; agora toda entrada de mover/salvar/ocultar normaliza a chave pelo id canônico nas quatro listas, refresh automático não renova o carimbo do movimento e gelada/em contato vencem interesse/ocultos em qualquer duplicata) e observação que não apaga (v0.57.38: clicar no card da conversa/mover pra em contato ou gelada com campo vazio gravava observação vazia por cima da existente — agora observação vazia nunca vence preenchida em clique, mover, sync, import ou servidor; só edição explícita dele ou Salvar na observação da calculadora muda o texto, entre preenchidas vence a explícita mais nova, e observação vazia na lista é restaurada da cópia do banco unificado ao sincronizar/abrir) e grupo que não se perde (v0.57.39: mover pra em contato/gelada a partir da página do anúncio gravava query "geral" por cima do grupo de pesquisa salvo e o anúncio caía no grupo GERAL ao voltar pra Interesse — agora query "geral"/vazia nunca sobrescreve grupo salvo em mover, salvar, ocultar, sync, import ou banco; voltar pra Interesse volta pro grupo original e registro que caiu em GERAL é restaurado do banco/histórico/modelo salvo ao sincronizar) e verificação das três listas (v0.57.40: "Verificar salvos" cobre Interesse + Em Contato + Gelada — contador soma as três, resumo quebra ativo/vendido/excluído por lista destacando gelado/em contato que virou vendido/excluído, selos sobem pro motor/Mini Helper e pedido do celular cobre as três; anúncio não muda de lista sozinho, só ganha selo) e status na casa (v0.57.41: Interesse é a casa única — contato 💬 e gelada 🧊 viram status do registro agrupado por modelo, com statusEm/denunciadoEm, migração automática das listas legadas, barra de filtro Todos/Interesse/💬/🧊/Vendidos/Excluídos com contadores, filtro aglomerado ordenado por statusEm com dias sem resposta, fila de denúncia na gelada, ações em lote com confirmação, pacote de sync com todos os registros da casa em anuncios_salvos + subconjuntos legados e merge por status mais novo) e anotação do celular (v0.57.42: compartilhar do Facebook no iPhone abre o garimpo na anotação do anúncio pelo Atalho; anotação salva no celular e anúncio criado lá como Interesse são baixados/mesclados do motor antes de cada sync, sem apagar status/grupo/observação) e clique sem delay (v0.57.43: ação nos cards grava só na lista local e responde na hora — card colapsa/sai, contadores atualizam; migração de status roda uma vez por sessão, reconciliação do banco unificado vira trabalho de fundo coalescido após inatividade curta ou ao sair de perto, com flush antes de exportar/sincronizar/verificar/coletar; nuvem espera ~50s sem interação ou sair da aba/janela, teto de 4 min, botão manual continua imediato; redesenho da lista e varredura da grade coalescidos em rajada).
+// @description  Janela flutuante, organização por Filtros, Listas e Item Aberto, com progresso estável no botão de atualização e dados do vendedor, avaliação de compra e banco unificado com coletor de vendidos por marca/modelo, busca de vendidos (availability=out of stock), fila automática de termos e verificação dos não identificados pela descrição do anúncio, ritmo leve anti-limitação, período de vendidos em 30 dias por padrão ocultação da seção de resultados distantes fora da área selecionada e passada de robustez (seletores com fallback em cadeia, isolamento por módulo e diagnóstico de saúde no painel) e correção do pisca-e-volta dos resultados distantes (estado persistente + CSS !important) feedback em área geral de notificações no topo do painel (barra tipo Android, histórico da sessão, progresso vira concluído), botões de ação do item aberto reconhecidos por aria-label/texto/fileira de ícones e cabeçalho distante em span/div como caminho normal e sincronização automática (☁️) dos salvos/ocultos/vendidos pro app da barra lateral via endpoint configurável (aceita colar só o token ou a URL completa com ?token=), com token guardado só no Tampermonkey (nunca no código nem na exportação) e painel reorganizado (v0.57.14: hierarquia cabeçalho → status → abas → conteúdo, diagnóstico e histórico fechados por padrão e fechando ao navegar, fonte única de feedback sem duplicar números) e painel de compra (v0.57.15: botão 📊 Compra ao lado do Banco abre painel colado ao Helper com busca de aparelho, card AnTuTu/tela/vendidos do Radar e calculadora ligada à avaliação existente, dados do endpoint do Radar com o token do sync e cache local de 24h) e veredito por aparelho (v0.57.16: salvar o veredito vinculado ao modelo, sem salvar o anúncio, com histórico consultável no painel de compra) e lista de defeitos reorganizada (v0.57.18: ordem tela, bateria, dock de carga, botões, gaveta do chip, câmeras, vidro/tampa, carcaça; serviço só R$60, sem a opção R$120; campo livre nomeável no fim dos defeitos) e calculadora única (v0.57.19: a avaliação duplicada saiu da aba Item Aberto, fica só no painel 📊 Compra; ao salvar Interesse com modelo definido na calculadora, o título gravado é o nome do modelo e o título original do anúncio fica em tituloOriginal/histórico) e histórico de vereditos legível (v0.57.20: filhos da coluna rolável do painel de compra não encolhem mais — a lista expandida de vereditos aparecia esmagada, só com o botão de limpar visível) e observação em tempo real (v0.57.21: Salvar na observação substitui o texto visível no Item Aberto e na anotação da grade na hora do clique, além de gravar) e histórico de vereditos estável (v0.57.22: o processador da grade não trata mais os links de referência dos vereditos salvos, dentro do painel de compra, como cards — era ele que colapsava os itens ~2s depois de abrir a lista; e o pré-preenchimento ao recarregar só usa modelo salvo/título/diálogo do anúncio aberto, descartando modelo velho sem correspondência em vez de abrir um aparelho padrão) e vereditos sem confirmação (v0.57.23: excluir veredito salvo e limpar o histórico do modelo apagam direto no clique, sem prompt OK/Cancelar, com feedback na barra de notificações) e motor fase 2 (v0.57.24: vereditos e bases de revenda sobem pro banco Neon e sincronizam — salvar/excluir/limpar/base enviam com o mesmo token do sync, abrir o painel busca e funde por id/data, exclusão vira tombstone e limpar grava marca temporal pra nada ressuscitar; offline continua local com fila pra próxima abertura) e QR do token (v0.57.25: menu do Tampermonkey mostra QR local do token de sincronização pra ler com a câmera do iPhone e colar no garimpo/outro navegador, sem cavar o armazenamento do Tampermonkey; fecha sozinho em 60s e o token em texto não aparece na tela) e rolagem da lista (v0.57.26: filhos da coluna rolável do painel principal não encolhem mais — mesma correção da v0.57.20 no painel de compra, que faltava no #janela-conteudo —, rolagem contida no painel sem vazar pra página do Facebook, grupos abertos e posição de rolagem preservados entre redesenhos da lista, que antes fechavam o grupo, colapsavam a altura e jogavam a rolagem de volta) e verificação de salvos no motor (v0.57.27: a leitura pelo celular não se provou — casca vazia no www e mbasic sem sessão —, então quem verifica é o PC: "Verificar salvos" em Listas → Interesse roda em 3 trilhas desencontradas com botão Parar, para tudo em checkpoint/limitação, e empurra ativo/vendido/excluído/não confirmado pro motor com origem pc pros selos do Mini Helper; pedido feito no celular aparece como notificação e destaque no botão, sem varredura automática) e limpeza de miniaturas (v0.57.28: botão em Listas limpa só o cache local de miniaturas de vendidos/excluídos/ocultos e esses grupos não voltam a cachear; anúncio, observação, estado e histórico ficam; nenhuma imagem vai pra servidor/banco) e miniatura some do card (v0.57.29: limpar também marca localmente vendidos/excluídos/ocultos pra foto não renderizar nem pela URL do Facebook — antes o card caía pra URL gravada e a foto continuava visível; ativos de Interesse mantêm foto) e miniaturas prontinhas na sincronização (v0.57.30: toda sincronização mantém as miniaturas sozinha — Interesse ativo ganha a que falta e atualiza a que mudou de foto, sem rebaixar a que não mudou; oculto, vendido e excluído perdem cache e foto do card automaticamente, sem ressuscitar; busca de imagem faltante em ritmo leve, uma por vez; aviso só quando algo mudou; nenhuma imagem vai pra servidor/banco) e foto de salvo antigo (v0.57.31: salvo de Interesse com URL de foto gravada mas morta no CDN — típico de anúncio salvo em versão antiga — agora cai pra busca do og:image na página do anúncio na mesma rodada, em vez de ficar sem imagem pra sempre; falha de um não bloqueia os outros, teto por rodada continua na próxima e o resumo avisa quantos ficaram sem imagem recuperável) e lista gelada (v0.57.32: grupo 🧊 GELADA nas Listas, abaixo de vendidos/excluídos, pra anúncio que não responde ou foi denunciado — botão 🧊 no card da grade, nas listas e no Item Aberto move pra gelada direto, sem prompt, com motivo/data no histórico; gelado some da grade como oculto, perde miniatura como vendido/excluído/oculto, sincroniza pro motor/Mini Helper no mesmo pacote e volta pra Interesse/Ocultos pelos botões do card) e gelada que não desfaz (v0.57.33: redesenho da lista destruía o campo de observação focado, o evento change disparava salvarNota com o texto velho e o anúncio gelado voltava pra Interesse segundos depois da sincronização — agora salvar/ocultar automático nunca descongela; só Salvar Interesse, Salvar na observação e Ocultar explícitos tiram da gelada, e pacote/servidor tratam gelado como vencedor sobre Interesse/Ocultos; e redesenho na hora: gelar/descongelar redesenha a lista sem atualizar a página — grupo GELADA nasce aberto, contadores Interesse/Ocultos atualizam junto e o card sai da lista atual, mantendo rolagem e grupos abertos) e lista em contato (v0.57.34: grupo 💬 EM CONTATO verde WhatsApp nas Listas, entre excluídos e gelada, pra separar quem ele está esperando resposta — botão 💬 no card da grade, nas listas e no Item Aberto move direto sem prompt, com data/motivo no histórico; diferente da gelada, em contato é espera ativa: continua visível na grade com selo/borda verde e miniatura normal; volta pra Interesse/Ocultos ou vai pra gelada pelos botões do card, sincroniza pro motor/Mini Helper no mesmo pacote) e mover sem expandir + observação que salva (v0.57.35: mover pra gelada/em contato ou voltar não expande mais o grupo destino nem rola a lista — só feedback mínimo, notificação na barra, contador do grupo e card saindo da lista atual, grupo destino continua fechado salvo se já estava aberto manualmente, revertendo o grupo-nasce-aberto da v0.57.33/34; e Salvar na observação da calculadora tem o mesmo efeito completo de Salvar Interesse — anúncio não salvo, oculto, gelado ou em contato entra/volta pra Interesse com título do modelo, observação do veredito, sincronização e contadores/listas redesenhados na hora sem expandir grupo) e uma lista só (v0.57.36: anúncio existe em UMA lista apenas — Interesse, Ocultos, Em Contato ou Gelada; entrar numa sai de todas as outras, duplicata pré-existente é limpa na abertura mantendo o movimento mais novo, chave canônica pelo id do anúncio junta variantes de URL, e pacote/servidor/Mini Helper devolvem um registro só) e mover que fica (v0.57.37: mover pra em contato/gelada registrava no histórico mas o card continuava em Interesse — guardas e deletes por URL exata deixavam variante do mesmo anúncio escapar e anotação automática recriava a nota com carimbo novo vencendo a deduplicação; agora toda entrada de mover/salvar/ocultar normaliza a chave pelo id canônico nas quatro listas, refresh automático não renova o carimbo do movimento e gelada/em contato vencem interesse/ocultos em qualquer duplicata) e observação que não apaga (v0.57.38: clicar no card da conversa/mover pra em contato ou gelada com campo vazio gravava observação vazia por cima da existente — agora observação vazia nunca vence preenchida em clique, mover, sync, import ou servidor; só edição explícita dele ou Salvar na observação da calculadora muda o texto, entre preenchidas vence a explícita mais nova, e observação vazia na lista é restaurada da cópia do banco unificado ao sincronizar/abrir) e grupo que não se perde (v0.57.39: mover pra em contato/gelada a partir da página do anúncio gravava query "geral" por cima do grupo de pesquisa salvo e o anúncio caía no grupo GERAL ao voltar pra Interesse — agora query "geral"/vazia nunca sobrescreve grupo salvo em mover, salvar, ocultar, sync, import ou banco; voltar pra Interesse volta pro grupo original e registro que caiu em GERAL é restaurado do banco/histórico/modelo salvo ao sincronizar) e verificação das três listas (v0.57.40: "Verificar salvos" cobre Interesse + Em Contato + Gelada — contador soma as três, resumo quebra ativo/vendido/excluído por lista destacando gelado/em contato que virou vendido/excluído, selos sobem pro motor/Mini Helper e pedido do celular cobre as três; anúncio não muda de lista sozinho, só ganha selo) e status na casa (v0.57.41: Interesse é a casa única — contato 💬 e gelada 🧊 viram status do registro agrupado por modelo, com statusEm/denunciadoEm, migração automática das listas legadas, barra de filtro Todos/Interesse/💬/🧊/Vendidos/Excluídos com contadores, filtro aglomerado ordenado por statusEm com dias sem resposta, fila de denúncia na gelada, ações em lote com confirmação, pacote de sync com todos os registros da casa em anuncios_salvos + subconjuntos legados e merge por status mais novo) e anotação do celular (v0.57.42: compartilhar do Facebook no iPhone abre o garimpo na anotação do anúncio pelo Atalho; anotação salva no celular e anúncio criado lá como Interesse são baixados/mesclados do motor antes de cada sync, sem apagar status/grupo/observação) e clique sem delay (v0.57.43: ação nos cards grava só na lista local e responde na hora — card colapsa/sai, contadores atualizam; migração de status roda uma vez por sessão, reconciliação do banco unificado vira trabalho de fundo coalescido após inatividade curta ou ao sair de perto, com flush antes de exportar/sincronizar/verificar/coletar; nuvem espera ~50s sem interação ou sair da aba/janela, teto de 4 min, botão manual continua imediato; redesenho da lista e varredura da grade coalescidos em rajada) e calculadora alinhada ao space (v0.57.44: valores pré-determinados por modelo ficam salvos e pré-carregam — base e custo de peça editados persistem local e no Neon, tabela de peças acompanha os preços dele por aparelho; tela padrão é a primeira linha dele, não a mais barata da CS CELL, que só entra como sugestão rotulada quando o modelo ainda não tem valor dele e sugestão não editada nunca grava como padrão — iPhone 11 base R$700 tela R$80, XR base R$500 tela R$90 bateria R$70 vidro/tampa R$20; fichas de peças sincronizam com a tabela calculadora_pecas do Neon via /api/vereditos?recurso=pecas, mais recente vence, baixar/mesclar ao abrir e enviar ao salvar; histórico de vereditos em lista um defeito por linha com valor alinhado, total de descontos e vale até em destaque; editar avaliação salva pelo card do histórico — defeitos, base, observação e link — mantendo o mesmo id e sincronizando a edição pro Neon, com campo de observação também ao salvar avaliação nova).
 // @run-at       document-end
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -6540,9 +6540,13 @@
         return resultado;
     }
 
-    // Só o que o Pedro já deu: XR base R$500, tela R$70, bateria R$90.
+    // Padrões que o Pedro já deu (25/12/2026, Calculadora de Compra):
+    // tela é a PRIMEIRA LINHA dele, nunca a mais barata da CS CELL.
+    // iPhone 11 base R$700 tela R$80 (não R$50/55); XR base R$500,
+    // tela R$90, bateria R$70, vidro/tampa R$20.
     const PADRAO_AVALIACAO = {
-        'iPhone XR': { base: 500, custos: { tela: 70, bateria: 90 } }
+        'iPhone XR': { base: 500, custos: { tela: 90, bateria: 70, vidroTampa: 20 } },
+        'iPhone 11': { base: 700, custos: { tela: 80, bateria: 70 } }
     };
 
     function detectarModeloAvaliacao(titulo) {
@@ -6587,6 +6591,7 @@
         return {
             base: (salvo.base !== undefined && salvo.base !== null && salvo.base !== '') ? salvo.base : (padrao.base !== undefined ? padrao.base : ''),
             baseAtualizadoEm: salvo.baseAtualizadoEm || '',
+            atualizadoEm: salvo.atualizadoEm || salvo.baseAtualizadoEm || '',
             custos,
             nomes: Object.assign({}, salvo.nomes || {})
         };
@@ -6642,12 +6647,14 @@
         return { base: baseNum, alertas, descontos, totalDesconto, teto: baseNum === null ? null : baseNum - totalDesconto };
     }
 
-    function textoVereditoAvaliacao(modelo, c) {
+    function textoVereditoAvaliacao(modelo, c, observacao) {
         const nomeModelo = modelo || 'Aparelho';
+        const obs = String(observacao || '').trim();
         if (c.alertas.length > 0) {
-            return `${nomeModelo}: DESCARTAR — ${c.alertas.map(d => d.rotulo.toLowerCase()).join(' + ')}`;
+            return `${nomeModelo}: DESCARTAR — ${c.alertas.map(d => d.rotulo.toLowerCase()).join(' + ')}` +
+                (obs ? `\n${obs}` : '');
         }
-        if (c.teto === null) return `${nomeModelo}: sem base de revenda definida`;
+        if (c.teto === null) return `${nomeModelo}: sem base de revenda definida` + (obs ? `\n${obs}` : '');
         // Formato do Pedro (22/12/2026): a grade de cards só mostra o
         // começo da 1ª linha, então ela carrega defeito + base + vale;
         // o detalhamento desce uma linha por desconto.
@@ -6665,6 +6672,7 @@
             : '';
         const linhas = [`${cabeca}base ${reaisAvaliacao(c.base)} vale ${reaisAvaliacao(Math.max(c.teto, 0))} se resto ok`]
             .concat(c.descontos.map(d => `${rotuloCurto(d)} ${reaisAvaliacao(d.custo)}`));
+        if (obs) linhas.push(obs);
         return linhas.join('\n');
     }
 
@@ -6822,6 +6830,12 @@
         calculoAtual: null,
         resultados: [],
         indiceAtivo: -1,
+        observacao: '',           // observação da avaliação (v0.57.44)
+        editandoVereditoId: '',   // id em edição no histórico (v0.57.44)
+        anuncioUrlEditando: '',   // link do anúncio em edição
+        telaSugeridaCS: null,     // sugestão CS rotulada, nunca padrão
+        baseSugerida: false,      // base veio da mediana (sugestão)
+        camposEditados: new Set(), // base/custos/nomes editados por ele
         historicoAberto: false,   // histórico de vereditos do modelo (v0.57.16)
         historicoModelo: '',      // modelo a que o estado acima se refere
         buscaManual: false,       // ele digitou/selecionou: detecção não sobrescreve
@@ -6869,14 +6883,26 @@
         // Base: a que o Pedro já definiu pra esse modelo manda; sem ela,
         // a sugerida é a mediana; sem mediana, campo vazio pra digitar.
         const cfgModelo = configModeloAvaliacao(nomeAparelhoCompra(ap));
-        COMPRA.base = (cfgModelo.base !== '' && cfgModelo.base !== null && cfgModelo.base !== undefined)
-            ? cfgModelo.base
+        const temBaseDele = cfgModelo.base !== '' && cfgModelo.base !== null && cfgModelo.base !== undefined;
+        COMPRA.base = temBaseDele ? cfgModelo.base
             : ((ap.mediana === null || ap.mediana === undefined) ? '' : ap.mediana);
+        COMPRA.baseSugerida = !temBaseDele && COMPRA.base !== '';
         COMPRA.custos = custosIniciaisCompra(nomeAparelhoCompra(ap));
         COMPRA.nomes = nomesIniciaisCompra(nomeAparelhoCompra(ap));
-        // Tela pré-preenchida com o custo CS quando houver.
-        if (ap.tela && ap.tela.preco !== null && ap.tela.preco !== undefined) {
+        COMPRA.observacao = '';
+        COMPRA.editandoVereditoId = '';
+        COMPRA.anuncioUrlEditando = '';
+        COMPRA.camposEditados = new Set();
+        // Tela: o valor DELE (salvo/padrão primeira linha) manda. A mais
+        // barata da CS CELL só entra como sugestão rotulada quando o
+        // modelo ainda não tem valor dele — e sugestão não editada
+        // nunca é gravada como padrão (v0.57.44).
+        COMPRA.telaSugeridaCS = null;
+        const temTelaDele = cfgModelo.custos && cfgModelo.custos.tela !== undefined &&
+            cfgModelo.custos.tela !== null && cfgModelo.custos.tela !== '';
+        if (!temTelaDele && ap.tela && ap.tela.preco !== null && ap.tela.preco !== undefined) {
             COMPRA.custos.tela = ap.tela.preco;
+            COMPRA.telaSugeridaCS = ap.tela.preco;
         }
         const inputBusca = document.getElementById('compra-busca');
         if (inputBusca && inputBusca.value !== COMPRA.buscaTexto) inputBusca.value = COMPRA.buscaTexto;
@@ -6890,6 +6916,12 @@
         COMPRA.base = '';
         COMPRA.custos = custosIniciaisCompra('');
         COMPRA.nomes = {};
+        COMPRA.observacao = '';
+        COMPRA.editandoVereditoId = '';
+        COMPRA.anuncioUrlEditando = '';
+        COMPRA.telaSugeridaCS = null;
+        COMPRA.baseSugerida = false;
+        COMPRA.camposEditados = new Set();
     }
 
     // Dois nomes de modelo correspondem? (igual normalizado, ou um é
@@ -7300,7 +7332,7 @@
             telaHtml = '<span style="color: #8a8d91; font-weight: normal;">sem dado na lista CS</span>';
         } else {
             const detalhes = [ap.tela.tipo, ap.tela.descricao].filter(Boolean).join(' · ');
-            telaHtml = `${esc(reaisAvaliacao(ap.tela.preco))}${detalhes ? ` <span style="color: #b0b3b8; font-weight: normal; font-size: 11px;">${esc(detalhes)}</span>` : ''}`;
+            telaHtml = `${esc(reaisAvaliacao(ap.tela.preco))} <span style="color: #8a8d91; font-weight: normal; font-size: 10px;">CS mais barata (sugestão)</span>` + `${detalhes ? ` <span style="color: #b0b3b8; font-weight: normal; font-size: 11px;">${esc(detalhes)}</span>` : ''}`;
         }
         let vendidosHtml;
         const temQtd = ap.vendidos30d !== null && ap.vendidos30d !== undefined;
@@ -7339,27 +7371,48 @@
         salvarEstadoAvaliacaoItem(COMPRA.urlItem, { modelo, marcados: Array.from(COMPRA.marcados) });
     }
 
+    // Persiste SÓ o que o Pedro editou (v0.57.44): sugestão CS/mediana
+    // não editada nunca vira padrão do modelo. Valor editado fica salvo
+    // por modelo, pré-carrega na próxima avaliação e sobe pro Neon
+    // (base + ficha de peças) com debounce.
     function persistirConfigCompra() {
         const modelo = modeloConfigCompra();
-        if (!modelo) return;
+        if (!modelo || !COMPRA.camposEditados.size) return;
         const cfg = configModeloAvaliacao(modelo);
-        const baseAnterior = cfg.base;
-        cfg.base = COMPRA.base === '' ? '' : numeroAvaliacao(COMPRA.base);
-        const baseMudou = String(baseAnterior ?? '') !== String(cfg.base ?? '');
-        if (baseMudou) cfg.baseAtualizadoEm = new Date().toISOString();
+        let mudou = false;
+        if (COMPRA.camposEditados.has('base')) {
+            const novaBase = COMPRA.base === '' ? '' : numeroAvaliacao(COMPRA.base);
+            if (String(cfg.base ?? '') !== String(novaBase ?? '')) {
+                cfg.base = novaBase;
+                cfg.baseAtualizadoEm = new Date().toISOString();
+                COMPRA.baseSugerida = false;
+                mudou = true;
+            }
+        }
         cfg.custos = Object.assign({}, cfg.custos || {});
-        Object.entries(COMPRA.custos).forEach(([id, valor]) => {
-            if (valor === '' || valor === null || valor === undefined) delete cfg.custos[id];
-            else cfg.custos[id] = numeroAvaliacao(valor);
-        });
         cfg.nomes = Object.assign({}, cfg.nomes || {});
-        Object.entries(COMPRA.nomes || {}).forEach(([id, nome]) => {
-            if (String(nome || '').trim()) cfg.nomes[id] = String(nome).trim();
-            else delete cfg.nomes[id];
+        COMPRA.camposEditados.forEach(campo => {
+            if (campo === 'base') return;
+            if (campo.startsWith('nome:')) {
+                const id = campo.slice(5);
+                const nome = String((COMPRA.nomes || {})[id] || '').trim();
+                if (nome) { if (cfg.nomes[id] !== nome) { cfg.nomes[id] = nome; mudou = true; } }
+                else if (cfg.nomes[id] !== undefined) { delete cfg.nomes[id]; mudou = true; }
+                return;
+            }
+            const valor = COMPRA.custos[campo];
+            if (valor === '' || valor === null || valor === undefined) {
+                if (cfg.custos[campo] !== undefined) { delete cfg.custos[campo]; mudou = true; }
+            } else {
+                const n = numeroAvaliacao(valor);
+                if (cfg.custos[campo] !== n) { cfg.custos[campo] = n; mudou = true; }
+                if (campo === 'tela') COMPRA.telaSugeridaCS = null;
+            }
         });
+        if (!mudou) return;
+        cfg.atualizadoEm = new Date().toISOString();
         salvarConfigModeloAvaliacao(modelo, cfg);
-        // Base nova sobe pro banco (debounce: digitar não vira rajada).
-        if (baseMudou) { try { agendarSyncMotor('base', 2500); } catch (e) { /* acessório */ } }
+        try { agendarSyncMotor('ficha', 2500); } catch (e) { /* acessório */ }
     }
 
     function renderizarCalcCompra() {
@@ -7398,8 +7451,12 @@
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 3px;">${linhas}</div>
                 <div id="compra-resultado" style="background: #1c1e21; border: 1px solid #3e4042; border-radius: 4px; padding: 6px; font-size: 11px; line-height: 1.5;"></div>
+                ${COMPRA.telaSugeridaCS !== null && COMPRA.telaSugeridaCS !== undefined ? '<div style="font-size: 10px; color: #8a8d91;">Tela com a CS mais barata como sugestão — edita pro teu valor de primeira linha que ele fica salvo no modelo.</div>' : ''}
+                <textarea id="compra-observacao" rows="2" placeholder="Observação (ex.: vendedor confirmou Face ID com problema, bateria 97%)" style="width: 100%; background: #1c1e21; border: 1px solid #3e4042; border-radius: 6px; color: #fff; font-size: 11px; padding: 6px; outline: none; box-sizing: border-box; resize: vertical;">${esc(COMPRA.observacao || '')}</textarea>
+                ${COMPRA.editandoVereditoId ? `<input type="text" id="compra-anuncio-url" value="${esc(COMPRA.anuncioUrlEditando || '')}" placeholder="Link do anúncio" style="width: 100%; background: #1c1e21; border: 1px solid #3e4042; border-radius: 6px; color: #fff; font-size: 11px; padding: 6px; outline: none; box-sizing: border-box;">
+                <button id="compra-cancelar-edicao" style="width: 100%; background: none; color: #b0b3b8; border: 1px solid #3e4042; padding: 6px; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 11px;">Cancelar edição</button>` : ''}
                 <button id="compra-salvar-obs" style="width: 100%; background: #7c3aed; color: #fff; border: none; padding: 7px; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 11px;">Salvar na observação</button>
-                <button id="compra-salvar-veredito" title="Salva este veredito na tua base por aparelho, sem salvar o anúncio em Interesse" style="width: 100%; background: #3a3b3c; color: #e4e6eb; border: 1px solid #7c3aed; padding: 7px; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 11px;">Salvar veredito do aparelho</button>
+                <button id="compra-salvar-veredito" title="Salva este veredito na tua base por aparelho, sem salvar o anúncio em Interesse" style="width: 100%; background: #3a3b3c; color: #e4e6eb; border: 1px solid #7c3aed; padding: 7px; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 11px;">${COMPRA.editandoVereditoId ? 'Salvar edição do veredito' : 'Salvar veredito do aparelho'}</button>
                 <div id="compra-salvar-dica" style="font-size: 10px; color: #8a8d91; line-height: 1.4;"></div>
             </div>`;
 
@@ -7409,20 +7466,23 @@
         const inputBase = calc.querySelector('#compra-base');
         inputBase.addEventListener('input', () => {
             COMPRA.base = inputBase.value === '' ? '' : numeroAvaliacao(inputBase.value);
-            if (COMPRA.selecionado) persistirConfigCompra();
+            COMPRA.camposEditados.add('base');
+            persistirConfigCompra();
             atualizarResultadoCompra();
         });
         calc.querySelectorAll('.compra-custo').forEach(inp => {
             inp.addEventListener('input', () => {
                 COMPRA.custos[inp.dataset.defeito] = inp.value === '' ? '' : numeroAvaliacao(inp.value);
-                if (COMPRA.selecionado) persistirConfigCompra();
+                COMPRA.camposEditados.add(inp.dataset.defeito);
+                persistirConfigCompra();
                 atualizarResultadoCompra();
             });
         });
         calc.querySelectorAll('.compra-nome').forEach(inp => {
             inp.addEventListener('input', () => {
                 COMPRA.nomes[inp.dataset.defeito] = inp.value;
-                if (COMPRA.selecionado) persistirConfigCompra();
+                COMPRA.camposEditados.add('nome:' + inp.dataset.defeito);
+                persistirConfigCompra();
                 atualizarResultadoCompra();
             });
         });
@@ -7439,6 +7499,17 @@
             executarModulo('painelCompra', 'painel de compra', salvarNaObservacaoCompra));
         calc.querySelector('#compra-salvar-veredito').addEventListener('click', () =>
             executarModulo('painelCompra', 'painel de compra', salvarVereditoAparelho));
+        const inputObs = calc.querySelector('#compra-observacao');
+        if (inputObs) inputObs.addEventListener('input', () => { COMPRA.observacao = inputObs.value; });
+        const inputUrl = calc.querySelector('#compra-anuncio-url');
+        if (inputUrl) inputUrl.addEventListener('input', () => { COMPRA.anuncioUrlEditando = inputUrl.value; });
+        const btnCancelar = calc.querySelector('#compra-cancelar-edicao');
+        if (btnCancelar) btnCancelar.addEventListener('click', () => {
+            COMPRA.editandoVereditoId = '';
+            COMPRA.anuncioUrlEditando = '';
+            COMPRA.observacao = '';
+            renderizarPainelCompra();
+        });
         atualizarResultadoCompra();
     }
 
@@ -7450,7 +7521,7 @@
             AVALIACAO_ATUAL = {
                 url: COMPRA.urlItem,
                 texto: (c.alertas.length > 0 || c.teto !== null)
-                    ? textoVereditoAvaliacao(modeloConfigCompra(), c) : ''
+                    ? textoVereditoAvaliacao(modeloConfigCompra(), c, COMPRA.observacao) : ''
             };
         }
         const btnVeredito = document.getElementById('compra-salvar-veredito');
@@ -7486,8 +7557,11 @@
             caixa.innerHTML = '<span style="color: #b0b3b8;">Sem base de revenda: digita a base (ou seleciona um aparelho com mediana) pra conta começar.</span>';
             return;
         }
-        const linhasConta = [`<div>Base revenda: <b>${reaisAvaliacao(c.base)}</b></div>`]
-            .concat(c.descontos.map(d => `<div style="color: #b0b3b8;">− ${esc(d.rotulo)}: ${reaisAvaliacao(d.custo)}</div>`));
+        const linhaConta = (rotulo, valor, cor) =>
+            `<div style="display: flex; justify-content: space-between; gap: 8px; color: ${cor || '#e4e6eb'};"><span>${esc(rotulo)}</span><b>${esc(valor)}</b></div>`;
+        const linhasConta = [linhaConta('Base de revenda', reaisAvaliacao(c.base))]
+            .concat(c.descontos.map(d => linhaConta('✕ ' + d.rotulo, '−' + reaisAvaliacao(d.custo), '#b0b3b8')))
+            .concat([linhaConta('Total de descontos', '−' + reaisAvaliacao(c.totalDesconto), '#b0b3b8')]);
         const corTeto = c.teto > 0 ? '#31a24c' : '#ff6b6b';
         const textoTeto = c.teto > 0
             ? `Vale até <b>${reaisAvaliacao(c.teto)}</b>`
@@ -7540,7 +7614,7 @@
             notificar('📊 Define a base de revenda antes de salvar o veredito.', 'info');
             return;
         }
-        const texto = textoVereditoAvaliacao(modeloConfigCompra(), c);
+        const texto = textoVereditoAvaliacao(modeloConfigCompra(), c, COMPRA.observacao);
         const notas = obterNotas();
         const ocultos = obterOcultos();
         const existente = notas[url] || ocultos[url] || null;
@@ -7627,6 +7701,10 @@
     }
 
     function referenciaAnuncioCompra() {
+        if (COMPRA.editandoVereditoId) {
+            const urlEditada = String(COMPRA.anuncioUrlEditando || '').trim();
+            return urlEditada ? { titulo: '', preco: '', url: urlEditada } : null;
+        }
         const url = extrairUrlAberto() || COMPRA.urlItem;
         if (!url) return null;
         const notas = obterNotas();
@@ -7654,22 +7732,12 @@
             notificar('📊 Define a base de revenda antes de salvar o veredito do aparelho.', 'info');
             return;
         }
+        persistirConfigCompra();
         const custoDe = (ids) => {
             const d = c.descontos.find(x => ids.includes(x.id));
             return d ? d.custo : null;
         };
-        const registro = {
-            id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
-            salvoEm: new Date().toISOString(),
-            base: c.base,
-            defeitos: c.descontos.map(d => ({ id: d.id, rotulo: d.rotulo, custo: d.custo })),
-            alertas: c.alertas.map(d => ({ id: d.id, rotulo: d.rotulo })),
-            combustivel: custoDe(['combustivel']),
-            servico: custoDe(['maoObra']),
-            vale: c.alertas.length > 0 ? null : c.teto,
-            texto: textoVereditoAvaliacao(modelo, c),
-            anuncio: referenciaAnuncioCompra()
-        };
+        const observacao = String(COMPRA.observacao || '').trim();
         const todos = obterVereditosAparelho();
         const chave = chaveModeloVeredito(modelo);
         if (!todos[chave]) {
@@ -7679,14 +7747,79 @@
                 registros: []
             };
         }
-        todos[chave].registros.push(registro);
+        const editandoId = COMPRA.editandoVereditoId;
+        const existente = editandoId
+            ? todos[chave].registros.find(r => r && r.id === editandoId) : null;
+        const registro = {
+            id: existente ? existente.id
+                : 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+            salvoEm: existente ? existente.salvoEm : new Date().toISOString(),
+            atualizadoEm: new Date().toISOString(),
+            base: c.base,
+            defeitos: c.descontos.map(d => ({ id: d.id, rotulo: d.rotulo, custo: d.custo })),
+            alertas: c.alertas.map(d => ({ id: d.id, rotulo: d.rotulo })),
+            combustivel: custoDe(['combustivel']),
+            servico: custoDe(['maoObra']),
+            vale: c.alertas.length > 0 ? null : c.teto,
+            observacao,
+            // Servidor não tem campo observação separado: vai embutida
+            // no texto (e no campo local observacao pra editar depois).
+            texto: textoVereditoAvaliacao(modelo, c, observacao),
+            anuncio: referenciaAnuncioCompra() || (existente ? existente.anuncio : null)
+        };
+        if (existente) {
+            // Edição mantém o mesmo id: upsert no Neon pelo mesmo id.
+            if (registro.anuncio && existente.anuncio) {
+                registro.anuncio = Object.assign({}, existente.anuncio, registro.anuncio,
+                    { titulo: registro.anuncio.titulo || existente.anuncio.titulo || '',
+                      preco: registro.anuncio.preco || existente.anuncio.preco || '' });
+            }
+            todos[chave].registros = todos[chave].registros.map(r =>
+                (r && r.id === existente.id) ? registro : r);
+        } else {
+            todos[chave].registros.push(registro);
+        }
         GM_setValue(CHAVE_VEREDITOS_APARELHO, todos);
-        try { agendarSyncMotor('salvar'); } catch (e) { /* acessório */ }
+        try { agendarSyncMotor(existente ? 'editar' : 'salvar'); } catch (e) { /* acessório */ }
+        COMPRA.editandoVereditoId = '';
+        COMPRA.anuncioUrlEditando = '';
+        COMPRA.observacao = '';
         COMPRA.historicoModelo = modelo;
-        renderizarHistoricoCompra();
+        COMPRA.historicoAberto = true;
+        renderizarPainelCompra();
         notificar(c.alertas.length > 0
-            ? `Veredito do aparelho salvo: ${modelo} DESCARTAR`
-            : `Veredito do aparelho salvo: ${modelo} vale até ${reaisAvaliacao(Math.max(c.teto, 0))}`, 'sucesso');
+            ? `Veredito ${existente ? 'editado' : 'do aparelho salvo'}: ${modelo} DESCARTAR`
+            : `Veredito ${existente ? 'editado' : 'do aparelho salvo'}: ${modelo} vale até ${reaisAvaliacao(Math.max(c.teto, 0))}`, 'sucesso');
+    }
+
+    // Editar avaliação salva (v0.57.44): carrega o registro na
+    // calculadora (defeitos, base, observação, link) e o salvar grava
+    // por cima mantendo o mesmo id.
+    function editarVereditoAparelho(modelo, id) {
+        const registro = registrosVereditoModelo(modelo).find(r => r && r.id === id);
+        if (!registro) return;
+        COMPRA.base = (registro.base === null || registro.base === undefined) ? '' : registro.base;
+        COMPRA.baseSugerida = false;
+        COMPRA.custos = custosIniciaisCompra(modelo);
+        (registro.defeitos || []).forEach(d => {
+            if (d && d.id) COMPRA.custos[d.id] = d.custo;
+        });
+        COMPRA.nomes = nomesIniciaisCompra(modelo);
+        (registro.defeitos || []).forEach(d => {
+            if (d && d.id === 'livre' && d.rotulo) COMPRA.nomes.livre = d.rotulo;
+        });
+        COMPRA.marcados = migrarMarcadosAvaliacao(
+            (registro.defeitos || []).map(d => d && d.id)
+                .concat((registro.alertas || []).map(d => d && d.id)));
+        COMPRA.observacao = registro.observacao || '';
+        COMPRA.editandoVereditoId = registro.id;
+        COMPRA.anuncioUrlEditando = (registro.anuncio && registro.anuncio.url) || '';
+        COMPRA.telaSugeridaCS = null;
+        COMPRA.camposEditados = new Set();
+        COMPRA.historicoModelo = modelo;
+        COMPRA.historicoAberto = true;
+        renderizarPainelCompra();
+        notificar(`✏️ Editando veredito de ${modelo} — ajusta e salva a edição.`, 'info');
     }
 
     function excluirVereditoAparelho(modelo, id) {
@@ -7818,6 +7951,94 @@
         });
         return lista;
     }
+    // Fichas de peças por modelo (v0.57.44): base + custo de cada peça
+    // nomeada, na tabela calculadora_pecas do Neon. Só sobe modelo com
+    // valor dele (config salva ou padrão); carimbo antigo/epoch não
+    // sobrescreve ficha mais nova no servidor (mais recente vence).
+    function coletarFichasLocaisMotor() {
+        const cfg = obterConfigAvaliacao();
+        const lista = [];
+        const vistos = new Set();
+        const montar = (modelo, c, marca) => {
+            const pecas = {};
+            Object.entries((c && c.custos) || {}).forEach(([id, valor]) => {
+                if (id === 'vidroTraseiro') id = 'vidroTampa';
+                if (valor === '' || valor === null || valor === undefined) return;
+                const n = numeroAvaliacao(valor);
+                if (n === null) return;
+                const nomeLivre = id === 'livre' && c.nomes && String(c.nomes.livre || '').trim();
+                pecas[id] = nomeLivre ? { custo: n, rotulo: String(c.nomes.livre).trim() } : n;
+            });
+            const temBase = c && c.base !== undefined && c.base !== null && c.base !== '';
+            if (!temBase && !Object.keys(pecas).length) return;
+            vistos.add(chaveModeloVeredito(modelo));
+            lista.push({
+                modelo, marca: marca || '',
+                base: temBase ? numeroAvaliacao(c.base) : null,
+                pecas,
+                atualizadoEm: (c && (c.atualizadoEm || c.baseAtualizadoEm)) ||
+                    '1970-01-01T00:00:00.000Z'
+            });
+        };
+        Object.entries(cfg).forEach(([modelo, c]) => {
+            if (c && typeof c === 'object') montar(modelo, c, c.marca || '');
+        });
+        Object.entries(PADRAO_AVALIACAO).forEach(([modelo, padrao]) => {
+            if (!vistos.has(chaveModeloVeredito(modelo))) montar(modelo, padrao, 'Apple');
+        });
+        return lista;
+    }
+    // Funde fichas do banco na config local: mais recente vence por
+    // modelo. Ficha adotada pré-carrega na calculadora se for o modelo
+    // em tela (sem apagar edição em andamento dele).
+    function fundirFichasMotor(fichas) {
+        if (!Array.isArray(fichas) || !fichas.length) return 0;
+        const cfg = obterConfigAvaliacao();
+        let mudancas = 0;
+        fichas.forEach(f => {
+            if (!f || !f.modelo) return;
+            const chave = chaveModeloVeredito(f.modelo);
+            const chaveLocal = Object.keys(cfg).find(k => chaveModeloVeredito(k) === chave) || f.modelo;
+            const local = cfg[chaveLocal] || {};
+            const carimboLocal = local.atualizadoEm || local.baseAtualizadoEm ||
+                '1970-01-01T00:00:00.000Z';
+            if (String(f.atualizadoEm || '') <= carimboLocal) return;
+            const custos = {};
+            const nomes = Object.assign({}, local.nomes || {});
+            Object.entries(f.pecas || {}).forEach(([id, valor]) => {
+                if (valor && typeof valor === 'object') {
+                    const n = numeroAvaliacao(valor.custo);
+                    if (n !== null) custos[id] = n;
+                    if (valor.rotulo) nomes[id] = String(valor.rotulo);
+                } else {
+                    const n = numeroAvaliacao(valor);
+                    if (n !== null) custos[id] = n;
+                }
+            });
+            cfg[chaveLocal] = Object.assign({}, local, {
+                base: (f.base === null || f.base === undefined) ? (local.base ?? '') : f.base,
+                baseAtualizadoEm: f.atualizadoEm,
+                atualizadoEm: f.atualizadoEm,
+                custos: Object.assign({}, local.custos || {}, custos),
+                nomes
+            });
+            mudancas++;
+            if (chaveModeloVeredito(modeloConfigCompra()) === chave &&
+                !COMPRA.camposEditados.size && !COMPRA.editandoVereditoId) {
+                const cfgModelo = configModeloAvaliacao(chaveLocal);
+                COMPRA.base = cfgModelo.base;
+                COMPRA.baseSugerida = false;
+                COMPRA.custos = custosIniciaisCompra(chaveLocal);
+                COMPRA.nomes = nomesIniciaisCompra(chaveLocal);
+                COMPRA.telaSugeridaCS = null;
+            }
+        });
+        if (mudancas) {
+            GM_setValue(CHAVE_AVALIACAO_CONFIG, cfg);
+            renderizarPainelCompra();
+        }
+        return mudancas;
+    }
     // Funde o estado do banco no local. Retorna quantas mudanças fez.
     function fundirEstadoMotor(estado) {
         if (!estado || typeof estado !== 'object') return 0;
@@ -7843,11 +8064,28 @@
             const chave = chaveModeloVeredito(v.modelo);
             if (limpos[chave] && String(v.salvoEm || '') <= limpos[chave]) return;
             if (!todos[chave]) todos[chave] = { modelo: v.modelo, marca: v.marca || '', registros: [] };
-            if (!todos[chave].registros.some(r => r && r.id === v.id)) {
-                const registro = Object.assign({}, v);
-                delete registro.modelo; delete registro.marca; delete registro.descartar;
+            const registro = Object.assign({}, v);
+            delete registro.modelo; delete registro.marca; delete registro.descartar;
+            const indice = todos[chave].registros.findIndex(r => r && r.id === v.id);
+            if (indice < 0) {
                 todos[chave].registros.push(registro);
                 mudancas++;
+            } else {
+                // Edição feita em outro lugar (ex.: Calculadora de
+                // Compra) com carimbo mais novo substitui o mesmo id;
+                // observação embutida no texto é preservada se a local
+                // tinha campo próprio e a do banco não traz.
+                const local = todos[chave].registros[indice];
+                const carimboBanco = String(v.atualizadoEm || v.salvoEm || '');
+                const carimboLocal = String(local.atualizadoEm || local.salvoEm || '');
+                if (carimboBanco > carimboLocal) {
+                    if (!registro.observacao && local.observacao &&
+                        String(registro.texto || '').includes(local.observacao)) {
+                        registro.observacao = local.observacao;
+                    }
+                    todos[chave].registros[indice] = registro;
+                    mudancas++;
+                }
             }
         });
         GM_setValue(CHAVE_VEREDITOS_APARELHO, todos);
@@ -7911,14 +8149,19 @@
             const vereditos = coletarVereditosLocaisMotor();
             const bases = coletarBasesLocaisMotor();
             const envio = await requisicaoMotor('POST', '/api/vereditos', { vereditos, bases });
+            const fichas = coletarFichasLocaisMotor();
+            await requisicaoMotor('POST', '/api/vereditos?recurso=pecas', { fichas });
             const estado = await requisicaoMotor('GET', '/api/vereditos');
-            const mudancas = fundirEstadoMotor(estado);
+            const estadoPecas = await requisicaoMotor('GET', '/api/vereditos?recurso=pecas');
+            const mudancas = fundirEstadoMotor(estado) +
+                fundirFichasMotor(estadoPecas && estadoPecas.fichas);
             motorUltimoSyncEm = Date.now();
             salvarFilaMotor({ excluir: [], limpar: [], pendente: false, ultimoOkEm: Date.now() });
             const totalBanco = (estado.vereditos || []).length;
             const totalBases = (estado.bases || []).length;
+            const totalFichas = ((estadoPecas && estadoPecas.fichas) || []).length;
             if (primeira || mudancas > 0 || (envio && envio.gravados > 0 && motivo === 'abertura')) {
-                notificar(`☁️ Vereditos e bases sincronizados com o banco: ${totalBanco} veredito(s) · ${totalBases} base(s).`,
+                notificar(`☁️ Vereditos, bases e fichas de peças sincronizados com o banco: ${totalBanco} veredito(s) · ${totalBases} base(s) · ${totalFichas} ficha(s).`,
                     'sucesso', { chave: 'motor-vereditos' });
             }
         } catch (e) {
@@ -7965,20 +8208,38 @@
             ? 'DESCARTAR'
             : `vale até ${reaisAvaliacao(Math.max(ultimo.vale || 0, 0))}`;
         const aberto = COMPRA.historicoAberto;
+        const linhaHist = (rotulo, valor, cor, negrito) =>
+            `<div style="display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; border-bottom: 1px solid #2c2d2e; color: ${cor || '#e4e6eb'}; font-size: 11px;"><span>${esc(rotulo)}</span><span style="text-align: right; ${negrito ? 'font-weight: bold;' : ''}">${esc(valor)}</span></div>`;
         const itens = !aberto ? '' : registros.map(r => {
-            const titulo = (r.alertas && r.alertas.length)
-                ? '<span style="color: #ff6b6b; font-weight: bold;">DESCARTAR</span>'
-                : `<span style="color: #31a24c; font-weight: bold;">vale até ${esc(reaisAvaliacao(Math.max(r.vale || 0, 0)))}</span>`;
+            const descartar = r.alertas && r.alertas.length;
+            const defeitos = (r.defeitos || []).filter(d => d && d.id !== 'combustivel' && d.id !== 'maoObra');
+            const servicos = (r.defeitos || []).filter(d => d && (d.id === 'combustivel' || d.id === 'maoObra'));
+            const total = (r.defeitos || []).reduce((soma, d) => soma + (numeroAvaliacao(d && d.custo) || 0), 0);
+            const linhas = [];
+            if (r.base !== null && r.base !== undefined) linhas.push(linhaHist('Base de revenda', reaisAvaliacao(r.base), '#e4e6eb', true));
+            defeitos.forEach(d => linhas.push(linhaHist('✕ ' + (d.rotulo || d.id), '−' + reaisAvaliacao(d.custo || 0), '#ff9d9d')));
+            servicos.forEach(d => linhas.push(linhaHist('– ' + (d.rotulo || d.id), '−' + reaisAvaliacao(d.custo || 0), '#b0b3b8')));
+            if ((r.defeitos || []).length) linhas.push(linhaHist('Total de descontos', '−' + reaisAvaliacao(total), '#b0b3b8', true));
+            const titulo = descartar
+                ? `<div style="color: #ff6b6b; font-weight: bold; font-size: 12px; padding-top: 3px;">DESCARTAR — ${esc(r.alertas.map(d => (d.rotulo || d.id).toLowerCase()).join(' + '))}</div>`
+                : `<div style="display: flex; justify-content: space-between; gap: 8px; padding-top: 3px;"><span style="font-weight: bold; font-size: 12px;">Vale até</span><span style="color: #31a24c; font-weight: bold; font-size: 13px;">${esc(reaisAvaliacao(Math.max(r.vale || 0, 0)))}</span></div>`;
+            const obs = r.observacao
+                ? `<div style="font-size: 11px; color: #e4e6eb; padding-top: 3px; white-space: pre-wrap;">${esc(r.observacao)}</div>` : '';
             const ref = r.anuncio && r.anuncio.url
-                ? `<div style="font-size: 10px; color: #8a8d91;">ref.: <a href="${esc(r.anuncio.url)}" target="_blank" rel="noopener" style="color: #a78bfa;">${esc(r.anuncio.titulo || 'anúncio')}</a>${r.anuncio.preco ? ' · ' + esc(r.anuncio.preco) : ''}</div>`
+                ? `<div style="font-size: 10px; color: #8a8d91; padding-top: 2px;">ref.: <a href="${esc(r.anuncio.url)}" target="_blank" rel="noopener" style="color: #a78bfa;">${esc(r.anuncio.titulo || 'anúncio')}</a>${r.anuncio.preco ? ' · ' + esc(r.anuncio.preco) : ''}</div>`
                 : '';
             return `
             <div style="background: #1c1e21; border: 1px solid #3e4042; border-radius: 6px; padding: 6px 8px;">
-                <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;">
-                    <span style="font-size: 11px;">${titulo} <span style="color: #8a8d91; font-size: 10px;">· ${esc(formatarDataVeredito(r.salvoEm))}</span></span>
-                    <button type="button" class="compra-veredito-excluir" data-id="${esc(r.id)}" title="Excluir este veredito" style="background: none; border: none; color: #ff6b6b; font-size: 11px; cursor: pointer; padding: 0 2px;">🗑</button>
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                    <span style="color: #8a8d91; font-size: 10px;">${esc(formatarDataVeredito(r.salvoEm))}</span>
+                    <span style="display: flex; gap: 4px;">
+                        <button type="button" class="compra-veredito-editar" data-id="${esc(r.id)}" title="Editar este veredito" style="background: none; border: 1px solid #7c3aed; color: #c4b5fd; font-size: 10px; font-weight: bold; cursor: pointer; padding: 2px 7px; border-radius: 6px;">Editar</button>
+                        <button type="button" class="compra-veredito-excluir" data-id="${esc(r.id)}" title="Excluir este veredito" style="background: none; border: 1px solid #b71c1c; color: #ff6b6b; font-size: 10px; font-weight: bold; cursor: pointer; padding: 2px 7px; border-radius: 6px;">Excluir</button>
+                    </span>
                 </div>
-                <div style="font-size: 10px; color: #b0b3b8; white-space: pre-wrap; line-height: 1.4;">${esc(r.texto || '')}</div>
+                ${linhas.join('')}
+                ${titulo}
+                ${obs}
                 ${ref}
             </div>`;
         }).join('');
@@ -7996,6 +8257,12 @@
             COMPRA.historicoModelo = modelo;
             COMPRA.historicoAberto = !COMPRA.historicoAberto;
             renderizarHistoricoCompra();
+        });
+        caixa.querySelectorAll('.compra-veredito-editar').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                executarModulo('painelCompra', 'painel de compra', () => editarVereditoAparelho(modelo, btn.dataset.id));
+            });
         });
         caixa.querySelectorAll('.compra-veredito-excluir').forEach(btn => {
             btn.addEventListener('click', (e) => {
